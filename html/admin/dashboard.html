@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d97706" />
+  <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Requisition System" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../../assets/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>Admin Dashboard — Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
+  <link rel="stylesheet" href="../../css/admin/dashboard.css" />
+</head>
+<body data-user-name="System Administrator" data-user-role="Admin" data-user-dept="Administration">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="Requisition System" /></div>
+      <div class="brand-lockup" aria-label="Requisition System">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">REQUISITION SYSTEM</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions"></div>
+  </header>
+
+  <div class="admin-layout layout-single-col">
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Compact Workspace Toolbar -->
+      <div class="workspace-toolbar req-top-nav-bar no-print" id="adminPageHeader">
+
+
+
+
+
+
+              <button type="button" class="menu-option-card req-top-tab active" data-view="active-users">
+                <div class="menu-option-top">
+                  <span class="top-tab-label">
+                    <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <strong>Users</strong>
+                  </span>
+                  <span class="pill-count success" id="menuActiveUsersCount">0</span>
+                </div>
+              </button>
+
+
+
+              <button type="button" class="menu-option-card req-top-tab" data-view="sig-requests">
+                <div class="menu-option-top">
+                  <span class="top-tab-label">
+                    <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    <strong>Signature Requests</strong>
+                  </span>
+                  <span class="pill-count warn" id="menuSigPendingCount">0</span>
+                </div>
+              </button>
+
+              <button type="button" class="menu-option-card req-top-tab" data-view="role-requests">
+                <div class="menu-option-top">
+                  <span class="top-tab-label">
+                    <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                    <strong>Role Requests</strong>
+                  </span>
+                  <span class="pill-count warn" id="menuRoleReqPendingCount">0</span>
+                </div>
+              </button>
+
+      </div>
+
+      <div id="adminMessage" class="alert-banner hidden"></div>
+
+      <!-- VIEW 1 (LEGACY / HIDDEN): ACCOUNT APPROVALS -->
+      <section id="pendingUsersView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Staff Registered</h2>
+            <span class="panel-hint hidden"></span>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="pendingUserSearch"
+              class="mini-search"
+              placeholder="Search name, email, or department..."
+            />
+          </div>
+        </div>
+        <div class="org-filter-bar" data-org-filter="pending" aria-label="Filter Pending Registrations by Department and Role"></div>
+        <div id="pendingBulkBar" class="bulk-select-bar hidden" role="region" aria-label="Pending Registrations Bulk Actions"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Staff Member</th>
+                <th>Department</th>
+                <th>Registered</th>
+                <th>Status</th>
+                <th>Assign Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pendingUsersBody">
+              <tr>
+                <td colspan="6" class="empty-cell">Loading pending accounts...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2 (DEFAULT): ACTIVE USERS & ROLES -->
+      <section id="activeUsersView" class="panel-card tab-section">
+        <div class="panel-head">
+          <div class="history-pane-title-row">
+            <h2>Users Directory</h2>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="managedUserSearch"
+              class="mini-search"
+              placeholder="Search name, email, role, or dept..."
+            />
+          </div>
+        </div>
+        <div class="org-filter-bar" data-org-filter="managed" aria-label="Filter Users by Department and Role"></div>
+        <div id="managedBulkBar" class="bulk-select-bar hidden" role="region" aria-label="Users Directory Bulk Actions"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Staff Member</th>
+                <th>Department</th>
+                <th>Current Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="managedUsersBody">
+              <tr>
+                <td colspan="5" class="empty-cell">Loading user directory...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+
+      <!-- VIEW 4: PENDING CHANGE REQUESTS (Shown Alone) -->
+      <section id="sigRequestsView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Signatures Request</h2>
+
+          </div>
+        </div>
+        <div class="org-filter-bar" data-org-filter="sigRequests" aria-label="Filter Signature Requests by Department and Role"></div>
+        <div id="sigReqBulkBar" class="bulk-select-bar hidden" role="region" aria-label="Signature Requests Bulk Actions"></div>
+        <div id="pendingSigRequestsContainer" class="sig-compare-list"></div>
+      </section>
+
+      <!-- VIEW 4B: ADDITIONAL ROLE REQUESTS -->
+      <section id="roleRequestsView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Additional Role Requests</h2>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="roleReqSearch"
+              class="mini-search"
+              placeholder="Search name, email, role, or status..."
+            />
+          </div>
+        </div>
+        <div class="org-filter-bar" data-org-filter="roleRequests" aria-label="Filter Role Requests by Department and Role"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead id="roleRequestsHead" class="hidden">
+              <tr>
+                <th>Staff Member</th>
+                <th>Department</th>
+                <th>Current Roles</th>
+                <th>Requested Role</th>
+                <th>Reason</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="roleRequestsBody">
+              <tr>
+                <td colspan="8" class="empty-cell">Loading role requests...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+
+
+      <!-- VIEW 5: UNIFIED HISTORY (Left Tab: Login, Right Tab: Signatures) -->
+      <section id="historyView" class="panel-card tab-section hidden">
+        <div class="history-card-tabs hidden" role="tablist" aria-label="History Sections">
+          <button
+            type="button"
+            class="history-card-tab active"
+            id="historyTabSigBtn"
+            role="tab"
+            aria-selected="true"
+            aria-controls="historySignaturePane"
+            data-history-tab="signature"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+            <span>Signatures</span>
+            <span class="pill-count success" id="menuSigHistoryCount">0</span>
+          </button>
+        </div>
+
+        <!-- RIGHT TAB PANE: SIGNATURES (Unified Active & Archived Signatures) -->
+        <div id="historySignaturePane" class="history-tab-pane" role="tabpanel" aria-labelledby="historyTabSigBtn">
+          <div class="panel-head">
+            <div>
+              <h2>Signatures</h2>
+            </div>
+            <input
+              type="text"
+              id="sigHistorySearch"
+              class="mini-search"
+              placeholder="Filter by name, email, role, status, or reason..."
+            />
+          </div>
+          <div class="org-filter-bar" data-org-filter="sigHistory" aria-label="Filter Signatures by Department and Role"></div>
+          <div id="sigHistBulkBar" class="bulk-select-bar hidden" role="region" aria-label="Signatures Bulk Actions"></div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Staff &amp; Role</th>
+                  <th>Signature</th>
+                  <th>Status</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="sigHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ADMIN LIVE FM-PUR-05 PREVIEW MODAL -->
+  <div id="adminFmFormModal" class="fm-modal-backdrop hidden">
+    <div class="fm-modal-dialog">
+      <div class="fm-modal-toolbar" style="justify-content: space-between; align-items: center;">
+        <button type="button" class="ghost-3d-btn admin-back-btn" data-close-modal="fmPreviewModal" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
+        <div class="fm-modal-actions">
+          <button type="button" id="adminPrintFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+        </div>
+      </div>
+      <div id="adminFmModalFormContainer"></div>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/fm_pur_05.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <div id="adminSigConfirmModal" class="fm-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminSigConfirmTitle">
+    <div class="fm-modal-dialog" style="max-width:440px;padding:1.4rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.7rem;">
+        <h3 id="adminSigConfirmTitle" style="margin:0;">Save Official Signatories?</h3>
+        <button type="button" class="ghost-3d-btn admin-back-btn" data-close-modal="adminSigConfirmModal" style="padding:0.2rem 0.55rem;font-size:0.78rem;">&larr; Back</button>
+      </div>
+      <p style="margin:0 0 1rem;font-size:0.88rem;color:var(--text-muted);">This will update PostgreSQL <code>config/signatories</code> for future PR, AOC, and PO documents.</p>
+      <div style="display:flex;justify-content:flex-end;gap:0.55rem;">
+        <button type="button" id="cancelSigConfirmBtn" class="ghost-3d-btn">Cancel</button>
+        <button type="button" id="confirmSaveSigBtn" class="primary-3d-btn">Confirm Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/admin/dashboard.js"></script>
+  <script type="module" src="../../js/admin/admin_config_audit.js"></script>
+  <script src="../../js/shared/pwa_install.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>Supplier Portal — Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/supplier/dashboard.css" />
+</head>
+<body data-user-role="Supplier">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="Requisition System" /></div>
+      <div class="brand-lockup">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">REQUISITION SYSTEM</span>
+          <span class="brand-coop-bar">SUPPLIER PORTAL &middot; BLIND BIDDING</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-actions"></div>
+  </header>
+
+  <main class="main-content supplier-main">
+    <div id="supplierBanner" class="alert-banner hidden"></div>
+
+    <section class="panel-card" id="supplierRfqListSection">
+      <div class="panel-head">
+        <div>
+          <h2>Invited Requests for Quotation (RFQs)</h2>
+          <span class="panel-hint">Strictly confidential blind bidding &mdash; you only see RFQs invited to your account.</span>
+        </div>
+        <input type="text" id="supplierRfqSearch" class="mini-search" placeholder="Search RF No. or Canvass Proposal #..." />
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Canvass Proposal # / RF No.</th>
+              <th>Fund Source &amp; Venue</th>
+              <th>Opening / Deadline</th>
+              <th>RFQ Status</th>
+              <th>My Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="supplierRfqBody">
+            <tr><td colspan="6" class="empty-cell">Loading invited RFQs from Cloud Firestore...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel-card hidden" id="supplierRfqDetailSection">
+      <div class="panel-head">
+        <div>
+          <h2 id="supplierDetailTitle">RFQ Details</h2>
+          <span class="panel-hint" id="supplierDetailMeta"></span>
+        </div>
+        <button type="button" id="supplierBackToListBtn" class="ghost-3d-btn">&larr; Back to RFQs</button>
+      </div>
+
+      <div class="supplier-workspace-grid">
+        <form id="supplierQuoteForm" class="supplier-quote-card">
+          <div class="supplier-card-head">
+            <h3>My Sealed Quotation</h3>
+            <span id="supplierQuoteStatusBadge" class="status-pill">Draft</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Item / Description</th>
+                  <th>Qty</th>
+                  <th>Unit Price (&#8369;)</th>
+                  <th>Brand</th>
+                  <th>Lead Time (days)</th>
+                  <th>Notes</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody id="supplierQuoteItemsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="supplier-quote-footer">
+            <div class="field-group">
+              <label for="supplierQuoteAttachment">Optional PDF / Quote Attachment (Firebase Storage)</label>
+              <input type="file" id="supplierQuoteAttachment" accept=".pdf,image/*" />
+              <div id="supplierAttachmentInfo" class="panel-hint"></div>
+            </div>
+            <div class="supplier-total-box">
+              <span>Total Quote Amount:</span>
+              <strong id="supplierQuoteGrandTotal">&#8369;0.00</strong>
+            </div>
+          </div>
+
+          <div class="supplier-actions-row">
+            <button type="button" id="supplierSaveDraftQuoteBtn" class="ghost-3d-btn">Save Draft</button>
+            <button type="submit" id="supplierSubmitQuoteBtn" class="primary-3d-btn">Submit Sealed Quote</button>
+          </div>
+        </form>
+
+        <aside class="supplier-chat-card" aria-label="Private 1-on-1 Chat with BAC Secretary">
+          <div class="supplier-card-head">
+            <h3>Private Chat &mdash; BAC Secretary</h3>
+            <span id="supplierChatUnreadBadge" class="pill-count hidden">0</span>
+          </div>
+          <p class="panel-hint" style="margin:0 0 0.65rem;">Isolated 1-on-1 thread for this RFQ only. Other suppliers cannot view these messages.</p>
+          <div id="supplierChatMessages" class="rfq-chat-messages"></div>
+          <form id="supplierChatForm" class="rfq-chat-form">
+            <input type="text" id="supplierChatInput" placeholder="Write a private message to BAC Secretary..." required />
+            <button type="submit" class="primary-3d-btn">Send</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel-card" id="supplierPoConformeSection" style="margin-top:1rem;">
+      <div class="panel-head">
+        <div>
+          <h2>Approved Purchase Orders &mdash; Supplier Conforme</h2>
+          <span class="panel-hint">Strictly scoped to your winning POs. Confirm Conforme &amp; expected delivery date to move to For Delivery.</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>PO No.</th>
+              <th>RF No.</th>
+              <th>Delivery Address</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="supplierPoConformeBody">
+            <tr><td colspan="5" class="empty-cell">No awarded Purchase Orders yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <form id="supplierConformeForm" class="supplier-quote-card hidden" style="margin-top:0.85rem;">
+        <h3 id="supplierConformeTitle" style="margin:0 0 0.6rem;">Confirm PO Conforme</h3>
+        <div class="supplier-quote-footer">
+          <div class="field-group">
+            <label for="supplierConformeName">Authorized Representative (Printed Name)</label>
+            <input type="text" id="supplierConformeName" required placeholder="Full Name" />
+          </div>
+          <div class="field-group">
+            <label for="supplierExpectedDelivery">Expected Delivery Date</label>
+            <input type="date" id="supplierExpectedDelivery" required />
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:0.65rem;">
+          <label for="supplierConformeCanvas">Digital Signature (Required for Conforme)</label>
+          <canvas id="supplierConformeCanvas" width="460" height="120" style="width:100%;max-width:460px;height:120px;background:#fff;border:1.5px dashed var(--border);border-radius:10px;touch-action:none;cursor:crosshair;display:block;"></canvas>
+          <div style="display:flex;gap:0.5rem;margin-top:0.45rem;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="supplierClearConformeSigBtn" class="ghost-3d-btn">Clear Signature</button>
+            <button type="submit" class="primary-3d-btn">Confirm Conforme (Mark For Delivery)</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <script type="module" src="../../js/supplier/dashboard.js"></script>
+</body>
+</html>

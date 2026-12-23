@@ -1,0 +1,757 @@
+/* ==========================================================================
+ * LEYECO III — Standalone Canvasing & Live Purchase Order Workspace Styles
+ * ========================================================================== */
+
+.app-layout.layout-single-col {
+  display: block;
+  max-width: 1120px;
+}
+
+a.bac-cross-nav-tab {
+  text-decoration: none;
+  color: inherit;
+}
+
+.canvass-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: var(--text);
+}
+
+#canvassMessage {
+  max-width: 882px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  color: var(--text);
+}
+
+/* Compressed outer card tightly hugging the 850px official white form */
+#canvassFormView {
+  max-width: 882px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+#poFormPreviewContainer {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.canvass-sheet-wrap {
+  padding: 0.7rem 0.85rem 0.85rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* Slim top bar right above the white Purchase Order form */
+.po-form-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.po-req-select-inline {
+  flex: 1 1 280px;
+  width: 100%;
+  min-width: 0;
+  max-width: 520px;
+  padding: 0.42rem 0.68rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.po-req-select-inline:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.canvass-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.po-save-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #16a34a;
+  opacity: 0;
+  transform: translateY(2px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  user-select: none;
+}
+
+.po-save-pill.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+[data-theme="dark"] .po-save-pill {
+  color: #4ade80;
+}
+
+.canvass-icon-amber {
+  color: #d97706;
+}
+
+[data-theme="dark"] .canvass-icon-amber {
+  color: #fbbf24;
+}
+
+.canvass-icon-emerald {
+  color: #16a34a;
+}
+
+[data-theme="dark"] .canvass-icon-emerald {
+  color: #4ade80;
+}
+
+.canvass-icon-sky {
+  color: #0284c7;
+}
+
+[data-theme="dark"] .canvass-icon-sky {
+  color: #38bdf8;
+}
+
+.canvass-icon-print {
+  color: #2563eb;
+}
+
+[data-theme="dark"] .canvass-icon-print {
+  color: #60a5fa;
+}
+
+.canvass-toolbar-actions .decision-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+#viewCreateRequisition,
+#viewMyTracker,
+#canvassListView {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#approverClearReqSigBtn svg,
+#approverResetFormBtn svg {
+  color: #d97706;
+}
+
+[data-theme="dark"] #approverClearReqSigBtn svg,
+[data-theme="dark"] #approverResetFormBtn svg {
+  color: #fbbf24;
+}
+
+#approverReqForm button[type="submit"] svg {
+  color: #16a34a;
+}
+
+[data-theme="dark"] #approverReqForm button[type="submit"] svg {
+  color: #4ade80;
+}
+
+.canvass-icon-amber-btn {
+  color: #d97706;
+}
+
+[data-theme="dark"] .canvass-icon-amber-btn {
+  color: #fbbf24;
+}
+
+@media (max-width: 768px) {
+  .canvass-sheet-wrap {
+    padding: 0.55rem;
+  }
+
+  .po-form-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .po-req-select-inline {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 42px;
+  }
+
+  .canvass-toolbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  #canvassFormView > .panel-card.canvass-sheet-wrap:hover,
+  [data-theme="dark"] #canvassFormView > .panel-card.canvass-sheet-wrap:hover {
+    transform: none !important;
+  }
+}
+
+/* Clean Print Mode */
+.bac-inline-sig-panel {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.bac-inline-sig-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.po-signer-chip {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+}
+
+.bac-inline-sig-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.bac-inline-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0.48rem 0.85rem;
+  border-radius: 12px;
+}
+
+@page {
+  size: auto;
+  margin: 0;
+  @top-left { content: none; }
+  @top-center { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0.25in 0.28in !important;
+    box-sizing: border-box !important;
+  }
+
+  .bg-orb,
+  .topbar,
+  .tab-bar-shell,
+  .no-print,
+  .po-form-top-bar,
+  #canvassMessage,
+  #canvassListView,
+  #viewCreateRequisition,
+  #viewMyTracker,
+  .sig-modal-backdrop,
+  #globalSettingsRoot {
+    display: none !important;
+  }
+
+  body:not(.printing-fm-modal) .app-layout,
+  body:not(.printing-fm-modal) .canvass-main,
+  body:not(.printing-fm-modal) #canvassFormView:not(.hidden),
+  body:not(.printing-fm-modal) #canvassFormView:not(.hidden) > .panel-card.canvass-sheet-wrap,
+  body:not(.printing-fm-modal) #poFormPreviewContainer {
+    display: block !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  body.printing-fm-modal .app-layout,
+  body.printing-fm-modal .canvass-main,
+  body:has(.fm-modal-backdrop:not(.hidden) .fm-pur-05-sheet) > .app-layout {
+    display: none !important;
+  }
+
+  body.printing-fm-modal .fm-modal-backdrop {
+    position: static !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.printing-fm-modal .fm-modal-dialog {
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.printing-fm-modal .fm-modal-toolbar {
+    display: none !important;
+  }
+}
+
+/* Remove self-service Create Requisition & personal Tracker tabs from BAC Canvassing portal (use Switch Role -> Requestor instead) */
+.req-top-tab[data-view="create"],
+.req-top-tab[data-view="my-pending"],
+.req-top-tab[data-view="my-returned"],
+.req-top-tab[data-view="my-approved"],
+.req-top-tab[data-view="req-history"],
+.req-top-tab[data-view="live-tracker"],
+#viewCreateRequisition,
+#viewMyTracker,
+#viewLiveTracker {
+  display: none !important;
+}
+
+/* Stage 3: RFQ Canvassing & Private 1-on-1 Chat (Polished 3D UI) */
+#bacRfqCanvassView {
+  border-top: 4px solid #4f46e5;
+  background: linear-gradient(180deg, var(--surface) 0%, rgba(79, 70, 229, 0.04) 100%);
+}
+
+#bacRfqCanvassView .panel-head h2 {
+  color: #4338ca;
+}
+
+[data-theme="dark"] #bacRfqCanvassView .panel-head h2 {
+  color: #a5b4fc;
+}
+
+.menu-option-card.req-top-tab[data-view="rfq-canvass"] {
+  border-color: rgba(79, 70, 229, 0.4);
+  background: rgba(79, 70, 229, 0.1);
+}
+
+.menu-option-card.req-top-tab[data-view="rfq-canvass"].active,
+.menu-option-card.req-top-tab[data-view="rfq-canvass"]:hover {
+  border-color: #4f46e5;
+  background: rgba(79, 70, 229, 0.2);
+  box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.36);
+}
+
+.menu-option-card.req-top-tab[data-view="rfq-canvass"] .top-tab-icon {
+  color: #4f46e5;
+}
+
+[data-theme="dark"] .menu-option-card.req-top-tab[data-view="rfq-canvass"] .top-tab-icon {
+  color: #a5b4fc;
+}
+
+.rfq-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+.rfq-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.rfq-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.2rem 1.25rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-top: 3px solid rgba(79, 70, 229, 0.55);
+  background: var(--surface);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.22);
+}
+
+.rfq-box h3,
+.rfq-box h4 {
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.rfq-box .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  margin: 0;
+}
+
+.rfq-box .field-group label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.rfq-box .field-group input,
+.rfq-box .field-group select,
+.rfq-chat-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.58rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.rfq-box .field-group input:focus,
+.rfq-box .field-group select:focus,
+.rfq-chat-form input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+}
+
+.rfq-box button[type="submit"].rfq-action-btn {
+  margin-top: auto !important;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.68rem 1rem;
+  border-radius: 12px;
+  border: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.rfq-box button[type="submit"].rfq-action-btn:hover {
+  transform: translate3d(0, -2px, 0);
+  filter: brightness(1.05);
+}
+
+.rfq-box button[type="submit"].rfq-action-btn:active {
+  transform: translate3d(0, 1px, 0);
+}
+
+.rfq-box button[type="submit"].rfq-action-btn.tone-indigo {
+  background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+  border-bottom: 4px solid #3730a3;
+  box-shadow: 0 10px 20px -8px rgba(79, 70, 229, 0.55);
+}
+
+.rfq-box button[type="submit"].rfq-action-btn.tone-emerald {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  border-bottom: 4px solid #166534;
+  box-shadow: 0 10px 20px -8px rgba(22, 163, 74, 0.5);
+}
+
+#bacCloseCanvassBtn {
+  padding: 0.5rem 0.95rem;
+  border-radius: 11px;
+  font-weight: 700;
+  font-size: 0.83rem;
+}
+
+#bacRfqQueueBody td[colspan] {
+  padding: 1.75rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.rfq-sup-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  min-height: 54px;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px dashed rgba(79, 70, 229, 0.38);
+  background: var(--input-bg);
+}
+
+.rfq-sup-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.rfq-sup-check:hover {
+  background: rgba(79, 70, 229, 0.08);
+}
+
+.rfq-sup-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #4f46e5;
+}
+
+#bacRfqCanvassView .table-wrap {
+  margin-top: 1.15rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+#bacRfqCanvassView .data-table th {
+  background: rgba(79, 70, 229, 0.08);
+}
+
+.rfq-sup-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+}
+
+.rfq-sup-tab {
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.rfq-sup-tab.active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+.rfq-chat-messages {
+  min-height: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  margin-bottom: 0.65rem;
+}
+
+.rfq-chat-bubble {
+  max-width: 85%;
+  padding: 0.52rem 0.76rem;
+  border-radius: 12px;
+  font-size: 0.83rem;
+  line-height: 1.38;
+  border: 1px solid var(--border);
+}
+
+.rfq-chat-bubble.is-mine {
+  align-self: flex-end;
+  background: rgba(79, 70, 229, 0.14);
+  border-color: rgba(79, 70, 229, 0.38);
+}
+
+.rfq-chat-bubble.is-other {
+  align-self: flex-start;
+  background: var(--surface);
+}
+
+.rfq-chat-bubble small {
+  display: block;
+  font-size: 0.67rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.rfq-chat-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.rfq-chat-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .rfq-grid-2,
+  .rfq-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Canvassing History — Uniform Emerald Green 3D Card & Tab */
+.menu-option-card.req-top-tab[data-view="canvass-history"] {
+  border-color: rgba(22, 163, 74, 0.42);
+  background: rgba(22, 163, 74, 0.12);
+}
+
+.menu-option-card.req-top-tab[data-view="canvass-history"].active,
+.menu-option-card.req-top-tab[data-view="canvass-history"]:hover {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.22);
+  box-shadow: 0 8px 18px -6px rgba(22, 163, 74, 0.36);
+}
+
+.menu-option-card.req-top-tab[data-view="canvass-history"] .top-tab-icon {
+  color: #16a34a;
+}
+
+[data-theme="dark"] .menu-option-card.req-top-tab[data-view="canvass-history"] .top-tab-icon {
+  color: #4ade80;
+}
+
+#canvassHistoryView {
+  border-top: 4px solid #16a34a;
+  background: linear-gradient(180deg, var(--surface) 0%, rgba(22, 163, 74, 0.04) 100%);
+}
+
+#canvassHistoryView .panel-head h2 {
+  margin: 0;
+  color: #15803d;
+}
+
+[data-theme="dark"] #canvassHistoryView .panel-head h2 {
+  color: #4ade80;
+}
+
+#canvassHistoryView .table-wrap {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+#canvassHistoryView .data-table th {
+  background: rgba(22, 163, 74, 0.09);
+  white-space: nowrap;
+}
+
+#canvassHistoryView .data-table td {
+  vertical-align: middle;
+}
+
+#canvassHistoryView .empty-cell,
+#canvassHistoryTableBody td[colspan] {
+  padding: 2rem 1rem !important;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Requisitions & Live Canvasing — Clean Clickable Table Card */
+#canvassListView {
+  border-top: 4px solid #0284c7;
+  background: linear-gradient(180deg, var(--surface) 0%, rgba(2, 132, 199, 0.04) 100%);
+}
+
+#canvassListView .panel-head h2 {
+  margin: 0;
+  color: #0369a1;
+}
+
+[data-theme="dark"] #canvassListView .panel-head h2 {
+  color: #7dd3fc;
+}
+
+#canvassListView .table-wrap {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+#canvassListView .data-table th {
+  background: rgba(2, 132, 199, 0.08);
+  white-space: nowrap;
+}
+
+#canvassReqTableBody tr.smart-click-row {
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+#canvassReqTableBody tr.smart-click-row:hover {
+  background: rgba(2, 132, 199, 0.09);
+}
+
+#canvassReqTableBody tr.smart-click-row:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: -2px;
+}
+
+#canvassReqTableBody td {
+  vertical-align: middle;
+}

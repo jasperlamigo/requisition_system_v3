@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d97706" />
+  <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Requisition System" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../../assets/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>Auditor Review Portal — Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+</head>
+<body data-approver-role="Auditor">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="Requisition System" /></div>
+      <div class="brand-lockup" aria-label="Requisition System">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">REQUISITION SYSTEM</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions"></div>
+  </header>
+
+  <div class="app-layout layout-single-col">
+    <main class="main-content">
+      <div class="workspace-toolbar req-top-nav-bar no-print" id="approverPageHeader">
+        <button type="button" class="menu-option-card req-top-tab active" data-view="awaiting">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <strong>Needs Your Signature</strong>
+          </span>
+          <span class="pill-count" id="menuAwaitingCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="approver-returned">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <strong>Returned to You</strong>
+          </span>
+          <span class="pill-count warn" id="menuReturnedToYouCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+            <strong>Approver History</strong>
+          </span>
+          <span class="pill-count" id="menuApproverHistoryCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="po-signing-queue">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
+            <strong>PO Pre-Audit</strong>
+          </span>
+          <span class="pill-count warn" id="poSignQueueBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="create">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            <strong>Create</strong>
+          </span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab hidden" data-view="my-pending">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <strong>Pending</strong>
+          </span>
+          <span class="pill-count" id="menuMyPendingCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab hidden" data-view="my-returned">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <strong>Returned</strong>
+          </span>
+          <span class="pill-count warn" id="menuMyReturnedCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab hidden" data-view="my-approved">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <strong>Approved</strong>
+          </span>
+          <span class="pill-count success" id="menuMyApprovedCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab hidden" data-view="req-history">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <strong>History</strong>
+          </span>
+          <span class="pill-count" id="menuReqHistoryCount">0</span>
+        </button>
+
+        <button type="button" id="openTopTrackerBtn" class="menu-option-card req-top-tab tracker-top-tab hidden" data-view="live-tracker" title="Track My Requisitions">
+          <span class="tracker-top-tab-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="M4.93 4.93l2.12 2.12"></path><path d="M16.95 16.95l2.12 2.12"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="M4.93 19.07l2.12-2.12"></path><path d="M16.95 7.05l2.12-2.12"></path></svg>
+            <strong>Tracker</strong>
+          </span>
+          <span class="pill-count tracker-pill" id="topTrackerCount">0</span>
+        </button>
+      </div>
+
+      <div id="approverBanner" class="alert-banner hidden"></div>
+
+      <!-- VIEW 1: APPROVER QUEUE (STAFF REQUESTS AWAITING AUDIT) -->
+      <section id="viewAwaiting" class="panel-card view-section">
+        <div class="panel-head">
+          <div>
+            <h2>Needs Your Signature</h2>
+          </div>
+          <input
+            type="text"
+            id="queueSearch"
+            class="mini-search"
+            placeholder="Search control no., requestor, dept, or purpose..."
+          />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Control No.</th>
+                <th>Requestor &amp; Dept</th>
+                <th>Purpose &amp; Items</th>
+                <th>Current Stage</th>
+                <th>Est. Amount</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- INSPECT & SIGN SINGLE VIEW -->
+      <section class="panel-card view-section hidden" id="reviewCard">
+        <div class="panel-head" style="justify-content: flex-end;">
+          <div class="review-head-actions">
+            <button type="button" id="printReviewFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          </div>
+        </div>
+
+        <div id="fmReviewContainer" class="fm-review-wrapper"></div>
+
+        <div id="decisionControls" class="decision-controls-row">
+          <div class="field-group decision-remarks-field">
+            <label for="decisionComment">Remarks</label>
+            <textarea
+              id="decisionComment"
+              rows="1"
+              placeholder="Add remarks (required if disapproving)..."
+            ></textarea>
+          </div>
+
+          <div class="decision-actions">
+            <button
+              type="button"
+              id="disapproveBtn"
+              class="decision-icon-btn decision-icon-danger"
+              aria-label="Disapprove &amp; Return"
+              title="Disapprove &amp; Return"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="approveBtn"
+              class="decision-icon-btn decision-icon-primary"
+              aria-label="Approve &amp; Sign"
+              title="Approve &amp; Sign"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEDICATED PO PRE-AUDIT SIGNING QUEUE -->
+      <section id="poSigningQueueSection" data-po-sign-stage="audit" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2>PO Pre-Audit Queue</h2>
+            <span class="panel-hint">Purchase Orders awaiting Internal Audit signature (default: Renee Aguirre Ong, CPA).</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>PO No. / RF</th><th>Supplier &amp; Fund</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting Pre-Audit.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="poSignDetailModal" class="fm-modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+        <div class="fm-modal-dialog" style="max-width:720px;padding:1.35rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.85rem;">
+            <h3 id="poSignModalTitle" style="margin:0;">Review &amp; Sign Purchase Order</h3>
+            <button type="button" id="poSignBackBtn" class="ghost-3d-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
+          </div>
+          <div id="poSignModalBody"></div>
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="poSignRemarksInput">Remarks (required when returning/rejecting)</label>
+            <input type="text" id="poSignRemarksInput" placeholder="Optional note for approval, required reason for return..." />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:0.9rem;flex-wrap:wrap;">
+            <button type="button" id="poSignReturnBtn" class="danger-3d-btn">Return / Reject</button>
+            <button type="button" id="poSignApproveBtn" class="primary-3d-btn">Approve &amp; Sign PO</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: APPROVER HISTORY (STAFF SUBMISSIONS & DECISIONS) -->
+      <section id="viewApproverHistory" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Approver History</h2>
+            <span class="panel-hint">Staff requests awaiting audit, audited &amp; signed, or returned by Internal Auditor</span>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="approverHistorySearch"
+              class="mini-search"
+              placeholder="Search RF control no., requestor, dept..."
+            />
+            <select id="approverHistoryFilter" class="mini-search" style="min-width:190px;">
+              <option value="all">All Approver Activity</option>
+              <option value="approved">Approved &amp; Signed</option>
+              <option value="returned">Disapproved &amp; Returned</option>
+              <option value="pending">Awaiting Review</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Control No. &amp; Date</th>
+                <th>Requestor, Dept &amp; Purpose</th>
+                <th>Approval Decision</th>
+                <th>Current Stage &amp; Status</th>
+                <th>Est. Amount</th>
+              </tr>
+            </thead>
+            <tbody id="approverHistoryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CREATE REQUISITION (APPROVER OWN ACCOUNT) -->
+      <section id="viewCreateRequisition" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Create Requisition Form</h2>
+          </div>
+        </div>
+
+        <div id="approverReqBanner" class="alert-banner hidden"></div>
+
+        <form id="approverReqForm" class="req-form">
+          <div class="form-grid-3">
+            <div class="field-group">
+              <label for="approverReqName">Name</label>
+              <input type="text" id="approverReqName" placeholder="Approver Full Name" required />
+            </div>
+
+            <div class="field-group">
+              <label for="approverReqRole">Role</label>
+              <input type="text" id="approverReqRole" placeholder="e.g., Internal Auditor" required />
+            </div>
+
+            <div class="field-group">
+              <label for="approverReqDept">Department</label>
+              <select id="approverReqDept" required>
+                <option value="">Select Department</option>
+                <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+                <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+                <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+                <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="approverReqPurpose">Purpose</label>
+            <textarea
+              id="approverReqPurpose"
+              rows="2"
+              placeholder="State why these items or services are needed..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="items-block">
+            <div class="items-head">
+              <strong>Requisition Items</strong>
+              <button type="button" id="approverAddItemBtn" class="ghost-3d-btn" aria-label="Add Item" title="Add Item">+</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table items-table">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Unit</th>
+                    <th>Qty</th>
+                    <th>Unit Cost</th>
+                    <th>Remarks</th>
+                    <th>Subtotal</th>
+                    <th>Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="approverItemsBody">
+                  <tr class="item-row">
+                    <td><textarea class="item-desc" rows="1" placeholder="e.g., Bond Paper A4 / Conductor Wire" required></textarea></td>
+                    <td><input type="text" class="item-unit" placeholder="ream / pc / box" required /></td>
+                    <td><input type="number" class="item-qty" min="1" value="1" required /></td>
+                    <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
+                    <td><textarea class="item-remarks" rows="1" placeholder="Optional note"></textarea></td>
+                    <td class="item-subtotal">&#8369;0.00</td>
+                    <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="total-bar">
+              <span>Total:</span>
+              <strong id="approverReqGrandTotal">&#8369;0.00</strong>
+            </div>
+          </div>
+
+          <div class="req-sig-block hidden">
+            <div class="req-sig-head">
+              <div>
+                <strong>Signature</strong>
+              </div>
+            </div>
+            <div class="req-sig-split">
+              <div class="req-sig-pad-card">
+                <canvas id="approverReqSigCanvas" class="req-sig-canvas"></canvas>
+              </div>
+
+              <div id="approverLiveReqSigPreviewBox" class="req-sig-preview-card">
+                <div class="req-sig-preview-label">Live View</div>
+                <div class="fm-sig-stage">
+                  <div class="fm-sig-ink-slot">
+                    <img id="approverLiveReqSigPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+                  </div>
+                  <div class="fm-sig-name" id="approverLiveReqSigPreviewName">STAFF REQUESTOR</div>
+                  <div class="fm-sig-role">Signature Over Printed Name</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="approverClearReqSigBtn" class="ghost-3d-btn hidden" aria-label="Clear Signature" title="Clear Signature"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path><path d="M6 11l7 7"></path></svg></button>
+            <button type="button" id="approverResetFormBtn" class="ghost-3d-btn" aria-label="Clear Form" title="Clear Form"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></button>
+            <button type="submit" class="primary-3d-btn" aria-label="Submit" title="Submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 4: OWN REQUISITIONS TRACKER (Pending / Returned / Approved / Requisition History) -->
+      <section id="viewMyTracker" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <h2 id="myTrackerTitle">Requisition History</h2>
+            <span class="panel-hint" id="myTrackerHint">Complete history of requisitions submitted using your account</span>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="reqHistorySearch"
+              class="mini-search"
+              placeholder="Search your RF control no., dept, stage..."
+            />
+            <select id="reqHistoryFilter" class="mini-search" style="min-width:190px;">
+              <option value="all">All My Submissions</option>
+              <option value="pending">Pending Approval</option>
+              <option value="returned">Returned / Disapproved</option>
+              <option value="approved">Approved / Ready for BAC</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>RF Control No.</th>
+                <th>Purpose &amp; Dept</th>
+                <th>Current Stage</th>
+                <th>Total Est.</th>
+                <th>Status &amp; Signatures</th>
+                <th>Official Form</th>
+              </tr>
+            </thead>
+            <tbody id="reqHistoryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 5: INLINE 3D LIVE REQUEST TRACKER -->
+      <section id="viewLiveTracker" class="panel-card view-section tracker-inline-panel hidden no-print">
+        <div id="liveTrackerMount"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="firstLoginModal" class="sig-modal-backdrop hidden">
+    <div class="sig-modal-card">
+      <div class="sig-modal-head" style="align-items:center;">
+        <div>
+          <h3>Signature required</h3>
+        </div>
+      </div>
+
+      <div id="firstLoginMessage" class="alert-banner hidden"></div>
+
+      <div class="req-sig-block">
+        <div class="req-sig-head">
+          <strong>Signature</strong>
+        </div>
+        <div class="req-sig-split">
+          <div class="req-sig-pad-card">
+            <canvas id="firstLoginCanvas" class="req-sig-canvas"></canvas>
+          </div>
+
+          <div id="firstLoginPreviewBox" class="req-sig-preview-card">
+            <div class="req-sig-preview-label">Live View</div>
+            <div class="fm-sig-stage">
+              <div class="fm-sig-ink-slot">
+                <img id="firstLoginPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+              </div>
+              <div class="fm-sig-name" id="firstLoginPreviewName">APPROVER</div>
+              <div class="fm-sig-role">Signature Over Printed Name</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sig-modal-footer">
+        <button
+          type="button"
+          id="clearFirstSigBtn"
+          class="decision-icon-btn decision-icon-warn"
+          aria-label="Clear Signature"
+          title="Clear"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path>
+            <path d="M6 11l7 7"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="registerFirstSigBtn"
+          class="decision-icon-btn decision-icon-primary"
+          aria-label="Register Official Signature"
+          title="Register Official Signature"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="liveSignModal" class="sig-modal-backdrop hidden">
+    <div class="sig-modal-card">
+      <div class="sig-modal-head" style="align-items:center;">
+        <div>
+          <h3>Sign &amp; Approve</h3>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.45rem;">
+          <button type="button" class="ghost-3d-btn appr-back-to-queue-btn" data-close-modal="liveSignModal" style="padding:0.25rem 0.6rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
+          <button
+            type="button"
+            id="cancelLiveSigBtn"
+            class="decision-icon-btn decision-icon-muted"
+            aria-label="Close"
+            title="Close"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="liveSignInfo" class="live-sign-info"></div>
+
+      <div id="liveSignMessage" class="alert-banner hidden"></div>
+
+      <div class="req-sig-block">
+        <div class="req-sig-head">
+          <strong>Signature</strong>
+        </div>
+        <div class="req-sig-split">
+          <div class="req-sig-pad-card">
+            <canvas id="liveSignCanvas" class="req-sig-canvas"></canvas>
+          </div>
+
+          <div id="liveSignPreviewBox" class="req-sig-preview-card">
+            <div class="req-sig-preview-label">Live View</div>
+            <div class="fm-sig-stage">
+              <div class="fm-sig-ink-slot">
+                <img id="liveSignPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+              </div>
+              <div class="fm-sig-name" id="liveSignPreviewName">APPROVER</div>
+              <div class="fm-sig-role">Signature Over Printed Name</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sig-modal-footer">
+        <button
+          type="button"
+          id="clearLiveSigBtn"
+          class="decision-icon-btn decision-icon-warn"
+          aria-label="Clear Signature"
+          title="Clear"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path>
+            <path d="M6 11l7 7"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="confirmLiveSigBtn"
+          class="decision-icon-btn decision-icon-primary"
+          aria-label="Confirm &amp; Sign"
+          title="Confirm &amp; Sign"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+<div id="fmPreviewModal" class="fm-modal-backdrop hidden">
+    <div class="fm-modal-dialog">
+      <div class="fm-modal-toolbar" style="justify-content: space-between; align-items: center;">
+        <button type="button" class="appr-back-to-queue-btn appr-back-icon-btn" data-close-modal="fmPreviewModal" aria-label="Back to Queue" title="Back to Queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+        <div class="fm-modal-actions">
+          <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+        </div>
+      </div>
+
+      <div id="fmPreviewContainer"></div>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/fm_pur_05.js"></script>
+  <script src="../../js/components/req_tracker_modal.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <script src="../../js/approvals/role_approver.js"></script>
+  <script type="module" src="../../js/approvals/po_signing_queue.js"></script>
+  <script src="../../js/shared/pwa_install.js"></script>
+</body>
+</html>

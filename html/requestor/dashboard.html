@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d97706" />
+  <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Requisition System" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../../assets/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>Requestor Dashboard — Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/requestor/dashboard.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+</head>
+<body data-user-name="" data-user-role="Requestor" data-user-dept="">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="Requisition System" /></div>
+      <div class="brand-lockup" aria-label="Requisition System">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">REQUISITION SYSTEM</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Topbar User Pill & Hover Profile Card (Dark/Light Mode, Settings, Log Out) -->
+    <div class="topbar-actions"></div>
+  </header>
+
+  <div class="req-layout single-column">
+    <main class="main-content">
+      <div class="workspace-toolbar req-top-nav-bar no-print" id="menuHubSection" role="tablist" aria-label="Requisition Views">
+        <button type="button" class="menu-option-card req-top-tab active" data-view="create">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            <strong>+ New PR</strong>
+          </span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="pending">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <strong>Pending</strong>
+          </span>
+          <span class="pill-count" id="pendingReqBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="in-bac">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+            <strong>In BAC</strong>
+          </span>
+          <span class="pill-count" id="inBacReqBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="completed">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <strong>Completed</strong>
+          </span>
+          <span class="pill-count success" id="completedReqBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="returned">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <strong>Returned</strong>
+          </span>
+          <span class="pill-count warn" id="returnedReqBadge">0</span>
+        </button>
+
+        <button type="button" id="openTopTrackerBtn" class="menu-option-card req-top-tab tracker-top-tab" data-view="live-tracker" title="Track My Requisitions">
+          <span class="tracker-top-tab-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="M4.93 4.93l2.12 2.12"></path><path d="M16.95 16.95l2.12 2.12"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="M4.93 19.07l2.12-2.12"></path><path d="M16.95 7.05l2.12-2.12"></path></svg>
+            <strong>Tracker</strong>
+          </span>
+          <span class="pill-count tracker-pill" id="topTrackerCount">0</span>
+        </button>
+      </div>
+
+      <div id="reqBanner" class="alert-banner hidden"></div>
+
+      <!-- VIEW 1 (DEFAULT): Create Requisition Form (FM-PUR-05) — Full-width, no sidebar menu beside it -->
+      <section class="panel-card" id="createRequisitionSection">
+        <div class="panel-head">
+          <div>
+            <h2>+ New Purchase Request</h2>
+          </div>
+          <span class="req-rf-badge" id="reqRfNoPreview" title="Set starting RF sequence number (continues sequentially)">
+            RF NO.: RF-<span id="reqRfYearLabel">2026</span>-<input type="number" id="reqRfSeqInput" min="1" step="1" placeholder="001" aria-label="Starting RF sequence number" style="width:58px;padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;font-weight:800;text-align:left;outline:none;" />
+          </span>
+        </div>
+
+        <div id="reqSigGateAlert" class="req-sig-gate-alert hidden no-print" role="alert">
+          <div>
+            <strong>Signature Required Before Submitting</strong>
+            <p>Upload or draw your official digital signature in your profile before submitting a Purchase Request.</p>
+          </div>
+          <button type="button" id="reqSetupSigBtn" class="primary-3d-btn">Set Up Signature</button>
+        </div>
+
+        <form id="requisitionForm" class="req-form">
+          <div class="form-grid-3">
+            <div class="field-group">
+              <label for="reqRequestorName">Name</label>
+              <input
+                type="text"
+                id="reqRequestorName"
+                placeholder="e.g., Juan Dela Cruz"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="reqRequestorRole">Role</label>
+              <input
+                type="text"
+                id="reqRequestorRole"
+                placeholder="e.g., Requestor"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="reqDepartment">Department</label>
+              <select id="reqDepartment" required>
+                <option value="">Select Department</option>
+                <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+                <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+                <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+                <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="reqPurpose">Purpose</label>
+            <textarea
+              id="reqPurpose"
+              rows="2"
+              placeholder="State why these items or services are needed..."
+              required
+            ></textarea>
+          </div>
+
+          <!-- Dynamic Items Table -->
+          <div class="items-block">
+            <div class="items-head">
+              <strong>Requisition Items</strong>
+              <button type="button" id="addItemRowBtn" class="ghost-3d-btn" aria-label="Add Item" title="Add Item">+</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table items-table">
+                <thead>
+                  <tr>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Description / Particulars</th>
+                    <th>Brand / Specs</th>
+                    <th>Unit Cost</th>
+                    <th>Remarks</th>
+                    <th>Subtotal</th>
+                    <th>Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="itemsTableBody">
+                  <tr class="item-row">
+                    <td>
+                      <input type="number" class="item-qty" min="1" value="1" required />
+                    </td>
+                    <td>
+                      <input type="text" class="item-unit" placeholder="ream / pc / box" required />
+                    </td>
+                    <td>
+                      <textarea class="item-desc" rows="1" placeholder="e.g., Bond Paper A4 / Conductor Wire" required></textarea>
+                    </td>
+                    <td>
+                      <input type="text" class="item-brand-specs" placeholder="Optional brand / specs" />
+                    </td>
+                    <td>
+                      <input type="number" class="item-cost" min="0" step="0.01" value="0.00" required />
+                    </td>
+                    <td>
+                      <textarea class="item-remarks" rows="1" placeholder="Optional note"></textarea>
+                    </td>
+                    <td class="item-subtotal">&#8369;0.00</td>
+                    <td>
+                      <button type="button" class="btn-remove-row" title="Remove row" aria-label="Remove row"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg></button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="total-bar">
+              <span>Total:</span>
+              <strong id="reqGrandTotal">&#8369;0.00</strong>
+            </div>
+          </div>
+
+          <!-- Requestor Live Signature Pad (`Requested by`) — hidden; captured on first submit via 2-step confirmation -->
+          <div class="req-sig-block hidden">
+            <div class="req-sig-head">
+              <div>
+                <strong>Signature</strong>
+              </div>
+            </div>
+
+            <div class="req-sig-split">
+              <div class="req-sig-pad-card">
+                <canvas id="requestorSigCanvas" class="req-sig-canvas"></canvas>
+              </div>
+
+              <div id="liveReqSigPreviewBox" class="req-sig-preview-card">
+                <div class="req-sig-preview-label">Live View</div>
+                <div class="fm-sig-stage">
+                  <div class="fm-sig-ink-slot">
+                    <img id="liveReqSigPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+                  </div>
+                  <div class="fm-sig-name" id="liveReqSigPreviewName">STAFF REQUESTOR</div>
+                  <div class="fm-sig-role">Signature Over Printed Name</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="reqFormBackBtn" class="ghost-3d-btn" style="margin-right:auto;" aria-label="Back to My Requests" title="Back to My Requests"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+            <button type="button" id="clearReqSigBtn" class="ghost-3d-btn hidden" aria-label="Clear Signature" title="Clear Signature"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path><path d="M6 11l7 7"></path></svg></button>
+            <button type="button" id="clearFormBtn" class="ghost-3d-btn" aria-label="Clear Form" title="Clear Form"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></button>
+            <button type="submit" class="primary-3d-btn" aria-label="Submit" title="Submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
+          </div>
+        </form>
+      </section>
+
+
+
+      <!-- VIEW 4: SUBMITTED FM-PUR-05 FORM VIEW (Shown right after creating a request) -->
+      <section class="panel-card hidden" id="submittedFormSection" style="max-width:860px;margin:0 auto;">
+        <div class="panel-head no-print">
+          <div>
+            <h2 id="submittedFormTitle">Requisition Form</h2>
+          </div>
+          <div class="panel-head-actions" style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+            <button type="button" id="printSubmittedFormBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          </div>
+        </div>
+        <div id="submittedFormBanner" class="alert-banner hidden no-print"></div>
+        <div id="submittedFormContainer" class="fm-pur-05-scroll"></div>
+      </section>
+
+      <!-- VIEW 3: STATUS / HISTORY TRACKER VIEW -->
+      <section class="panel-card hidden" id="trackerSection">
+        <div class="panel-head">
+          <div>
+            <h2 id="trackerTitle">Pending Approval</h2>
+          </div>
+          <input
+            type="text"
+            id="reqSearch"
+            class="mini-search"
+            placeholder="Search RF control no., dept, or purpose..."
+          />
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>RF Control No.</th>
+                <th>Purpose &amp; Dept</th>
+                <th>Current Stage</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Form</th>
+              </tr>
+            </thead>
+            <tbody id="requisitionsBody">
+              <tr>
+                <td colspan="6" class="empty-cell">No requisitions found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: INLINE 3D LIVE REQUEST TRACKER -->
+      <section class="panel-card view-section tracker-inline-panel hidden no-print" id="viewLiveTracker">
+        <div id="liveTrackerMount"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- LIVE OFFICIAL FM-PUR-05 + 8-STAGE TRACKER + READ-ONLY DOCS MODAL -->
+  <div id="fmFormModal" class="fm-modal-backdrop hidden">
+    <div class="fm-modal-dialog req-detail-dialog">
+      <div class="fm-modal-toolbar req-modal-doc-toolbar no-print">
+        <div class="req-modal-doc-tabs" id="reqModalDocTabs" role="tablist" aria-label="Request Documents">
+          <button type="button" id="backToMyReqsModalBtn" class="btn-modal-back-icon" aria-label="Back to My Requests" title="Back to My Requests">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          </button>
+          <button type="button" class="req-doc-tab active hidden" id="reqDocTabPrBtn" data-doc-tab="pr">Requisition Form</button>
+          <button type="button" class="req-doc-tab hidden" id="reqDocTabRisBtn" data-doc-tab="ris">RIS (Issued from Stock)</button>
+          <button type="button" class="req-doc-tab hidden" id="reqDocTabPoBtn" data-doc-tab="po">Final PO Summary</button>
+        </div>
+        <div class="fm-modal-actions">
+          <button type="button" id="printFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="closeFmModalBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="fmModalFormContainer" class="req-detail-pane"></div>
+      <div id="reqModalRisContainer" class="req-detail-pane hidden"></div>
+      <div id="reqModalPoSummaryContainer" class="req-detail-pane hidden"></div>
+    </div>
+  </div>
+
+  <!-- CANCEL REQUISITION CONFIRMATION MODAL -->
+  <div id="cancelReqModal" class="fm-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cancelReqModalTitle">
+    <div class="fm-modal-dialog" style="max-width: 460px; padding: 1.5rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+        <h3 id="cancelReqModalTitle" style="margin:0;font-size:1.15rem;color:var(--text-main);">Cancel Requisition?</h3>
+        <button type="button" id="closeCancelReqModalBtn" class="ghost-3d-btn" aria-label="Close" style="min-width:34px;min-height:34px;padding:0.25rem 0.55rem;">&#10005;</button>
+      </div>
+      <p id="cancelReqModalDesc" style="margin:0 0 0.9rem;font-size:0.9rem;color:var(--text-muted);line-height:1.45;">
+        Once cancelled, this requisition is permanently withdrawn and cannot be resubmitted.
+      </p>
+      <div style="margin-bottom:1.1rem;">
+        <label for="cancelReqReasonInput" style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:0.35rem;color:var(--text-main);">Cancellation Reason (Optional)</label>
+        <input type="text" id="cancelReqReasonInput" maxlength="200" placeholder="e.g., Items no longer needed or duplicate request" style="width:100%;padding:0.65rem 0.85rem;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-main);font:inherit;" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.65rem;flex-wrap:wrap;">
+        <button type="button" id="keepReqModalBtn" class="ghost-3d-btn">Keep Requisition</button>
+        <button type="button" id="confirmCancelReqBtn" class="danger-3d-btn">Yes, Cancel Requisition</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/fm_pur_05.js"></script>
+  <script src="../../js/components/req_tracker_modal.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <script src="../../js/requestor/dashboard.js"></script>
+  <script src="../../js/shared/pwa_install.js"></script>
+</body>
+</html>

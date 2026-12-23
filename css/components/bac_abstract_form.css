@@ -1,0 +1,638 @@
+/* ==========================================================================
+ * Official LEYECO III BIDS AND AWARDS COMMITTEE (BAC) Abstract Form Styles
+ * Faithful white spreadsheet layout inside Light & Dark portal themes
+ * ========================================================================== */
+
+.bac-form-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(2, 132, 199, 0.55) rgba(148, 163, 184, 0.16);
+  padding: 0.35rem 0 0.65rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.bac-form-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.bac-form-scroll::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+}
+
+.bac-form-scroll::-webkit-scrollbar-thumb {
+  background: rgba(2, 132, 199, 0.55);
+  border-radius: 999px;
+}
+
+.bac-form-sheet {
+  display: block;
+  width: calc(394px + var(--bac-sup-count, 3) * 238px);
+  min-width: max(100%, 960px);
+  max-width: none;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #0f172a;
+  border-radius: 6px;
+  padding: 1rem 1.15rem;
+  font-family: "Segoe UI", Arial, sans-serif;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+  touch-action: pan-x pan-y;
+}
+
+.bac-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.35rem;
+}
+
+.bac-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.bac-logo-img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.bac-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.bac-coop-abbr {
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.bac-coop-full {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.bac-coop-tagline {
+  font-size: 0.72rem;
+  font-style: italic;
+  color: #334155;
+  margin-top: 0.08rem;
+}
+
+.bac-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.bac-iso-img {
+  width: 158px;
+  height: auto;
+  display: block;
+}
+
+.bac-committee-banner {
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #0f172a;
+}
+
+.bac-double-rule {
+  border-top: 1.5px solid #0f172a;
+  border-bottom: 1.5px solid #0f172a;
+  height: 3px;
+  margin: 0.25rem 0 0.45rem;
+}
+
+/* Metadata Row */
+.bac-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.35rem 1.5rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.78rem;
+}
+
+.bac-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.bac-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bac-meta-lbl {
+  font-weight: 700;
+  min-width: 124px;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.bac-meta-val {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bac-rf-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.bac-dated-lbl {
+  font-weight: 500;
+  color: #334155;
+}
+
+/* Multi-Supplier Table */
+.bac-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.73rem;
+  margin-bottom: 0.55rem;
+}
+
+.bac-items-table > thead > tr.bac-repeat-header-row > th.bac-repeat-header-cell {
+  background: #ffffff;
+  border: none;
+  padding: 0 0 0.15rem;
+  text-align: left;
+  font-weight: normal;
+  vertical-align: top;
+}
+
+.bac-items-table > thead > tr:not(.bac-repeat-header-row) > th,
+.bac-items-table > tbody > tr > td {
+  border: 1.2px solid #0f172a;
+  padding: 0.2rem 0.28rem;
+  vertical-align: middle;
+  color: #0f172a;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.bac-items-table > tbody > tr > td {
+  background: #ffffff;
+}
+
+.bac-print-field-wrap {
+  display: inline-block;
+  width: 100%;
+}
+
+.bac-print-val {
+  display: none;
+}
+
+.bac-fixed-th {
+  background: #f8fafc;
+  font-weight: 800;
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.bac-sup-name-cell {
+  background: #f1f5f9;
+  font-weight: 800;
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.bac-sup-addr-cell {
+  background: #ffffff;
+  font-weight: 500;
+  text-align: center;
+  font-size: 0.68rem;
+}
+
+.bac-yellow-row th,
+.bac-sub-th {
+  background: #ffff00;
+  font-weight: 800;
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+.bac-col-center {
+  text-align: center;
+}
+
+.bac-col-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bac-col-desc {
+  text-align: left;
+}
+
+.bac-items-table > tbody > tr {
+  height: 22px;
+}
+
+.is-winner-cell {
+  background: #a9d18e !important;
+  font-weight: 700;
+}
+
+.bac-amt-win-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  padding: 0.05rem 0.15rem;
+  border-radius: 3px;
+}
+
+.bac-amt-win-btn:hover {
+  background: rgba(22, 163, 74, 0.14);
+}
+
+.bac-purpose-highlight {
+  background: #ff9900 !important;
+  font-weight: 700;
+  text-align: left;
+  font-size: 0.71rem;
+}
+
+.bac-items-table > tbody > tr.bac-grand-total-row > td,
+.bac-grand-total-row td {
+  font-weight: 800;
+  background: #f8fafc;
+}
+
+.bac-gt-label {
+  text-align: right;
+  letter-spacing: 0.03em;
+}
+
+.bac-gt-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remarks Box */
+.bac-remarks-box {
+  border: 1.2px solid #0f172a;
+  padding: 0.35rem 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+.bac-remarks-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  resize: vertical;
+  padding: 0.15rem 0.25rem;
+}
+
+.bac-remarks-input:focus {
+  outline: none;
+  background: rgba(14, 165, 233, 0.08);
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+.bac-remarks-static {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+/* 6-Signatory BAC Committee Grid */
+.bac-signatories-wrap {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 0.55rem 1.25rem;
+  margin-top: 0.35rem;
+  padding-top: 0.2rem;
+}
+
+.bac-sig-caption {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 0.25rem;
+}
+
+.bac-certified-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem 0.9rem;
+}
+
+.bac-sig-person {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.bac-sig-ink {
+  position: relative;
+  height: 36px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+
+.bac-sig-img {
+  max-width: 82%;
+  max-height: 34px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.bac-sig-name {
+  font-size: 0.71rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #0f172a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  line-height: 1.2;
+}
+
+.bac-sig-role {
+  font-size: 0.67rem;
+  color: #1e293b;
+  line-height: 1.2;
+}
+
+/* Inline Editable Inputs */
+.bac-inline-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  padding: 0.06rem 0.2rem;
+}
+
+.bac-inline-input::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.bac-inline-input:hover {
+  background: rgba(14, 165, 233, 0.07);
+  border-color: rgba(14, 165, 233, 0.28);
+}
+
+.bac-inline-input:focus {
+  outline: none;
+  background: rgba(14, 165, 233, 0.12);
+  border-color: #0284c7;
+}
+
+.bac-sup-name-input {
+  text-align: center;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.bac-sup-addr-input,
+.bac-brand-input {
+  text-align: center;
+}
+
+.bac-price-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean Print Mode (Landscape for multi-supplier matrix) */
+@page {
+  size: letter landscape;
+  margin: 0.22in 0.25in;
+  @top-left { content: none; }
+  @top-center { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
+}
+
+@media print {
+  .bac-form-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .bac-form-sheet {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    border: 1.4px solid #000000 !important;
+    padding: 0.36rem 0.55rem !important;
+    -webkit-box-decoration-break: clone !important;
+    box-decoration-break: clone !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .bac-items-table thead {
+    display: table-header-group;
+  }
+
+  /* Keep repeating header under Chrome Landscape ~25% page-height limit so Page 2+ always repeats it */
+  .bac-items-table > thead > tr.bac-repeat-header-row > th.bac-repeat-header-cell {
+    padding: 0 0 0.1rem !important;
+  }
+
+  .bac-header {
+    padding-bottom: 0.15rem !important;
+  }
+
+  .bac-logo-img {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .bac-coop-abbr {
+    font-size: 1.24rem !important;
+    line-height: 1.05 !important;
+  }
+
+  .bac-coop-full {
+    font-size: 0.68rem !important;
+  }
+
+  .bac-coop-tagline {
+    font-size: 0.66rem !important;
+    margin-top: 0.02rem !important;
+  }
+
+  .bac-header-right {
+    gap: 0.1rem !important;
+  }
+
+  .bac-iso-img {
+    width: 118px !important;
+  }
+
+  .bac-committee-banner {
+    font-size: 0.84rem !important;
+  }
+
+  .bac-double-rule {
+    margin: 0.12rem 0 0.2rem !important;
+  }
+
+  .bac-meta-grid {
+    gap: 0.15rem 1.2rem !important;
+    margin-bottom: 0.2rem !important;
+    font-size: 0.71rem !important;
+  }
+
+  .bac-meta-col {
+    gap: 0.04rem !important;
+  }
+
+  .bac-items-table > thead > tr:not(.bac-repeat-header-row) > th {
+    padding: 0.12rem 0.22rem !important;
+    line-height: 1.12 !important;
+    font-size: 0.67rem !important;
+  }
+
+  .bac-items-table > tbody > tr > td {
+    padding: 0.16rem 0.24rem !important;
+    line-height: 1.16 !important;
+  }
+
+  .bac-items-table {
+    margin-bottom: 0.28rem !important;
+  }
+
+  .bac-remarks-box {
+    padding: 0.2rem 0.35rem !important;
+    margin-bottom: 0.28rem !important;
+  }
+
+  .bac-remarks-input {
+    font-size: 0.68rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .bac-signatories-wrap {
+    margin-top: 0.15rem !important;
+    padding-top: 0.1rem !important;
+    gap: 0.35rem 1rem !important;
+  }
+
+  .bac-certified-grid {
+    gap: 0.35rem 0.75rem !important;
+  }
+
+  .bac-sig-ink {
+    height: 28px !important;
+  }
+
+  .bac-sig-img {
+    max-height: 26px !important;
+  }
+
+  .bac-items-table thead .bac-print-field-wrap > input {
+    display: none !important;
+  }
+
+  .bac-items-table thead .bac-print-val {
+    display: inline-block !important;
+    width: 100%;
+    min-height: 1.1em;
+    color: #0f172a;
+    padding: 0.04rem 0.16rem;
+    box-sizing: border-box;
+  }
+
+  .bac-items-table thead .bac-print-val.bac-sup-name-mirror {
+    text-align: center;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .bac-items-table thead .bac-print-val.bac-sup-addr-mirror {
+    text-align: center;
+    font-weight: 500;
+  }
+
+  .bac-items-table tr,
+  .bac-remarks-box,
+  .bac-signatories-wrap {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .bac-inline-input,
+  .bac-remarks-input {
+    border-color: transparent !important;
+    background: transparent !important;
+    resize: none !important;
+  }
+
+  .bac-inline-input::placeholder,
+  .bac-remarks-input::placeholder {
+    color: transparent !important;
+  }
+
+  .bac-inline-input::-webkit-inner-spin-button,
+  .bac-inline-input::-webkit-outer-spin-button {
+    -webkit-appearance: none !important;
+    display: none !important;
+  }
+
+  .bac-inline-input[type="number"] {
+    -moz-appearance: textfield !important;
+    appearance: textfield !important;
+  }
+}

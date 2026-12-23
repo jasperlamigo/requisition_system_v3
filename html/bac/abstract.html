@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#059669" />
+  <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Requisition System" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../../assets/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <title>BAC Abstract of Quotations — Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
+  <link rel="stylesheet" href="../../css/components/bac_abstract_form.css" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+  <link rel="stylesheet" href="../../css/bac/abstract.css" />
+  <link rel="stylesheet" href="../../css/bac/aoc_module.css" />
+</head>
+<body data-user-name="" data-user-role="BAC Member" data-user-dept="BAC">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="Requisition System" /></div>
+      <div class="brand-lockup" aria-label="Requisition System">
+        <div class="brand-lockup-text">
+          <span class="brand-leyeco">REQUISITION SYSTEM</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions"></div>
+  </header>
+
+  <div class="tab-bar-shell no-print">
+    <div class="workspace-toolbar req-top-nav-bar" id="bacTopNavBar">
+      <button type="button" class="menu-option-card req-top-tab active" data-view="form">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line><line x1="15" y1="21" x2="15" y2="9"></line></svg>
+            <strong>BAC Abstract</strong>
+          </span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="list">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line></svg>
+            <strong>Requisitions</strong>
+          </span>
+          <span class="pill-count" id="bacReqCountBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="aoc-matrix">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+            <strong>AOC Approvals</strong>
+          </span>
+          <span class="pill-count success" id="bacAocCountBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="create">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            <strong>Create</strong>
+          </span>
+        </div>
+      </button>
+
+      <!-- Hidden by default; revealed automatically once the BAC user submits their own requisition -->
+      <button type="button" class="menu-option-card req-top-tab hidden" data-view="my-pending">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <strong>Pending</strong>
+          </span>
+          <span class="pill-count warn" id="myPendingBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab hidden" data-view="my-returned">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <strong>Returned</strong>
+          </span>
+          <span class="pill-count danger" id="myReturnedBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab hidden" data-view="my-approved">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <strong>Approved</strong>
+          </span>
+          <span class="pill-count success" id="myApprovedBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab hidden" data-view="req-history">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <strong>History</strong>
+          </span>
+          <span class="pill-count" id="reqHistoryBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" id="openTopTrackerBtn" class="menu-option-card req-top-tab tracker-top-tab hidden" data-view="live-tracker" title="Track My Requisitions">
+        <div class="menu-option-top">
+          <span class="tracker-top-tab-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="M4.93 4.93l2.12 2.12"></path><path d="M16.95 16.95l2.12 2.12"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="M4.93 19.07l2.12-2.12"></path><path d="M16.95 7.05l2.12-2.12"></path></svg>
+            <strong>Tracker</strong>
+          </span>
+          <span class="pill-count tracker-pill" id="topTrackerCount">0</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <div class="app-layout layout-single-col">
+    <main class="main-content bac-main">
+      <div id="bacMessage" class="alert-banner hidden no-print"></div>
+
+      <!-- BAC CHAIR / MEMBER AOC APPROVALS VIEW (wired to Stage 4 aoc_module.js) -->
+      <section id="bacAocModuleView" class="panel-card view-section hidden">
+        <div class="panel-head no-print">
+          <div>
+            <h2>Abstract of Canvass (AOC) — BAC Review &amp; Concurrence</h2>
+          </div>
+        </div>
+        <div class="table-wrap no-print">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ABSTRACT / CP #</th>
+                <th>RF No. &amp; Fund</th>
+                <th>Venue &amp; Opening</th>
+                <th>Awards</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="aocListBody">
+              <tr><td colspan="6" class="empty-cell">No Abstracts of Canvass generated yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="aocWorkspaceCard" class="aoc-card hidden" style="margin-top:1rem;">
+          <div class="panel-head" style="padding:0 0 0.75rem;">
+            <div>
+              <h3 id="aocWorkspaceTitle" style="margin:0;">Abstract of Canvass</h3>
+            </div>
+            <span id="aocStatusChip" class="aoc-status-chip">Draft AOC</span>
+          </div>
+          <div id="aocMetaGrid" class="aoc-meta-grid"></div>
+          <div id="aocMatrixWrap" class="aoc-matrix-wrap"></div>
+          <div class="aoc-note-box">
+            <label for="aocJustificationNote">Evaluation / Award Justification Note</label>
+            <textarea id="aocJustificationNote" placeholder="Justification note from BAC..."></textarea>
+          </div>
+          <div id="aocSigGrid" class="aoc-sig-grid"></div>
+          <div id="aocGeneratedPosInfo" class="alert-banner success hidden" style="margin-top:0.85rem;"></div>
+          <div class="aoc-actions-bar no-print">
+            <button type="button" id="aocSignConcurBtn" class="primary-3d-btn">Sign: Concur (BAC Member/Chair)</button>
+            <button type="button" id="aocPrintBtn" class="ghost-3d-btn">Print AOC</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: LIVE BAC ABSTRACT OF QUOTATIONS WORKSPACE -->
+      <section id="bacFormView" class="view-section">
+        <div class="panel-card bac-sheet-wrap">
+          <div class="bac-form-top-bar no-print">
+            <select
+              id="bacReqSelect"
+              class="bac-req-select-inline"
+              aria-label="Select Requisition for BAC Abstract"
+            ></select>
+
+            <div class="bac-toolbar-actions">
+              <button
+                type="button"
+                id="bacRemoveSupplierBtn"
+                class="decision-icon-btn decision-icon-danger hidden"
+                aria-label="Remove Last Supplier Column"
+                title="Remove Last Supplier Column"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                id="bacAddSupplierBtn"
+                class="decision-icon-btn bac-icon-emerald"
+                aria-label="Add Supplier Column"
+                title="Add Supplier Column (up to 6)"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </button>
+
+              <span id="bacSaveStatus" class="bac-save-icon" role="status" aria-live="polite" aria-label="Saved" title="Saved">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              </span>
+
+              <button
+                type="button"
+                id="bacAutoLowestBtn"
+                class="decision-icon-btn bac-icon-gold"
+                aria-label="Auto-Select Lowest Bid per Item"
+                title="Auto-Select Lowest Bid"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                  <path d="M4 22h16"></path>
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                id="viewFmPur05Btn"
+                class="decision-icon-btn btn-view-icon bac-icon-sky"
+                aria-label="Inspect Requisition Form"
+                title="Inspect Requisition Form"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                id="printBacBtn"
+                class="decision-icon-btn btn-print-icon"
+                aria-label="Print BAC Abstract"
+                title="Print Abstract"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Official White Requisition System BAC Abstract Sheet -->
+          <div id="bacFormPreviewContainer"></div>
+
+          <!-- Inline BAC Signatory Actions (First-time Draw+Confirm on submit; instant thereafter) -->
+          <section id="bacBottomSigSection" class="bac-inline-sig-panel no-print" aria-label="BAC Committee Signature">
+            <div id="bacInlineSigBanner" class="alert-banner hidden"></div>
+            <div class="req-sig-block hidden">
+              <div class="req-sig-head bac-inline-sig-head">
+                <strong>Signature</strong>
+              </div>
+
+              <div class="req-sig-split">
+                <div class="req-sig-pad-card">
+                  <canvas id="bacInlineSignCanvas" class="req-sig-canvas"></canvas>
+                </div>
+
+                <div id="bacInlineSignPreviewBox" class="req-sig-preview-card">
+                  <div class="req-sig-preview-label">Live View</div>
+                  <div class="fm-sig-stage">
+                    <div class="fm-sig-ink-slot">
+                      <img id="bacInlineSignPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+                    </div>
+                    <div class="fm-sig-name" id="bacInlineSignPreviewName">SIGNATORY NAME</div>
+                    <div class="fm-sig-role" id="bacInlineSignPreviewRole">BAC Member</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions bac-inline-sig-actions">
+              <button
+                type="button"
+                id="clearBacInlineSignBtn"
+                class="decision-icon-btn decision-icon-warn hidden"
+                aria-label="Clear Signature"
+                title="Clear Signature"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path>
+                  <path d="M6 11l7 7"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="submitBacInlineSignBtn"
+                class="decision-icon-btn decision-icon-primary"
+                aria-label="Submit Signature"
+                title="Submit Signature"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ALL REQUISITIONS LIST FOR BAC ABSTRACT -->
+      <section id="bacListView" class="panel-card hidden no-print">
+        <div class="panel-head">
+          <div>
+            <h2>Requisitions &amp; BAC Abstract Comparison</h2>
+            <p class="section-hint">Select any requisition to open and compare supplier quotations on the BAC Abstract sheet</p>
+          </div>
+          <input
+            type="text"
+            id="bacListSearch"
+            class="mini-search"
+            placeholder="Search RF no., Abstract no., requestor, purpose..."
+          />
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>RF Control No.</th>
+                <th>Requestor &amp; Dept</th>
+                <th>Current Stage</th>
+                <th>Abstract &amp; Canvass #</th>
+                <th>Awarded / Est.</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="bacReqTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CREATE REQUISITION (BAC SELF-SERVICE REQUESTOR) -->
+      <section id="viewCreateRequisition" class="panel-card view-section hidden no-print">
+        <div class="panel-head">
+          <div>
+            <h2 id="createReqFormTitle">Create Requisition Form</h2>
+          </div>
+        </div>
+
+        <div id="approverReqBanner" class="alert-banner hidden"></div>
+
+        <form id="approverReqForm" class="req-form">
+          <div class="form-grid-3">
+            <div class="field-group">
+              <label for="approverReqName">Name</label>
+              <input type="text" id="approverReqName" placeholder="Full Name" required />
+            </div>
+
+            <div class="field-group">
+              <label for="approverReqRole">Role</label>
+              <input type="text" id="approverReqRole" placeholder="e.g., BAC Member" required />
+            </div>
+
+            <div class="field-group">
+              <label for="approverReqDept">Department</label>
+              <select id="approverReqDept" required>
+                <option value="">Select Department</option>
+                <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+                <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+                <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+                <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="approverReqPurpose">Purpose</label>
+            <textarea
+              id="approverReqPurpose"
+              rows="2"
+              placeholder="State why these items or services are needed..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="items-block">
+            <div class="items-head">
+              <strong>Requisition Items</strong>
+              <button type="button" id="approverAddItemBtn" class="ghost-3d-btn" aria-label="Add Item" title="Add Item">+</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table items-table">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Unit</th>
+                    <th>Qty</th>
+                    <th>Unit Cost</th>
+                    <th>Remarks</th>
+                    <th>Subtotal</th>
+                    <th>Remove</th>
+                  </tr>
+                </thead>
+                <tbody id="approverItemsBody">
+                  <tr class="item-row">
+                    <td><textarea class="item-desc" rows="1" placeholder="e.g., Bond Paper A4 / Conductor Wire" required></textarea></td>
+                    <td><input type="text" class="item-unit" placeholder="ream / pc / box" required /></td>
+                    <td><input type="number" class="item-qty" min="1" value="1" required /></td>
+                    <td><input type="number" class="item-cost" min="0" step="0.01" value="0.00" required /></td>
+                    <td><textarea class="item-remarks" rows="1" placeholder="Optional note"></textarea></td>
+                    <td class="item-subtotal">&#8369;0.00</td>
+                    <td><button type="button" class="btn-remove-row" title="Remove row">&times;</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="total-bar">
+              <span>Total:</span>
+              <strong id="approverReqGrandTotal">&#8369;0.00</strong>
+            </div>
+          </div>
+
+          <div class="req-sig-block hidden">
+            <div class="req-sig-head">
+              <div>
+                <strong>Signature</strong>
+              </div>
+            </div>
+            <div class="req-sig-split">
+              <div class="req-sig-pad-card">
+                <canvas id="approverReqSigCanvas" class="req-sig-canvas"></canvas>
+              </div>
+
+              <div id="approverLiveReqSigPreviewBox" class="req-sig-preview-card">
+                <div class="req-sig-preview-label">Live View</div>
+                <div class="fm-sig-stage">
+                  <div class="fm-sig-ink-slot">
+                    <img id="approverLiveReqSigPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+                  </div>
+                  <div class="fm-sig-name" id="approverLiveReqSigPreviewName">STAFF REQUESTOR</div>
+                  <div class="fm-sig-role">Signature Over Printed Name</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="approverClearReqSigBtn" class="ghost-3d-btn hidden" aria-label="Clear Signature" title="Clear Signature">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path>
+                <path d="M6 11l7 7"></path>
+              </svg>
+            </button>
+            <button type="button" id="approverResetFormBtn" class="ghost-3d-btn" aria-label="Clear Form" title="Clear Form">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+            </button>
+            <button type="submit" class="primary-3d-btn" aria-label="Submit" title="Submit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 4: OWN REQUISITIONS TRACKER (Hidden until first submission) -->
+      <section id="viewMyTracker" class="panel-card view-section hidden no-print">
+        <div class="panel-head">
+          <div>
+            <h2 id="myTrackerTitle">Requisition History</h2>
+          </div>
+          <div class="panel-head-controls">
+            <input
+              type="text"
+              id="reqHistorySearch"
+              class="mini-search"
+              placeholder="Search your RF control no., dept, stage..."
+            />
+            <select id="reqHistoryFilter" class="mini-search" style="min-width:190px;">
+              <option value="all">All My Submissions</option>
+              <option value="pending">Pending Approval</option>
+              <option value="returned">Returned / Disapproved</option>
+              <option value="approved">Approved / Ready for BAC</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>RF Control No.</th>
+                <th>Purpose &amp; Dept</th>
+                <th>Current Stage</th>
+                <th>Total Est.</th>
+                <th>Status &amp; Signatures</th>
+                <th>Official Form</th>
+              </tr>
+            </thead>
+            <tbody id="reqHistoryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 5: INLINE 3D LIVE REQUEST TRACKER (Hidden until first submission) -->
+      <section id="viewLiveTracker" class="panel-card view-section tracker-inline-panel hidden no-print">
+        <div id="liveTrackerMount"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: LIVE SIGNATURE PAD FOR BAC COMMITTEE SIGNATORIES -->
+  <div id="liveSignModal" class="sig-modal-backdrop hidden no-print">
+    <div class="sig-modal-card">
+      <div class="sig-modal-head" style="align-items:center;">
+        <div>
+          <h3>BAC Abstract Signatory</h3>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.45rem;">
+          <button type="button" class="ghost-3d-btn bac-back-btn" data-close-modal="liveSignModal" style="padding:0.25rem 0.6rem;font-size:0.78rem;font-weight:700;">&larr; Back</button>
+          <button
+            type="button"
+            id="cancelLiveSigBtn"
+            class="decision-icon-btn decision-icon-muted"
+            aria-label="Close"
+            title="Close"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="liveSignMessage" class="alert-banner hidden"></div>
+
+      <div class="bac-sig-slot-picker">
+        <label for="bacSignSlotSelect">Select Committee Signatory</label>
+        <select id="bacSignSlotSelect"></select>
+      </div>
+
+      <div class="req-sig-block">
+        <div class="req-sig-head">
+          <strong>Signature</strong>
+        </div>
+        <div class="req-sig-split">
+          <div class="req-sig-pad-card">
+            <canvas id="liveSignCanvas" class="req-sig-canvas"></canvas>
+          </div>
+
+          <div id="liveSignPreviewBox" class="req-sig-preview-card">
+            <div class="req-sig-preview-label">Live View</div>
+            <div class="fm-sig-stage">
+              <div class="fm-sig-ink-slot">
+                <img id="liveSignPreviewImg" class="fm-sig-overlay hidden" alt="Live signature preview" />
+              </div>
+              <div class="fm-sig-name" id="liveSignPreviewName">SIGNATORY NAME</div>
+              <div class="fm-sig-role" id="liveSignPreviewRole">BAC Member</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sig-modal-footer">
+        <button
+          type="button"
+          id="clearLiveSigBtn"
+          class="decision-icon-btn decision-icon-warn"
+          aria-label="Clear Signature"
+          title="Clear"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"></path>
+            <path d="M6 11l7 7"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="confirmLiveSigBtn"
+          class="decision-icon-btn decision-icon-primary"
+          aria-label="Confirm &amp; Sign"
+          title="Confirm &amp; Sign"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: LIVE FM-PUR-05 PREVIEW MODAL -->
+  <div id="fmPreviewModal" class="fm-modal-backdrop hidden">
+    <div class="fm-modal-dialog">
+      <div class="fm-modal-toolbar" style="justify-content: space-between; align-items: center;">
+        <button type="button" class="ghost-3d-btn bac-back-btn" data-close-modal="fmPreviewModal" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
+        <div class="fm-modal-actions">
+          <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+        </div>
+      </div>
+
+      <div id="fmPreviewContainer"></div>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script src="../../js/firebase-config.js"></script>
+  <script src="../../js/data-service.js"></script>
+  <script src="../../js/firebase-driver.js"></script>
+  <script src="../../js/shared/requisition_store.js"></script>
+  <script src="../../js/components/fm_pur_05.js"></script>
+  <script src="../../js/components/bac_abstract_form.js"></script>
+  <script src="../../js/components/req_tracker_modal.js"></script>
+  <script src="../../js/components/user_popover.js"></script>
+  <script src="../../js/bac/abstract.js"></script>
+  <script type="module" src="../../js/bac/aoc_module.js"></script>
+  <script src="../../js/shared/pwa_install.js"></script>
+</body>
+</html>

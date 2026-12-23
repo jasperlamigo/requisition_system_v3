@@ -1,0 +1,732 @@
+/* ==========================================================================
+ * Official LEYECO III Requisition Form (FM-PUR-05) Component Styles
+ * Renders crisp white official paper form inside both Light & Dark themes
+ * ========================================================================== */
+
+.fm-pur-05-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(2, 132, 199, 0.55) rgba(148, 163, 184, 0.16);
+  padding: 0.35rem 0 0.65rem;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+.fm-pur-05-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.fm-pur-05-scroll::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+}
+
+.fm-pur-05-scroll::-webkit-scrollbar-thumb {
+  background: rgba(2, 132, 199, 0.55);
+  border-radius: 999px;
+}
+
+.fm-pur-05-sheet,
+.fm-pur-sheet {
+  width: 100%;
+  min-width: 720px;
+  max-width: 840px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #0f172a;
+  border-radius: 6px;
+  padding: 1.25rem 1.35rem 1rem;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+  touch-action: pan-x pan-y;
+}
+
+/* Header */
+.fm-header {
+  display: grid;
+  grid-template-columns: 76px 1fr 220px;
+  align-items: center;
+  gap: 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #0f172a;
+}
+
+.fm-logo-badge {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1d4ed8, #0284c7);
+  border: 3px solid #f59e0b;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1.05;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.fm-logo-badge:has(img) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+  padding: 0;
+}
+
+.fm-logo-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.fm-logo-badge span {
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+}
+
+.fm-logo-badge small {
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  opacity: 0.92;
+}
+
+.fm-title-block {
+  text-align: center;
+}
+
+.fm-coop-name {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #0f172a;
+}
+
+.fm-coop-sub {
+  font-size: 0.72rem;
+  color: #475569;
+  margin-top: 0.12rem;
+}
+
+.fm-doc-title {
+  margin: 0.35rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #1e3a8a;
+}
+
+.fm-meta-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  font-size: 0.78rem;
+}
+
+.fm-meta-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+  border-bottom: 1px solid #334155;
+  padding-bottom: 0.15rem;
+}
+
+.fm-meta-line span {
+  color: #475569;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fm-meta-line strong {
+  color: #0f172a;
+  font-weight: 800;
+}
+
+/* Department Bar */
+.fm-dept-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.52rem 0.75rem;
+  background: #f8fafc;
+  border-left: 1px solid #0f172a;
+  border-right: 1px solid #0f172a;
+  border-bottom: none;
+  font-size: 0.82rem;
+}
+
+.fm-dept-field {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.fm-dept-field span {
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.fm-dept-field strong {
+  font-size: 0.88rem;
+  color: #0f172a;
+  text-transform: uppercase;
+}
+
+.fm-status-chip {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.fm-status-chip.approved {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.fm-status-chip.returned {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+/* Official Items Table */
+.fm-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8rem;
+}
+
+.fm-items-table > thead > tr.fm-repeat-header-row > th.fm-repeat-header-cell {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: top;
+}
+
+.fm-items-table > thead > tr.fm-col-head-row > th,
+.fm-items-table > tbody > tr > td {
+  border: 1px solid #0f172a;
+  padding: 0.42rem 0.5rem;
+  vertical-align: middle;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.fm-items-table > thead > tr.fm-col-head-row > th {
+  background: #e2e8f0;
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.fm-items-table > tbody > tr > td {
+  height: 28px;
+  color: #0f172a;
+}
+
+.fm-col-center {
+  text-align: center;
+}
+
+/* Purpose Box */
+.fm-purpose-box {
+  border-left: 1px solid #0f172a;
+  border-right: 1px solid #0f172a;
+  border-bottom: 1.5px solid #0f172a;
+  padding: 0.55rem 0.75rem;
+  min-height: 54px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  background: #ffffff;
+}
+
+.fm-purpose-label {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #334155;
+  margin-right: 0.4rem;
+}
+
+/* 2x3 Signatory Grid */
+.fm-sig-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-left: 1px solid #0f172a;
+}
+
+.fm-sig-cell {
+  border-right: 1px solid #0f172a;
+  border-bottom: 1px solid #0f172a;
+  padding: 0.55rem 0.65rem 0.65rem;
+  min-height: 136px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+}
+
+.fm-sig-cell.is-active-stage {
+  background: #f0f9ff;
+}
+
+.fm-sig-cell.is-disapproved {
+  background: #fef2f2;
+}
+
+.fm-sig-cell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fm-sig-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.fm-sig-state {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.fm-sig-state.signed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.fm-sig-state.pending {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.fm-sig-state.disapproved {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Live Signature Slot (Locked directly above printed name) */
+.fm-sig-stage {
+  position: relative;
+  margin-top: 0.25rem;
+  text-align: center;
+}
+
+.fm-sig-ink-slot {
+  height: 52px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 2px;
+  overflow: hidden;
+}
+
+.fm-sig-overlay {
+  position: static;
+  display: block;
+  margin: 0 auto;
+  max-width: 88%;
+  max-height: 48px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.fm-sig-name {
+  position: relative;
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #0f172a;
+  border-bottom: 1px solid #0f172a;
+  padding-bottom: 0.16rem;
+  min-height: 1.15rem;
+}
+
+.fm-sig-role {
+  margin-top: 0.22rem;
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.25;
+}
+
+.fm-sig-date {
+  margin-top: 0.18rem;
+  font-size: 0.63rem;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+/* Footer */
+.fm-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #475569;
+  letter-spacing: 0.04em;
+}
+
+/* Live Modal Wrapper for Official Form */
+.fm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(5, 8, 17, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  overflow-y: auto;
+}
+
+.fm-modal-backdrop.hidden {
+  display: none !important;
+}
+
+.fm-modal-dialog {
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--surface-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+#fmModalFormContainer,
+#fmPreviewContainer,
+#fmReviewContainer {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
+.fm-modal-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.fm-modal-toolbar h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.fm-modal-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+@page {
+  size: auto;
+  margin: 0.28in 0.3in;
+  @top-left { content: none; }
+  @top-center { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
+}
+
+@media print {
+  html {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body::before,
+  body::after,
+  .bg-orb,
+  .topbar,
+  .tab-bar-shell,
+  .no-print,
+  .page-header,
+  .workspace-toolbar,
+  .alert-banner,
+  .fm-modal-toolbar,
+  .fm-remarks-summary,
+  .sig-modal-head,
+  .sig-modal-footer,
+  .approval-history-box,
+  .wh-inventory-box,
+  #decisionControls,
+  #reviewCard > .panel-head,
+  .fm-sig-state,
+  .fm-status-chip,
+  #globalSettingsRoot {
+    display: none !important;
+  }
+
+  /* Reset only active printable wrappers & ancestors */
+  .app-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .req-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .admin-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .main-content,
+  .view-section:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .panel-card:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .tab-section:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .fm-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .fm-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper) > .fm-modal-dialog,
+  .sig-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .sig-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper) > .sig-modal-card,
+  .fm-review-wrapper,
+  #adminFmModalFormContainer,
+  #fmModalFormContainer,
+  #fmPreviewContainer,
+  #fmReviewContainer,
+  #submittedFormContainer,
+  .fm-pur-05-scroll {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
+  }
+
+  /* Explicitly hide all background layouts & non-form sections when printing */
+  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .req-layout,
+  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .app-layout,
+  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .admin-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .req-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .app-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .admin-layout,
+  body.printing-fm-modal > .req-layout,
+  body.printing-fm-modal > .app-layout,
+  body.printing-fm-modal > .admin-layout,
+  body.printing-fm-modal .tab-bar-shell,
+  .req-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .app-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .admin-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .view-section:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .panel-card:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .tab-section:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .fm-modal-backdrop:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .sig-modal-backdrop:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .hidden,
+  .view-section.hidden,
+  .panel-card.hidden,
+  .tab-section.hidden,
+  .fm-modal-backdrop.hidden,
+  .sig-modal-backdrop.hidden,
+  #firstLoginModal,
+  #liveSignModal,
+  #deleteAccountModal,
+  #cancelReqModal,
+  #poDeliveryModal,
+  #dispatchPoEmailModal,
+  #notifHistoryView {
+    display: none !important;
+  }
+
+  .fm-pur-05-sheet,
+  .fm-pur-sheet {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 7.7in !important;
+    height: auto !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 0.18in 0.22in !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-box-decoration-break: clone !important;
+    box-decoration-break: clone !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .fm-items-table thead {
+    display: table-header-group;
+  }
+
+  .fm-items-table tr,
+  .fm-purpose-box,
+  .fm-sig-grid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .fm-sig-cell {
+    min-height: 112px !important;
+  }
+
+  /* Auto-Fit Compact 1-Page Print Layout for 12–22+ Item FM-PUR-05 Requisitions */
+  .fm-pur-05-sheet.fm-compact-print,
+  .fm-pur-05-sheet.fm-dense-print {
+    padding: 0.12in 0.16in !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-header,
+  .fm-pur-05-sheet.fm-dense-print .fm-header {
+    padding-bottom: 0.35rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-logo-badge,
+  .fm-pur-05-sheet.fm-dense-print .fm-logo-badge {
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-coop-name,
+  .fm-pur-05-sheet.fm-dense-print .fm-coop-name {
+    font-size: 0.96rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-doc-title,
+  .fm-pur-05-sheet.fm-dense-print .fm-doc-title {
+    font-size: 0.88rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-dept-bar,
+  .fm-pur-05-sheet.fm-dense-print .fm-dept-bar {
+    padding: 0.25rem 0.45rem !important;
+    margin-bottom: 0 !important;
+    font-size: 0.76rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-items-table > thead > tr.fm-col-head-row > th,
+  .fm-pur-05-sheet.fm-compact-print .fm-items-table > tbody > tr > td {
+    padding: 0.18rem 0.28rem !important;
+    font-size: 0.72rem !important;
+    line-height: 1.18 !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-items-table > thead > tr.fm-col-head-row > th,
+  .fm-pur-05-sheet.fm-dense-print .fm-items-table > tbody > tr > td {
+    padding: 0.12rem 0.24rem !important;
+    font-size: 0.67rem !important;
+    line-height: 1.14 !important;
+  }
+
+  .fm-pur-05-sheet.fm-compact-print .fm-purpose-box,
+  .fm-pur-05-sheet.fm-dense-print .fm-purpose-box {
+    margin: 0.35rem 0 !important;
+    padding: 0.28rem 0.45rem !important;
+    font-size: 0.74rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-sig-cell {
+    min-height: 82px !important;
+    padding: 0.25rem 0.35rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-sig-stage {
+    padding-top: 26px !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-sig-ink-slot {
+    height: 36px !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-sig-overlay {
+    max-height: 34px !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-sig-name {
+    font-size: 0.72rem !important;
+  }
+
+  .fm-pur-05-sheet.fm-dense-print .fm-sig-role {
+    font-size: 0.64rem !important;
+  }
+}

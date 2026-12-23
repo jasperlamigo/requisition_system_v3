@@ -1,0 +1,121 @@
+.supplier-main {
+  max-width: 1320px;
+  margin: 1.2rem auto;
+  padding: 0 1.25rem 2.5rem;
+}
+
+.supplier-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.supplier-quote-card,
+.supplier-chat-card {
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+}
+
+.supplier-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.supplier-card-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.supplier-quote-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+}
+
+.supplier-total-box {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.supplier-total-box strong {
+  font-size: 1.15rem;
+  color: var(--primary);
+}
+
+.supplier-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.rfq-chat-messages {
+  min-height: 240px;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 0.7rem;
+}
+
+.rfq-chat-bubble {
+  max-width: 86%;
+  padding: 0.5rem 0.72rem;
+  border-radius: 12px;
+  font-size: 0.83rem;
+  line-height: 1.38;
+  border: 1px solid var(--border);
+}
+
+.rfq-chat-bubble.is-mine {
+  align-self: flex-end;
+  background: rgba(29, 78, 216, 0.14);
+  border-color: rgba(29, 78, 216, 0.35);
+}
+
+.rfq-chat-bubble.is-other {
+  align-self: flex-start;
+  background: var(--input-bg);
+}
+
+.rfq-chat-bubble small {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.rfq-chat-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.rfq-chat-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .supplier-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}

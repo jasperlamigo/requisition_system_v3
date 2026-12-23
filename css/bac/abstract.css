@@ -1,0 +1,331 @@
+/* ==========================================================================
+ * BAC Abstract of Quotations / Bids Portal Styles
+ * Matches LEYECO III portal glassmorphism & icon-only toolbar system
+ * ========================================================================== */
+
+.bac-main {
+  width: 100%;
+  max-width: 1220px;
+  min-width: 0;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+#bacFormView,
+#bacFormPreviewContainer {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#bacFormPreviewContainer {
+  display: block;
+}
+
+.bac-sheet-wrap {
+  padding: 0.75rem 0.9rem 1rem !important;
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.bac-form-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px dashed var(--border);
+  box-sizing: border-box;
+}
+
+.bac-req-select-inline {
+  width: 100%;
+  min-width: 0;
+  max-width: 470px;
+  flex: 1 1 260px;
+  padding: 0.48rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  outline: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bac-req-select-inline:focus {
+  border-color: rgba(2, 132, 199, 0.55);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+.bac-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.bac-save-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #059669;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.bac-save-icon.is-saving {
+  color: #d97706;
+}
+
+[data-theme="dark"] .bac-save-icon {
+  color: #34d399;
+}
+
+[data-theme="dark"] .bac-save-icon.is-saving {
+  color: #fbbf24;
+}
+
+.decision-icon-btn.bac-icon-emerald {
+  color: #059669;
+}
+.decision-icon-btn.bac-icon-emerald:hover {
+  color: #047857;
+}
+
+.decision-icon-btn.bac-icon-sky {
+  color: #0284c7;
+}
+.decision-icon-btn.bac-icon-sky:hover {
+  color: #0369a1;
+}
+
+.decision-icon-btn.bac-icon-gold {
+  color: #d97706;
+}
+.decision-icon-btn.bac-icon-gold:hover {
+  color: #b45309;
+}
+
+.decision-icon-btn.bac-icon-indigo {
+  color: #4f46e5;
+}
+.decision-icon-btn.bac-icon-indigo:hover {
+  color: #4338ca;
+}
+
+[data-theme="dark"] .decision-icon-btn.bac-icon-emerald {
+  color: #34d399;
+}
+[data-theme="dark"] .decision-icon-btn.bac-icon-sky {
+  color: #38bdf8;
+}
+[data-theme="dark"] .decision-icon-btn.bac-icon-gold {
+  color: #fbbf24;
+}
+[data-theme="dark"] .decision-icon-btn.bac-icon-indigo {
+  color: #a5b4fc;
+}
+
+.decision-icon-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Colored top nav tabs inherit uniform button-to-card colors from theme.css */
+.req-top-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.bac-sig-slot-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.65rem;
+}
+
+.bac-sig-slot-picker label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.bac-sig-slot-picker select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Inline Bottom Signature Panel (Matches Approver Create & Live Sign Flow) */
+.bac-inline-sig-panel {
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.bac-inline-sig-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.bac-inline-slot-select {
+  min-width: 240px;
+  max-width: 400px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-input, var(--input-bg));
+  color: var(--text-main, var(--text));
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.bac-inline-sig-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.bac-inline-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0.48rem 0.85rem;
+  border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+  .bac-sheet-wrap {
+    padding: 0.55rem !important;
+  }
+  .bac-form-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bac-req-select-inline {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: 42px;
+  }
+  .bac-toolbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  #bacFormView > .panel-card.bac-sheet-wrap:hover,
+  [data-theme="dark"] #bacFormView > .panel-card.bac-sheet-wrap:hover {
+    transform: none !important;
+  }
+}
+
+/* Print Layout: Clean Landscape Official BAC Abstract vs Modal FM-PUR-05 */
+@page {
+  size: letter landscape;
+  margin: 0.22in 0.25in;
+  @top-left { content: none; }
+  @top-center { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
+}
+
+@media print {
+  body:not(.printing-fm-modal) {
+    background: #ffffff !important;
+  }
+
+  body:not(.printing-fm-modal) .bg-orb,
+  body:not(.printing-fm-modal) .topbar,
+  body:not(.printing-fm-modal) .tab-bar-shell,
+  body:not(.printing-fm-modal) .bac-form-top-bar,
+  body:not(.printing-fm-modal) .no-print,
+  body:not(.printing-fm-modal) #bacMessage,
+  body:not(.printing-fm-modal) #bacListView,
+  body:not(.printing-fm-modal) #viewCreateRequisition,
+  body:not(.printing-fm-modal) #viewMyTracker,
+  body:not(.printing-fm-modal) #viewLiveTracker,
+  body:not(.printing-fm-modal) #liveSignModal,
+  body:not(.printing-fm-modal) #fmPreviewModal.hidden,
+  body:not(.printing-fm-modal) #fmPreviewModal:not(:has(.fm-pur-05-sheet)) {
+    display: none !important;
+  }
+
+  body:not(.printing-fm-modal) .app-layout,
+  body:not(.printing-fm-modal) .bac-main,
+  body:not(.printing-fm-modal) #bacFormView,
+  body:not(.printing-fm-modal) .bac-sheet-wrap {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  body.printing-fm-modal .app-layout,
+  body.printing-fm-modal .topbar,
+  body.printing-fm-modal .tab-bar-shell,
+  body.printing-fm-modal #liveSignModal {
+    display: none !important;
+  }
+}
+
+/* Remove self-service Create Requisition & personal Tracker tabs from BAC Abstract portal (use Switch Role -> Requestor instead) */
+.req-top-tab[data-view="create"],
+.req-top-tab[data-view="my-pending"],
+.req-top-tab[data-view="my-returned"],
+.req-top-tab[data-view="my-approved"],
+.req-top-tab[data-view="req-history"],
+.req-top-tab[data-view="live-tracker"],
+#viewCreateRequisition,
+#viewMyTracker,
+#viewLiveTracker {
+  display: none !important;
+}
