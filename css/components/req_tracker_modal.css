@@ -115,12 +115,12 @@
 
 @keyframes tracker3dEnter {
   from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    opacity: 1;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -1525,3 +1525,1816 @@
     display: none !important;
   }
 }
+
+/* ==========================================================================
+ * Dynamic Phase-Aware Tracker Card Views
+ * ========================================================================== */
+
+.tracker-ris-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f766e;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(20, 184, 166, 0.34);
+  padding: 0.14rem 0.48rem;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .tracker-ris-tag {
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.22);
+  border-color: rgba(45, 212, 191, 0.38);
+}
+
+.tracker-phase-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.78rem 0.98rem;
+  border-radius: 15px;
+  border: 1px solid rgba(13, 148, 136, 0.26);
+  border-left: 4px solid #0d9488;
+  background: linear-gradient(135deg, rgba(240, 253, 250, 0.92) 0%, rgba(255, 255, 255, 0.96) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.tracker-phase-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.tracker-phase-eyebrow {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #0f766e;
+}
+
+.tracker-phase-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.tracker-phase-summary {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.tracker-phase-tag {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.26rem 0.62rem;
+  border-radius: 8px;
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phase 1: In-Stock RIS Return to Requestor (Emerald Release Theme) */
+.panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="ris-return"]),
+.panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="order-completed"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 52%),
+    linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
+  border-color: rgba(16, 185, 129, 0.42);
+  border-bottom-color: rgba(5, 150, 105, 0.54);
+  box-shadow:
+    0 22px 42px -16px rgba(16, 185, 129, 0.24),
+    0 8px 18px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.tracker-phase-banner.phase-ris-return,
+.tracker-phase-banner.phase-order-completed {
+  border-color: rgba(16, 185, 129, 0.34);
+  border-left-color: #16a34a;
+  background: linear-gradient(135deg, rgba(236, 253, 245, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.tracker-phase-banner.phase-ris-return .tracker-phase-eyebrow,
+.tracker-phase-banner.phase-order-completed .tracker-phase-eyebrow {
+  color: #15803d;
+}
+
+.tracker-phase-banner.phase-ris-return .tracker-phase-tag,
+.tracker-phase-banner.phase-order-completed .tracker-phase-tag {
+  background: rgba(22, 163, 74, 0.15);
+  color: #15803d;
+  border-color: rgba(22, 163, 74, 0.32);
+}
+
+.tracker-shell[data-tracker-phase="ris-return"] .tracker-3d-stage-wrap,
+.tracker-shell[data-tracker-phase="order-completed"] .tracker-3d-stage-wrap {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(34, 197, 94, 0.14), transparent 64%),
+    linear-gradient(180deg, rgba(220, 252, 231, 0.44) 0%, rgba(240, 253, 244, 0.95) 100%);
+  border-color: rgba(34, 197, 94, 0.28);
+}
+
+/* Phase 2: Out of Stock / Partial Stock — Internal Order Approvals up to GM (Indigo/Blue Theme) */
+.panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="order-approval"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.14) 0%, transparent 52%),
+    linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  border-color: rgba(59, 130, 246, 0.38);
+  border-bottom-color: rgba(37, 99, 235, 0.52);
+  box-shadow:
+    0 22px 42px -16px rgba(37, 99, 235, 0.2),
+    0 8px 18px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.tracker-phase-banner.phase-order-approval {
+  border-color: rgba(59, 130, 246, 0.32);
+  border-left-color: #2563eb;
+  background: linear-gradient(135deg, rgba(239, 246, 255, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.tracker-phase-banner.phase-order-approval .tracker-phase-eyebrow {
+  color: #1d4ed8;
+}
+
+.tracker-phase-banner.phase-order-approval .tracker-phase-tag {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+.tracker-shell[data-tracker-phase="order-approval"] .tracker-3d-stage-wrap {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(59, 130, 246, 0.13), transparent 64%),
+    linear-gradient(180deg, rgba(219, 234, 254, 0.42) 0%, rgba(239, 246, 255, 0.94) 100%);
+  border-color: rgba(59, 130, 246, 0.26);
+}
+
+.tracker-shell[data-tracker-phase="order-approval"] .tracker-3d-rail-fill {
+  background: linear-gradient(90deg, #2563eb 0%, #3b82f6 55%, #14b8a6 100%);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.45);
+}
+
+/* Phase 3: BAC Canvassing & Supplier Bidding (Amber / Warm Gold Procurement Theme) */
+.panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="bac-canvassing"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.15) 0%, transparent 52%),
+    linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+  border-color: rgba(217, 119, 6, 0.4);
+  border-bottom-color: rgba(180, 83, 9, 0.52);
+  box-shadow:
+    0 22px 42px -16px rgba(217, 119, 6, 0.2),
+    0 8px 18px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.tracker-phase-banner.phase-bac-canvassing {
+  border-color: rgba(245, 158, 11, 0.36);
+  border-left-color: #d97706;
+  background: linear-gradient(135deg, rgba(255, 251, 235, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.tracker-phase-banner.phase-bac-canvassing .tracker-phase-eyebrow {
+  color: #b45309;
+}
+
+.tracker-phase-banner.phase-bac-canvassing .tracker-phase-tag {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.34);
+}
+
+.tracker-shell[data-tracker-phase="bac-canvassing"] .tracker-3d-stage-wrap {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.14), transparent 64%),
+    linear-gradient(180deg, rgba(254, 243, 199, 0.44) 0%, rgba(255, 251, 235, 0.94) 100%);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.tracker-shell[data-tracker-phase="bac-canvassing"] .tracker-3d-rail-fill {
+  background: linear-gradient(90deg, #16a34a 0%, #f59e0b 65%, #fbbf24 100%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.48);
+}
+
+/* Phase 4: PO Delivery & Warehouse Receiving (Sky Cyan Fulfillment Theme) */
+.panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="po-delivery"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.14) 0%, transparent 52%),
+    linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+  border-color: rgba(14, 165, 233, 0.4);
+  border-bottom-color: rgba(2, 132, 199, 0.52);
+  box-shadow:
+    0 22px 42px -16px rgba(14, 165, 233, 0.22),
+    0 8px 18px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.tracker-phase-banner.phase-po-delivery {
+  border-color: rgba(14, 165, 233, 0.34);
+  border-left-color: #0284c7;
+  background: linear-gradient(135deg, rgba(240, 249, 255, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.tracker-phase-banner.phase-po-delivery .tracker-phase-eyebrow {
+  color: #0369a1;
+}
+
+.tracker-phase-banner.phase-po-delivery .tracker-phase-tag {
+  background: rgba(14, 165, 233, 0.14);
+  color: #0369a1;
+  border-color: rgba(14, 165, 233, 0.32);
+}
+
+.tracker-shell[data-tracker-phase="po-delivery"] .tracker-3d-stage-wrap {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(14, 165, 233, 0.13), transparent 64%),
+    linear-gradient(180deg, rgba(224, 242, 254, 0.45) 0%, rgba(240, 249, 255, 0.94) 100%);
+  border-color: rgba(14, 165, 233, 0.26);
+}
+
+/* Phase 5: Returned to Requestor for Revision (Crimson/Rose Alert Theme) */
+.panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="returned-revision"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(239, 68, 68, 0.14) 0%, transparent 52%),
+    linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+  border-color: rgba(239, 68, 68, 0.42);
+  border-bottom-color: rgba(220, 38, 38, 0.54);
+  box-shadow:
+    0 22px 42px -16px rgba(220, 38, 38, 0.2),
+    0 8px 18px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.tracker-phase-banner.phase-returned-revision {
+  border-color: rgba(239, 68, 68, 0.35);
+  border-left-color: #dc2626;
+  background: linear-gradient(135deg, rgba(254, 242, 242, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+}
+
+.tracker-phase-banner.phase-returned-revision .tracker-phase-eyebrow {
+  color: #b91c1c;
+}
+
+.tracker-phase-banner.phase-returned-revision .tracker-phase-tag {
+  background: rgba(220, 38, 38, 0.14);
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.tracker-shell[data-tracker-phase="returned-revision"] .tracker-3d-stage-wrap {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.12), transparent 64%),
+    linear-gradient(180deg, rgba(254, 226, 226, 0.42) 0%, rgba(254, 242, 242, 0.94) 100%);
+  border-color: rgba(239, 68, 68, 0.26);
+}
+
+/* Dark Mode Phase Overrides */
+[data-theme="dark"] .tracker-phase-banner {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.86) 100%);
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .tracker-phase-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-phase-summary {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .tracker-phase-eyebrow {
+  color: #5eead4;
+}
+
+[data-theme="dark"] .tracker-phase-tag {
+  background: rgba(20, 184, 166, 0.2);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.32);
+}
+
+[data-theme="dark"] .panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="ris-return"]),
+[data-theme="dark"] .panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="order-completed"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(34, 197, 94, 0.2) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(14, 46, 36, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-color: rgba(74, 222, 128, 0.36);
+  border-bottom-color: rgba(22, 163, 74, 0.62);
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-ris-return .tracker-phase-eyebrow,
+[data-theme="dark"] .tracker-phase-banner.phase-order-completed .tracker-phase-eyebrow {
+  color: #86efac;
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-ris-return .tracker-phase-tag,
+[data-theme="dark"] .tracker-phase-banner.phase-order-completed .tracker-phase-tag {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.34);
+}
+
+[data-theme="dark"] .panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="order-approval"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.22) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(20, 35, 68, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-color: rgba(96, 165, 250, 0.36);
+  border-bottom-color: rgba(37, 99, 235, 0.62);
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-order-approval .tracker-phase-eyebrow {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-order-approval .tracker-phase-tag {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.34);
+}
+
+[data-theme="dark"] .panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="bac-canvassing"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.2) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(49, 34, 16, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-color: rgba(251, 191, 36, 0.36);
+  border-bottom-color: rgba(217, 119, 6, 0.62);
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-bac-canvassing .tracker-phase-eyebrow {
+  color: #fde68a;
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-bac-canvassing .tracker-phase-tag {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.34);
+}
+
+[data-theme="dark"] .panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="po-delivery"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.2) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(16, 39, 62, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-color: rgba(56, 189, 248, 0.36);
+  border-bottom-color: rgba(2, 132, 199, 0.62);
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-po-delivery .tracker-phase-eyebrow {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-po-delivery .tracker-phase-tag {
+  background: rgba(14, 165, 233, 0.22);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+[data-theme="dark"] .panel-card.tracker-inline-panel:has(.tracker-shell[data-tracker-phase="returned-revision"]) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(239, 68, 68, 0.22) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(56, 20, 26, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-color: rgba(248, 113, 113, 0.38);
+  border-bottom-color: rgba(220, 38, 38, 0.64);
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-returned-revision .tracker-phase-eyebrow {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .tracker-phase-banner.phase-returned-revision .tracker-phase-tag {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+[data-theme="dark"] .tracker-shell[data-tracker-phase] .tracker-3d-stage-wrap {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(45, 212, 191, 0.12), transparent 64%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.64) 0%, rgba(15, 23, 42, 0.88) 100%);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+@media (max-width: 640px) {
+  .tracker-phase-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.72rem 0.85rem;
+  }
+}
+
+/* Expandable Next Stage (Separate Post-PR Forms: RFQ / AOC / PO / RR) */
+.tracker-next-stage-wrap {
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed rgba(100, 116, 139, 0.28);
+}
+
+.tracker-next-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.8rem 0.98rem;
+  border-radius: 15px;
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  border-bottom: 3px solid rgba(13, 148, 136, 0.46);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(20, 184, 166, 0.14), transparent 56%),
+    linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+  box-shadow: 0 7px 18px rgba(15, 23, 42, 0.06);
+}
+
+.tracker-next-stage-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.tracker-next-stage-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+
+.tracker-next-stage-copy strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.tracker-next-stage-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.12rem;
+  padding: 0.16rem 0.52rem;
+  border-radius: 7px;
+  background: rgba(13, 148, 136, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  color: #0f766e;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tracker-next-stage-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #0f766e;
+  border-bottom: 3px solid #115e59;
+  background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 5px 14px rgba(13, 148, 136, 0.26);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.tracker-next-stage-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(13, 148, 136, 0.32);
+}
+
+.tracker-next-stage-btn:active {
+  transform: translateY(1px);
+}
+
+.tracker-next-stage-btn.is-open {
+  background: linear-gradient(180deg, #0f766e 0%, #115e59 100%);
+}
+
+.tracker-next-stage-panel {
+  margin-top: 0.7rem;
+  padding: 0.88rem;
+  border-radius: 15px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(248, 250, 252, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.tracker-next-stage-summary {
+  margin: 0 0 0.72rem;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.tracker-next-stage-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.tracker-next-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.72rem 0.78rem;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-bottom: 3px solid rgba(148, 163, 184, 0.45);
+  background: #ffffff;
+  min-width: 0;
+}
+
+.tracker-next-step-card.is-done {
+  border-color: rgba(16, 185, 129, 0.36);
+  border-bottom-color: rgba(5, 150, 105, 0.58);
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+}
+
+.tracker-next-step-card.is-current {
+  border-color: rgba(14, 165, 233, 0.38);
+  border-bottom-color: rgba(2, 132, 199, 0.58);
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+}
+
+.tracker-next-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.tracker-next-form-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.13rem 0.42rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tracker-next-step-state {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.tracker-next-step-state.is-done {
+  color: #047857;
+}
+
+.tracker-next-step-state.is-current {
+  color: #0369a1;
+}
+
+.tracker-next-step-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.tracker-next-step-detail {
+  font-size: 0.74rem;
+  color: #475569;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.tracker-next-stage-panel .tracker-bac-strip {
+  margin-top: 0.75rem;
+}
+
+[data-theme="dark"] .tracker-next-stage-wrap {
+  border-top-color: rgba(148, 163, 184, 0.24);
+}
+
+[data-theme="dark"] .tracker-next-stage-bar {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(20, 184, 166, 0.2), transparent 56%),
+    linear-gradient(180deg, rgba(17, 46, 48, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-color: rgba(45, 212, 191, 0.34);
+  border-bottom-color: rgba(20, 184, 166, 0.62);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.42);
+}
+
+[data-theme="dark"] .tracker-next-stage-eyebrow {
+  color: #5eead4;
+}
+
+[data-theme="dark"] .tracker-next-stage-copy strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-next-stage-badge {
+  background: rgba(20, 184, 166, 0.2);
+  border-color: rgba(45, 212, 191, 0.34);
+  color: #99f6e4;
+}
+
+[data-theme="dark"] .tracker-next-stage-panel {
+  background: rgba(2, 6, 23, 0.58);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .tracker-next-stage-summary {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .tracker-next-step-card {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.24);
+  border-bottom-color: rgba(100, 116, 139, 0.52);
+}
+
+[data-theme="dark"] .tracker-next-step-card.is-done {
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.35) 0%, rgba(15, 23, 42, 0.94) 100%);
+  border-color: rgba(52, 211, 153, 0.36);
+  border-bottom-color: rgba(16, 185, 129, 0.62);
+}
+
+[data-theme="dark"] .tracker-next-step-card.is-current {
+  background: linear-gradient(180deg, rgba(12, 74, 110, 0.38) 0%, rgba(15, 23, 42, 0.94) 100%);
+  border-color: rgba(56, 189, 248, 0.36);
+  border-bottom-color: rgba(14, 165, 233, 0.62);
+}
+
+[data-theme="dark"] .tracker-next-form-tag {
+  background: rgba(148, 163, 184, 0.2);
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .tracker-next-step-state {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tracker-next-step-state.is-done {
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .tracker-next-step-state.is-current {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .tracker-next-step-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-next-step-detail {
+  color: #cbd5e1;
+}
+
+/* TikTok-Style Order Journey (Stages 2 -> 5) */
+.tracker-journey-rail-wrap {
+  position: relative;
+  padding: 0.45rem 0.25rem 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.tracker-journey-rail-track {
+  position: absolute;
+  top: 24px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.3);
+  overflow: hidden;
+  z-index: 0;
+}
+
+.tracker-journey-rail-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #0ea5e9 100%);
+  transition: width 0.35s ease;
+}
+
+.tracker-journey-rail-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.tracker-journey-rail-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.tracker-journey-rail-orb {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tracker-journey-rail-node.is-done .tracker-journey-rail-orb {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border-color: #059669;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.tracker-journey-rail-node.is-current .tracker-journey-rail-orb {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.22), 0 4px 14px rgba(2, 132, 199, 0.38);
+}
+
+.tracker-journey-rail-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.06rem;
+  min-width: 0;
+}
+
+.tracker-journey-rail-label strong {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.tracker-journey-rail-label small {
+  font-size: 0.67rem;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+.tracker-journey-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.tracker-journey-card {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-bottom: 3px solid rgba(148, 163, 184, 0.42);
+  background: #ffffff;
+  padding: 0.82rem 0.9rem;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.tracker-journey-card.is-done {
+  border-color: rgba(16, 185, 129, 0.36);
+  border-bottom-color: rgba(5, 150, 105, 0.56);
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 65%);
+}
+
+.tracker-journey-card.is-current {
+  border-color: rgba(14, 165, 233, 0.42);
+  border-bottom-color: rgba(2, 132, 199, 0.62);
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 65%);
+}
+
+.tracker-journey-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-bottom: 0.7rem;
+}
+
+.tracker-journey-compact .tracker-journey-card-head {
+  margin-bottom: 0;
+}
+
+.tracker-journey-node-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.tracker-journey-node-icon.is-done {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border-color: #059669;
+}
+
+.tracker-journey-node-icon.is-current {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.18);
+}
+
+@keyframes trackerTruckBounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+
+.tracker-journey-node-icon.is-truck-live svg {
+  animation: trackerTruckBounce 1.2s ease-in-out infinite;
+}
+
+.tracker-journey-card-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.tracker-journey-eyebrow {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.tracker-journey-card-title-wrap strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.tracker-journey-desc {
+  margin: 0.14rem 0 0;
+  font-size: 0.78rem;
+  color: #475569;
+  line-height: 1.42;
+}
+
+.tracker-journey-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.tracker-journey-meta-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #334155;
+  font-size: 0.72rem;
+}
+
+.tracker-journey-badge {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  padding: 0.22rem 0.56rem;
+  border-radius: 8px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  white-space: nowrap;
+}
+
+.tracker-journey-badge.is-done {
+  background: #dcfce7;
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.tracker-journey-badge.is-current {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: rgba(14, 165, 233, 0.38);
+}
+
+.tracker-next-stage-steps.is-cols-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tracker-next-stage-steps.is-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* Dark mode for journey tracker */
+[data-theme="dark"] .tracker-journey-rail-track {
+  background: rgba(100, 116, 139, 0.38);
+}
+
+[data-theme="dark"] .tracker-journey-rail-orb {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+[data-theme="dark"] .tracker-journey-rail-label strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-journey-rail-label small {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tracker-journey-card {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(148, 163, 184, 0.25);
+  border-bottom-color: rgba(100, 116, 139, 0.5);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.4);
+}
+
+[data-theme="dark"] .tracker-journey-card.is-done {
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.28) 0%, rgba(15, 23, 42, 0.96) 72%);
+  border-color: rgba(52, 211, 153, 0.34);
+  border-bottom-color: rgba(16, 185, 129, 0.58);
+}
+
+[data-theme="dark"] .tracker-journey-card.is-current {
+  background: linear-gradient(180deg, rgba(12, 74, 110, 0.32) 0%, rgba(15, 23, 42, 0.96) 72%);
+  border-color: rgba(56, 189, 248, 0.38);
+  border-bottom-color: rgba(14, 165, 233, 0.62);
+}
+
+[data-theme="dark"] .tracker-journey-node-icon {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+[data-theme="dark"] .tracker-journey-eyebrow {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tracker-journey-card-title-wrap strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-journey-desc {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .tracker-journey-meta-chips span {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .tracker-journey-badge {
+  background: rgba(30, 41, 59, 0.9);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+[data-theme="dark"] .tracker-journey-badge.is-done {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.38);
+}
+
+[data-theme="dark"] .tracker-journey-badge.is-current {
+  background: rgba(14, 165, 233, 0.22);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+@media (max-width: 1080px) {
+  .tracker-next-stage-steps,
+  .tracker-next-stage-steps.is-cols-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .tracker-next-stage-steps,
+  .tracker-next-stage-steps.is-cols-5,
+  .tracker-next-stage-steps.is-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tracker-next-stage-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.72rem 0.85rem;
+  }
+
+  .tracker-next-stage-btn {
+    width: 100%;
+  }
+
+  .tracker-journey-card {
+    padding: 0.72rem 0.74rem;
+  }
+
+  .tracker-journey-card-head {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .tracker-journey-badge {
+    margin-left: 46px;
+  }
+
+  .tracker-journey-rail-orb {
+    width: 32px;
+    height: 32px;
+  }
+
+  .tracker-journey-rail-track {
+    top: 22px;
+  }
+
+  .tracker-journey-rail-label small {
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .tracker-next-stage-steps,
+  .tracker-next-stage-steps.is-cols-5,
+  .tracker-next-stage-steps.is-cols-6 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Clickable Top 5-Stage Master Bar (Stage 1 FM-PUR-05 -> Stage 5 Received) */
+.tracker-master-rail-wrap {
+  position: relative;
+  margin: 0.25rem 0 0.9rem;
+  padding: 0.85rem 0.65rem 0.72rem;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-bottom: 3px solid rgba(148, 163, 184, 0.42);
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.05);
+}
+
+.tracker-master-rail-track {
+  position: absolute;
+  top: 34px;
+  left: 10%;
+  right: 10%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.32);
+  overflow: hidden;
+  z-index: 0;
+}
+
+.tracker-master-rail-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #0ea5e9 100%);
+  transition: width 0.32s ease;
+}
+
+.tracker-master-rail-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.tracker-master-node {
+  appearance: none;
+  border: 2px solid transparent;
+  background: transparent;
+  padding: 0.28rem 0.2rem 0.4rem;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.32rem;
+  cursor: pointer;
+  min-width: 0;
+  font-family: inherit;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tracker-master-node:hover {
+  background: rgba(14, 165, 233, 0.06);
+  transform: translateY(-1px);
+}
+
+.tracker-master-node.is-selected {
+  background: rgba(14, 165, 233, 0.09);
+  border-color: rgba(2, 132, 199, 0.55);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.16);
+}
+
+.tracker-master-node.is-done.is-selected {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(5, 150, 105, 0.55);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.18);
+}
+
+.tracker-master-node.is-returned.is-selected {
+  background: rgba(244, 63, 94, 0.09);
+  border-color: rgba(225, 29, 72, 0.5);
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.16);
+}
+
+.tracker-master-orb {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #475569;
+  border: 2px solid #cbd5e1;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.09);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tracker-master-node.is-done .tracker-master-orb {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border-color: #059669;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32);
+}
+
+.tracker-master-node.is-current .tracker-master-orb {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.2), 0 4px 12px rgba(2, 132, 199, 0.36);
+}
+
+.tracker-master-node.is-returned .tracker-master-orb {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: #e11d48;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.32);
+}
+
+.tracker-master-node.is-truck-live .tracker-master-orb svg {
+  animation: trackerTruckBounce 1.2s ease-in-out infinite;
+}
+
+.tracker-master-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tracker-master-copy strong {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+.tracker-master-copy small {
+  font-size: 0.67rem;
+  color: #64748b;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracker-selected-stage-body {
+  margin-top: 0.75rem;
+}
+
+.tracker-stage-panel {
+  animation: none;
+}
+
+@keyframes trackerStageFadeIn {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dark Mode for top clickable 5-stage bar */
+[data-theme="dark"] .tracker-master-rail-wrap {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.86) 100%);
+  border-color: rgba(148, 163, 184, 0.25);
+  border-bottom-color: rgba(100, 116, 139, 0.52);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.42);
+}
+
+[data-theme="dark"] .tracker-master-rail-track {
+  background: rgba(100, 116, 139, 0.4);
+}
+
+[data-theme="dark"] .tracker-master-orb {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+[data-theme="dark"] .tracker-master-copy strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-master-copy small {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tracker-master-node:hover {
+  background: rgba(56, 189, 248, 0.1);
+}
+
+[data-theme="dark"] .tracker-master-node.is-selected {
+  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.6);
+}
+
+[data-theme="dark"] .tracker-master-node.is-done.is-selected {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.58);
+}
+
+[data-theme="dark"] .tracker-master-node.is-returned.is-selected {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.58);
+}
+
+@media (max-width: 640px) {
+  .tracker-master-rail-wrap {
+    padding: 0.65rem 0.25rem 0.52rem;
+  }
+
+  .tracker-master-rail-track {
+    top: 28px;
+    left: 10%;
+    right: 10%;
+    height: 3px;
+  }
+
+  .tracker-master-rail-grid {
+    gap: 0.12rem;
+  }
+
+  .tracker-master-node {
+    padding: 0.2rem 0.08rem 0.28rem;
+    gap: 0.24rem;
+    border-radius: 10px;
+  }
+
+  .tracker-master-orb {
+    width: 30px;
+    height: 30px;
+  }
+
+  .tracker-master-orb svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .tracker-master-copy strong {
+    font-size: 0.61rem;
+  }
+
+  .tracker-master-copy small {
+    font-size: 0.56rem;
+    white-space: normal;
+    line-height: 1.08;
+  }
+}
+
+/* ===== Uniform Clickable Step Cards & Role Icons (Stages 1–3) ===== */
+.tracker-next-stage-steps.is-cols-auto {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+button.tracker-next-step-card.is-clickable {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+button.tracker-next-step-card.is-clickable:hover {
+  transform: translateY(-2px);
+  border-color: rgba(2, 132, 199, 0.5);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.16);
+}
+
+button.tracker-next-step-card.is-clickable:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+}
+
+@keyframes trackerStepWaitGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(14, 165, 233, 0.24),
+      0 0 12px rgba(14, 165, 233, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(14, 165, 233, 0.34),
+      0 0 18px rgba(14, 165, 233, 0.38);
+  }
+}
+
+button.tracker-next-step-card.is-clickable.is-current:not(.is-selected) {
+  border-color: rgba(2, 132, 199, 0.72);
+  border-bottom-color: #0284c7;
+  animation: trackerStepWaitGlow 2s ease-in-out infinite;
+}
+
+button.tracker-next-step-card.is-clickable.is-selected {
+  z-index: 2;
+  border-color: #0284c7;
+  border-bottom-color: #0369a1;
+  outline: 2.5px solid #0ea5e9;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, #e0f2fe 0%, #ffffff 100%);
+  box-shadow:
+    0 0 0 5px rgba(14, 165, 233, 0.2),
+    0 0 18px rgba(14, 165, 233, 0.4),
+    0 10px 22px -8px rgba(2, 132, 199, 0.35);
+  transform: translateY(-2px);
+}
+
+button.tracker-next-step-card.is-clickable.is-done.is-selected {
+  border-color: #059669;
+  border-bottom-color: #047857;
+  outline: 2.5px solid #10b981;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, #d1fae5 0%, #ffffff 100%);
+  box-shadow:
+    0 0 0 5px rgba(16, 185, 129, 0.2),
+    0 0 18px rgba(16, 185, 129, 0.38),
+    0 10px 22px -8px rgba(5, 150, 105, 0.35);
+}
+
+button.tracker-next-step-card.is-clickable.is-pending.is-selected {
+  border-color: #0d9488;
+  border-bottom-color: #0f766e;
+  outline: 2.5px solid #14b8a6;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+  box-shadow:
+    0 0 0 5px rgba(20, 184, 166, 0.22),
+    0 0 18px rgba(20, 184, 166, 0.38),
+    0 10px 22px -8px rgba(13, 148, 136, 0.32);
+}
+
+.tracker-next-step-card.is-returned {
+  border-color: rgba(244, 63, 94, 0.42);
+  border-bottom-color: rgba(225, 29, 72, 0.65);
+  background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+}
+
+button.tracker-next-step-card.is-clickable.is-returned.is-selected {
+  border-color: #e11d48;
+  border-bottom-color: #be123c;
+  outline: 2.5px solid #f43f5e;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, #ffe4e6 0%, #ffffff 100%);
+  box-shadow:
+    0 0 0 5px rgba(244, 63, 94, 0.22),
+    0 0 18px rgba(244, 63, 94, 0.38),
+    0 10px 22px -8px rgba(225, 29, 72, 0.35);
+}
+
+.tracker-next-step-state.is-returned {
+  color: #be123c;
+}
+
+.tracker-next-step-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.44rem;
+  min-width: 0;
+  margin-top: 0.08rem;
+}
+
+.tracker-step-role-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(100, 116, 139, 0.13);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+}
+
+.tracker-step-role-ico svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.tracker-step-role-ico.is-done {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.tracker-step-role-ico.is-current {
+  background: rgba(14, 165, 233, 0.16);
+  color: #0369a1;
+  border-color: rgba(14, 165, 233, 0.34);
+}
+
+.tracker-step-role-ico.is-returned {
+  background: rgba(244, 63, 94, 0.16);
+  color: #be123c;
+  border-color: rgba(244, 63, 94, 0.34);
+}
+
+.tracker-next-step-title-row .tracker-next-step-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Returned state support on Stage 1 Journey header */
+.tracker-journey-card.is-returned {
+  border-color: rgba(244, 63, 94, 0.38);
+  border-bottom-color: rgba(225, 29, 72, 0.58);
+  background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+}
+
+.tracker-journey-node-icon.is-returned {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: #e11d48;
+  box-shadow: 0 4px 10px rgba(225, 29, 72, 0.28);
+}
+
+.tracker-journey-badge.is-returned {
+  background: #ffe4e6;
+  color: #be123c;
+  border-color: rgba(244, 63, 94, 0.36);
+}
+
+/* Uniform Spotlight Box beneath clickable grid */
+.tracker-uniform-spotlight {
+  margin-top: 0.78rem;
+}
+
+.tracker-uniform-spotlight.is-done {
+  border-bottom-color: #059669;
+}
+
+.tracker-uniform-spotlight.is-current {
+  border-bottom-color: #0284c7;
+}
+
+.tracker-uniform-spotlight.is-returned {
+  border-bottom-color: #e11d48;
+}
+
+.tracker-uniform-spotlight.is-pending {
+  border-bottom-color: #94a3b8;
+}
+
+.tracker-uniform-spotlight .tracker-spot-icon.current {
+  background: linear-gradient(155deg, #0ea5e9 0%, #0284c7 100%);
+  border-bottom-color: #075985;
+}
+
+.tracker-uniform-spotlight.is-done .tracker-spot-badge {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+
+.tracker-uniform-spotlight.is-current .tracker-spot-badge {
+  background: rgba(14, 165, 233, 0.16);
+  color: #0369a1;
+}
+
+.tracker-uniform-spotlight.is-returned .tracker-spot-badge {
+  background: rgba(244, 63, 94, 0.16);
+  color: #be123c;
+}
+
+.tracker-spot-sig-empty {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.56rem 0.78rem;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(148, 163, 184, 0.55);
+  background: rgba(248, 250, 252, 0.9);
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tracker-spot-sig-empty svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+/* Dark Mode for Uniform Clickable Step Cards & Spotlight */
+[data-theme="dark"] button.tracker-next-step-card.is-clickable:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 10px 22px -6px rgba(2, 6, 23, 0.65);
+}
+
+[data-theme="dark"] button.tracker-next-step-card.is-clickable.is-current:not(.is-selected) {
+  border-color: rgba(56, 189, 248, 0.78);
+  border-bottom-color: #0ea5e9;
+  animation: trackerStepWaitGlow 2s ease-in-out infinite;
+}
+
+[data-theme="dark"] button.tracker-next-step-card.is-clickable.is-selected {
+  z-index: 2;
+  border-color: #38bdf8;
+  border-bottom-color: #0ea5e9;
+  outline: 2.5px solid #38bdf8;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, rgba(12, 74, 110, 0.62) 0%, rgba(15, 23, 42, 0.96) 100%);
+  box-shadow:
+    0 0 0 5px rgba(56, 189, 248, 0.24),
+    0 0 22px rgba(56, 189, 248, 0.48),
+    0 12px 24px -8px rgba(2, 6, 23, 0.78);
+}
+
+[data-theme="dark"] button.tracker-next-step-card.is-clickable.is-done.is-selected {
+  border-color: #34d399;
+  border-bottom-color: #10b981;
+  outline: 2.5px solid #34d399;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.6) 0%, rgba(15, 23, 42, 0.96) 100%);
+  box-shadow:
+    0 0 0 5px rgba(52, 211, 153, 0.24),
+    0 0 22px rgba(52, 211, 153, 0.44),
+    0 12px 24px -8px rgba(2, 6, 23, 0.78);
+}
+
+[data-theme="dark"] button.tracker-next-step-card.is-clickable.is-pending.is-selected {
+  border-color: #2dd4bf;
+  border-bottom-color: #14b8a6;
+  outline: 2.5px solid #2dd4bf;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, rgba(17, 94, 89, 0.54) 0%, rgba(15, 23, 42, 0.96) 100%);
+  box-shadow:
+    0 0 0 5px rgba(45, 212, 191, 0.24),
+    0 0 22px rgba(45, 212, 191, 0.44),
+    0 12px 24px -8px rgba(2, 6, 23, 0.78);
+}
+
+[data-theme="dark"] .tracker-next-step-card.is-returned {
+  background: linear-gradient(180deg, rgba(136, 19, 55, 0.34) 0%, rgba(15, 23, 42, 0.94) 100%);
+  border-color: rgba(251, 113, 133, 0.4);
+  border-bottom-color: rgba(244, 63, 94, 0.65);
+}
+
+[data-theme="dark"] button.tracker-next-step-card.is-clickable.is-returned.is-selected {
+  border-color: #fb7185;
+  border-bottom-color: #f43f5e;
+  outline: 2.5px solid #fb7185;
+  outline-offset: 2px;
+  background: linear-gradient(180deg, rgba(159, 18, 57, 0.58) 0%, rgba(15, 23, 42, 0.96) 100%);
+  box-shadow:
+    0 0 0 5px rgba(251, 113, 133, 0.26),
+    0 0 22px rgba(251, 113, 133, 0.46),
+    0 12px 24px -8px rgba(2, 6, 23, 0.78);
+}
+
+[data-theme="dark"] .tracker-next-step-state.is-returned {
+  color: #fda4af;
+}
+
+[data-theme="dark"] .tracker-step-role-ico {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.26);
+}
+
+[data-theme="dark"] .tracker-step-role-ico.is-done {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.36);
+}
+
+[data-theme="dark"] .tracker-step-role-ico.is-current {
+  background: rgba(14, 165, 233, 0.22);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.38);
+}
+
+[data-theme="dark"] .tracker-step-role-ico.is-returned {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.4);
+}
+
+[data-theme="dark"] .tracker-journey-card.is-returned {
+  background: linear-gradient(180deg, rgba(136, 19, 55, 0.32) 0%, rgba(15, 23, 42, 0.94) 100%);
+  border-color: rgba(251, 113, 133, 0.4);
+  border-bottom-color: rgba(244, 63, 94, 0.62);
+}
+
+[data-theme="dark"] .tracker-journey-badge.is-returned {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.4);
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-done {
+  border-bottom-color: #10b981;
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-current {
+  border-bottom-color: #0ea5e9;
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-returned {
+  border-bottom-color: #f43f5e;
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-pending {
+  border-bottom-color: #475569;
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-done .tracker-spot-badge {
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-current .tracker-spot-badge {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .tracker-uniform-spotlight.is-returned .tracker-spot-badge {
+  color: #fda4af;
+}
+
+[data-theme="dark"] .tracker-spot-sig-empty {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.32);
+  color: #94a3b8;
+}
+
+@media (max-width: 720px) {
+  .tracker-next-stage-steps.is-cols-auto {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tracker-uniform-spotlight {
+    padding: 0.78rem 0.82rem;
+    gap: 0.6rem;
+  }
+
+  .tracker-uniform-spotlight .tracker-spot-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .tracker-step-role-ico {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .tracker-next-stage-steps.is-cols-auto {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Requested items list under Stage 4 (Delivery Truck) & Stage 5 (Received) */
+.tracker-stage-items-box {
+  margin-top: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.88);
+  overflow: hidden;
+}
+
+.tracker-stage-items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.78rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(241, 245, 249, 0.78);
+  font-size: 0.78rem;
+}
+
+.tracker-stage-items-head strong {
+  color: #0f172a;
+}
+
+.tracker-stage-items-head span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.14);
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+}
+
+.tracker-stage-items-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tracker-stage-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.tracker-stage-items-table th,
+.tracker-stage-items-table td {
+  padding: 0.48rem 0.7rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.tracker-stage-items-table th {
+  font-size: 0.69rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.tracker-stage-items-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+[data-theme="dark"] .tracker-stage-items-box {
+  background: rgba(15, 23, 42, 0.76);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+[data-theme="dark"] .tracker-stage-items-head {
+  background: rgba(30, 41, 59, 0.85);
+  border-bottom-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .tracker-stage-items-head strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tracker-stage-items-head span {
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.22);
+}
+
+[data-theme="dark"] .tracker-stage-items-table th {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tracker-stage-items-table td {
+  color: #e2e8f0;
+  border-bottom-color: rgba(148, 163, 184, 0.14);
+}
+
+

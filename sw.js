@@ -1,6 +1,6 @@
 /* Requisition System — Installable PWA & Notification Service Worker */
 
-const CACHE_NAME = 'leyeco-pwa-shell-v191';
+const CACHE_NAME = 'leyeco-pwa-shell-v320';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -11,7 +11,9 @@ const SHELL_ASSETS = [
   '/css/style.css',
   '/css/auth/index.css',
   '/js/shared/pwa_install.js',
-  '/js/shared/doc_exporter.js',
+  '/js/shared/doc_exporter.js?v=307',
+  '/assets/leyeco3-logo-clean.png',
+  '/assets/nqa-iso9001.png',
   '/assets/requisition-logo.webp',
   '/assets/requisition-logo.png',
   '/assets/pwa-192x192.png',
@@ -67,9 +69,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cache fallback so updates load immediately online while supporting offline launch
+  // Network-first with cache: 'no-cache' revalidation so deployments load immediately online while supporting offline launch
+  const networkReq =
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname === '/'
+      ? new Request(req, { cache: 'no-cache' })
+      : req;
   event.respondWith(
-    fetch(req)
+    fetch(networkReq)
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();

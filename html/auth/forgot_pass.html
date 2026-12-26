@@ -13,9 +13,9 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest">
   <title>Requisition System — Forgot Password</title>
-  <link rel="stylesheet" href="../../css/theme.css">
-  <link rel="stylesheet" href="../../css/style.css">
-  <link rel="stylesheet" href="../../css/auth/forgot_pass.css">
+  <link rel="stylesheet" href="../../css/theme.css?v=307">
+  <link rel="stylesheet" href="../../css/style.css?v=279">
+  <link rel="stylesheet" href="../../css/auth/forgot_pass.css?v=279">
 </head>
 <body>
   <div class="bg-orb orb-1"></div>
@@ -34,25 +34,54 @@
       <form id="requestCodeForm" novalidate>
         <div class="input-group">
           <label for="fpEmail">Email</label>
-          <input type="email" id="fpEmail" placeholder="name@gmail.com" required>
+          <div class="fp-input-wrap">
+            <span class="fp-field-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+            </span>
+            <input type="email" id="fpEmail" placeholder="name@gmail.com" required>
+          </div>
         </div>
 
-        <button type="submit" class="primary-btn auth-lightning-btn" id="sendCodeBtn"><span class="auth-btn-label">Send Reset Link</span></button>
+        <button type="submit" class="primary-btn auth-lightning-btn fp-btn-with-icon" id="sendCodeBtn">
+          <svg class="fp-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          <span class="auth-btn-label">Send Reset Link</span>
+        </button>
       </form>
 
       <!-- Step 2: Verify Code & Set New Password -->
       <form id="resetPassForm" class="hidden" novalidate>
         <div class="input-group">
           <label for="fpCode">Reset Code</label>
-          <input type="text" id="fpCode" placeholder="Enter reset code" maxlength="12" required>
+          <div class="fp-input-wrap">
+            <span class="fp-field-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="7.5" cy="15.5" r="4.5"></circle>
+                <path d="m21 2-9.6 9.6"></path>
+                <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+              </svg>
+            </span>
+            <input type="text" id="fpCode" placeholder="Enter reset code" maxlength="12" required>
+          </div>
         </div>
 
         <div class="input-group">
           <label for="newPassword">New Password</label>
-          <div class="password-box">
+          <div class="password-box fp-input-wrap">
+            <span class="fp-field-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
             <input type="password" id="newPassword" placeholder="Enter new password" minlength="6" required>
             <button type="button" class="toggle-pass" data-target="newPassword" aria-label="Show password">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
@@ -62,10 +91,16 @@
 
         <div class="input-group">
           <label for="confirmNewPassword">Confirm New Password</label>
-          <div class="password-box">
+          <div class="password-box fp-input-wrap">
+            <span class="fp-field-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </span>
             <input type="password" id="confirmNewPassword" placeholder="Confirm new password" minlength="6" required>
             <button type="button" class="toggle-pass" data-target="confirmNewPassword" aria-label="Show password">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
@@ -74,25 +109,42 @@
         </div>
 
         <div class="fp-actions">
-          <button type="button" class="ghost-btn" id="backToEmailBtn">Change Email</button>
-          <button type="submit" class="primary-btn auth-lightning-btn" id="resetPassBtn"><span class="auth-btn-label">Update Password</span></button>
+          <button type="button" class="ghost-btn fp-btn-with-icon" id="backToEmailBtn">
+            <svg class="fp-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Change Email</span>
+          </button>
+          <button type="submit" class="primary-btn auth-lightning-btn fp-btn-with-icon" id="resetPassBtn">
+            <svg class="fp-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span class="auth-btn-label">Update Password</span>
+          </button>
         </div>
       </form>
 
       <p class="switch-hint">
-        <a href="./index.html">Back to Sign In</a>
+        <a href="./index.html" class="fp-back-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Back to Sign In</span>
+        </a>
       </p>
     </section>
   </main>
 
   <div id="fpMessage" class="auth-message hidden" role="alert"></div>
 
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/auth_crypto.js"></script>
-  <script src="../../js/auth/forgot_pass.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <script src="../../js/firebase-config.js?v=279"></script>
+  <script src="../../js/data-service.js?v=279"></script>
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=307"></script>
+  <script src="../../js/firebase-driver.js?v=279"></script>
+  <script src="../../js/shared/auth_crypto.js?v=279"></script>
+  <script src="../../js/auth/forgot_pass.js?v=279"></script>
+  <script src="../../js/shared/pwa_install.js?v=279"></script>
 </body>
 </html>

@@ -497,34 +497,8 @@ const regPasswordOptTag = document.getElementById("regPasswordOptTag");
 const regConfirmPassOptTag = document.getElementById("regConfirmPassOptTag");
 const regPasswordOptionalHint = document.getElementById("regPasswordOptionalHint");
 
-function showPendingApprovalNotice(info = {}) {
-  if (window.LeyecoPendingApprovalScreen?.show) {
-    return window.LeyecoPendingApprovalScreen.show(info);
-  }
-  const cardEl = document.querySelector(".auth-card");
-  const panelEl = document.getElementById("pendingApprovalPanel");
-  if (!cardEl || !panelEl) return false;
-  const nameEl = document.getElementById("pendingDetailName");
-  const emailEl = document.getElementById("pendingDetailEmail");
-  const deptEl = document.getElementById("pendingDetailDept");
-  const roleEl = document.getElementById("pendingDetailRole");
-  const statusEl = document.getElementById("pendingDetailStatus");
-  const subtitleEl = document.getElementById("pendingApprovalSubtitle");
-
-  const rolesList = Array.isArray(info.roles) && info.roles.length
-    ? info.roles.filter(Boolean)
-    : [String(info.role || "").trim(), String(info.secondaryRole || info.secondary_role || "").trim()].filter(Boolean);
-  if (nameEl) nameEl.textContent = String(info.fullName || info.full_name || "Registered User").trim() || "Registered User";
-  if (emailEl) emailEl.textContent = String(info.email || "").trim() || "—";
-  if (deptEl) deptEl.textContent = String(info.department || "").trim() || "Pending Assignment";
-  if (roleEl) roleEl.textContent = rolesList.length ? rolesList.join(" / ") : "Pending Admin Assignment";
-  if (statusEl) statusEl.textContent = String(info.status || "Pending Approval").trim() || "Pending Approval";
-  if (subtitleEl && info.customSubtitle) subtitleEl.textContent = info.customSubtitle;
-
-  cardEl.classList.add("show-pending-approval");
-  panelEl.classList.remove("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  return true;
+function showPendingApprovalNotice(_info = {}) {
+  return false;
 }
 
 function syncPasswordRequirementForVerification() {
@@ -600,10 +574,10 @@ function updateSendCodeButtonState() {
   if (regGoogleVerifyBtn) {
     const labelSpan = regGoogleVerifyBtn.querySelector("span") || regGoogleVerifyBtn;
     if (googleOk) {
-      labelSpan.textContent = "Google Verified ✓";
+      labelSpan.textContent = "Google Connected ✓";
       regGoogleVerifyBtn.classList.add("is-verified");
     } else {
-      labelSpan.textContent = "Verify with Google";
+      labelSpan.textContent = "Use Google Account (Optional)";
       regGoogleVerifyBtn.classList.remove("is-verified");
     }
   }
@@ -668,10 +642,7 @@ function applyGoogleVerifiedRegistration(detail) {
   verifiedEmailAddress = email;
   emailVerificationToken = "";
   stopResendCooldown();
-  const nameEl = document.getElementById("regName");
-  if (nameEl && googleVerifiedProfile.displayName && !nameEl.value.trim()) {
-    nameEl.value = googleVerifiedProfile.displayName;
-  }
+  // Keep #regName strictly controlled by what the user types — never auto-fill from the Google/email display name.
   if (regEmailInput) {
     regEmailInput.value = email;
   }
@@ -753,28 +724,22 @@ if (regGoogleVerifyBtn) {
         res = await sdk.verifyGoogleForRegistration();
       }
       if (!res?.ok) {
-        if (res?.pendingApproval || res?.alreadyPending) {
-          setEmailVerifyStatus("");
-          const shown = showPendingApprovalNotice({
-            fullName: res.fullName || "",
-            email: res.email || "",
-            department: res.department || "",
-            role: res.role || "",
-            secondaryRole: res.secondaryRole || "",
-            status: res.status || "Pending Approval",
-          });
-          if (!shown) {
-            showMessage(res.error || "Your account is already pending Administrator approval.", false);
-          }
-          return;
-        }
         if (!res?.cancelled) {
-          const msg = res?.error || "Unable to verify your Google account.";
+          const msg = res?.error || "Unable to connect your Google account.";
           setEmailVerifyStatus(msg, "error");
           showMessage(msg, true);
         } else {
           setEmailVerifyStatus("");
         }
+        return;
+      }
+      if (res.autoSignedIn && res.user) {
+        clearRegistrationDraft();
+        selectedExtraRoles = [];
+        renderSelectedRegRolesChips();
+        setEmailVerifyStatus(`Active account found for ${res.user.email}. Signing you in...`, "verified");
+        showMessage("Welcome back! Redirecting to your dashboard...", false);
+        enterPortalAfterSignup(res.user, res.redirect || "", { isReturningLogin: true });
         return;
       }
       applyGoogleVerifiedRegistration(res);
@@ -1010,8 +975,9 @@ function restoreRegistrationDraft() {
   }
 }
 
-function enterPortalAfterSignup(userObj, fallbackRedirect = "") {
+function enterPortalAfterSignup(userObj, fallbackRedirect = "", options = {}) {
   if (!userObj) return false;
+  const isReturningLogin = Boolean(options && options.isReturningLogin);
   const loginSessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const sessionUser = Object.assign({}, userObj, { loginSessionId });
   try {
@@ -1047,19 +1013,24 @@ function enterPortalAfterSignup(userObj, fallbackRedirect = "") {
   try {
     const displayName = sessionUser.full_name || sessionUser.name || sessionUser.email || "Staff User";
     const displayRole = sessionUser.role || "Staff";
-    sessionStorage.setItem(
-      "leyeco_pending_welcome_toast_v1",
-      JSON.stringify({
-        title: "Welcome to Requisition System!",
-        message: `Welcome to the Requisition System, ${displayName} (${displayRole})! Your account is ready to use.`,
-        type: "info",
-        ref: String(sessionUser.email || "").trim().toLowerCase(),
-        uid: String(sessionUser.uid || "").trim(),
-        email: String(sessionUser.email || "").trim().toLowerCase(),
-        greetingMode: "first_login",
-        createdAt: Date.now(),
-      })
-    );
+    const greetingMode = isReturningLogin ? (sessionUser.loginGreetingMode || "returning") : "first_login";
+    if (!isReturningLogin || greetingMode !== "none") {
+      sessionStorage.setItem(
+        "leyeco_pending_welcome_toast_v1",
+        JSON.stringify({
+          title: isReturningLogin ? "Welcome back!" : "Welcome to Requisition System!",
+          message: isReturningLogin
+            ? `Welcome back, ${displayName} (${displayRole})!`
+            : `Welcome to the Requisition System, ${displayName} (${displayRole})! Your account is ready to use.`,
+          type: "info",
+          ref: String(sessionUser.email || "").trim().toLowerCase(),
+          uid: String(sessionUser.uid || "").trim(),
+          email: String(sessionUser.email || "").trim().toLowerCase(),
+          greetingMode,
+          createdAt: Date.now(),
+        })
+      );
+    }
   } catch (_e) {
     // ignore storage errors
   }
@@ -1079,7 +1050,7 @@ if (createAccForm) {
   createAccForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const name = document.getElementById("regName").value.trim();
+    const name = document.getElementById("regName").value.replace(/\s+/g, " ").trim();
     const department = document.getElementById("regDepartment").value;
     const gender = document.getElementById("regGender")?.value || "";
     const roleEl = document.getElementById("regRole");
@@ -1090,32 +1061,25 @@ if (createAccForm) {
     const password = document.getElementById("regPassword").value;
     const confirmPassword = document.getElementById("regConfirmPassword").value;
 
+    if (!name || name.length < 2) {
+      showMessage("Please enter your Full Name (at least 2 characters).", true);
+      regNameInputEl?.focus?.();
+      return;
+    }
+
     if (!department || !gender || !role) {
       showMessage("Please select your Department, Gender, and at least one Role.", true);
       return;
     }
 
     if (!BASIC_EMAIL_RE.test(email)) {
-      setEmailVerifyStatus("Please enter a valid real email address.", "error");
-      showMessage("Please enter a valid real email address.", true);
+      setEmailVerifyStatus("Please enter a valid email address.", "error");
+      showMessage("Please enter a valid email address.", true);
       regEmailInput?.focus?.();
       return;
     }
 
     const isGoogleVerified = isGoogleVerifiedForEmail(email);
-    const isCodeVerified = Boolean(emailVerificationToken && verifiedEmailAddress === email);
-
-    if (!isGoogleVerified && !isCodeVerified) {
-      const verifyRequiredMsg = "Please verify your email first — click 'Verify with Google' or 'Send Code'.";
-      setEmailVerifyStatus(verifyRequiredMsg, "error");
-      showMessage(verifyRequiredMsg, true);
-      if (regEmailVerifyBox && !regEmailVerifyBox.classList.contains("hidden")) {
-        regEmailCodeInput?.focus?.();
-      } else {
-        (regGoogleVerifyBtn || regSendCodeBtn)?.focus?.();
-      }
-      return;
-    }
 
     if (isGoogleVerified) {
       if (password || confirmPassword) {
@@ -1177,21 +1141,9 @@ if (createAccForm) {
           admin_recreate_token: role === "Admin" ? readAdminRecreateToken() : "",
         });
         if (!cloudRes?.ok) {
-          if (cloudRes?.pendingApproval || cloudRes?.alreadyPending) {
-            showPendingApprovalNotice({
-              fullName: cloudRes.fullName || name,
-              email: cloudRes.email || email,
-              department: cloudRes.department || department,
-              role: cloudRes.role || role,
-              secondaryRole: cloudRes.secondaryRole || secondaryRole,
-              roles: cloudRes.roles || allSelectedRoles,
-              status: cloudRes.status || "Pending Approval",
-            });
-            return;
-          }
           if (cloudRes?.googleVerifyRequired) {
             resetEmailVerification({ keepStatus: true, resetCooldown: true });
-            setEmailVerifyStatus(cloudRes.error || "Please click Verify with Google again.", "error");
+            setEmailVerifyStatus(cloudRes.error || "Please click Use Google Account again.", "error");
           }
           showMessage(cloudRes?.error || "Unable to save registration online.", true);
           await syncAdminRoleVisibility();
@@ -1206,7 +1158,7 @@ if (createAccForm) {
           clearAdminRecreateToken();
         }
         if (cloudRes.user) {
-          enterPortalAfterSignup(cloudRes.user, cloudRes.redirect || "");
+          enterPortalAfterSignup(cloudRes.user, cloudRes.redirect || "", { isReturningLogin: Boolean(cloudRes.autoSignedIn) });
           return;
         }
         await syncAdminRoleVisibility();

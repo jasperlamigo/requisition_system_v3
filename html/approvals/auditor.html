@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,11 +13,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Auditor Review Portal — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/approvals/queue.css" />
-  <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css?v=279" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css?v=279" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css?v=298" />
 </head>
 <body data-approver-role="Auditor">
   <div class="bg-orb orb-1"></div>
@@ -47,18 +47,10 @@
           <span class="pill-count" id="menuAwaitingCount">0</span>
         </button>
 
-        <button type="button" class="menu-option-card req-top-tab" data-view="approver-returned">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-            <strong>Returned to You</strong>
-          </span>
-          <span class="pill-count warn" id="menuReturnedToYouCount">0</span>
-        </button>
-
         <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
           <span class="top-tab-label">
             <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
-            <strong>Approver History</strong>
+            <strong>Auditor History</strong>
           </span>
           <span class="pill-count" id="menuApproverHistoryCount">0</span>
         </button>
@@ -69,6 +61,30 @@
             <strong>PO Pre-Audit</strong>
           </span>
           <span class="pill-count warn" id="poSignQueueBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="audit-compliance">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <strong>Compliance &amp; Post-Audit</strong>
+          </span>
+          <span class="pill-count warn" id="menuAuditComplianceCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="audit-findings">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <strong>Audit Findings</strong>
+          </span>
+          <span class="pill-count warn" id="menuAuditFindingsCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="audit-reports">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <strong>Audit Reports</strong>
+          </span>
+          <span class="pill-count" id="menuAuditReportsCount">0%</span>
         </button>
 
         <button type="button" class="menu-option-card req-top-tab" data-view="create">
@@ -125,7 +141,10 @@
       <section id="viewAwaiting" class="panel-card view-section">
         <div class="panel-head">
           <div>
-            <h2>Needs Your Signature</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+              <h2>Needs Your Signature</h2>
+            </div>
           </div>
           <input
             type="text"
@@ -153,9 +172,10 @@
 
       <!-- INSPECT & SIGN SINGLE VIEW -->
       <section class="panel-card view-section hidden" id="reviewCard">
-        <div class="panel-head" style="justify-content: flex-end;">
+        <div class="panel-head">
           <div class="review-head-actions">
             <button type="button" id="printReviewFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+            <button type="button" id="closeReviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
           </div>
         </div>
 
@@ -205,42 +225,236 @@
       <section id="poSigningQueueSection" data-po-sign-stage="audit" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>PO Pre-Audit Queue</h2>
-            <span class="panel-hint">Purchase Orders awaiting Internal Audit signature (default: Renee Aguirre Ong, CPA).</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg></span>
+              <h2>PO Pre-Audit</h2>
+            </div>
           </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>PO No. / RF</th><th>Supplier &amp; Fund</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting Pre-Audit.</td></tr></tbody>
+            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting pre-audit right now.</td></tr></tbody>
           </table>
         </div>
       </section>
 
-      <div id="poSignDetailModal" class="fm-modal-backdrop hidden no-print" role="dialog" aria-modal="true">
-        <div class="fm-modal-dialog" style="max-width:720px;padding:1.35rem;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.85rem;">
-            <h3 id="poSignModalTitle" style="margin:0;">Review &amp; Sign Purchase Order</h3>
-            <button type="button" id="poSignBackBtn" class="ghost-3d-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
-          </div>
-          <div id="poSignModalBody"></div>
-          <div class="field-group" style="margin-top:0.85rem;">
-            <label for="poSignRemarksInput">Remarks (required when returning/rejecting)</label>
-            <input type="text" id="poSignRemarksInput" placeholder="Optional note for approval, required reason for return..." />
-          </div>
-          <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:0.9rem;flex-wrap:wrap;">
-            <button type="button" id="poSignReturnBtn" class="danger-3d-btn">Return / Reject</button>
-            <button type="button" id="poSignApproveBtn" class="primary-3d-btn">Approve &amp; Sign PO</button>
+      <!-- VIEW: COMPLIANCE & POST-AUDIT -->
+      <section id="viewAuditCompliance" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
+              <h2>Compliance &amp; Post-Audit</h2>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- VIEW 2: APPROVER HISTORY (STAFF SUBMISSIONS & DECISIONS) -->
+        <div class="wh-kpi-strip audit-kpi-strip" style="margin-bottom:0.85rem;">
+          <div class="wh-kpi-card budget-kpi-approved">
+            <span class="wh-kpi-label">Total Audited</span>
+            <span class="wh-kpi-value" id="auditCompKpiTotal">0</span>
+          </div>
+          <div class="wh-kpi-card budget-kpi-available">
+            <span class="wh-kpi-label">Compliant</span>
+            <span class="wh-kpi-value" id="auditCompKpiOk">0</span>
+          </div>
+          <div class="wh-kpi-card is-pending">
+            <span class="wh-kpi-label">Needs Attention</span>
+            <span class="wh-kpi-value" id="auditCompKpiFlag">0</span>
+          </div>
+        </div>
+
+        <div class="wh-inv-filter-bar" style="margin-bottom:0.8rem;">
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="auditCompSearch" class="mini-search wh-search-input" placeholder="Search RF/PO no., dept, or issue..." />
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            <select id="auditCompFilter" class="mini-search wh-select-input">
+              <option value="all">All Records</option>
+              <option value="attention">Needs Attention</option>
+              <option value="compliant">Compliant Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference No.</th>
+                <th>Dept &amp; Type</th>
+                <th>Checklist</th>
+                <th>Amount</th>
+                <th>Result</th>
+                <th>Status</th>
+                <th style="text-align:right;">Flag</th>
+              </tr>
+            </thead>
+            <tbody id="auditCompTableBody">
+              <tr><td colspan="7" class="empty-cell">Loading audit compliance checks...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: AUDIT FINDINGS & EXCEPTIONS LOG -->
+      <section id="viewAuditFindings" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg></span>
+              <h2>Audit Findings</h2>
+            </div>
+          </div>
+          <div class="wh-burger-wrap" id="auditActionsBurgerWrap">
+            <button type="button" id="auditActionsBurgerBtn" class="wh-burger-btn budget-4d-icon-btn" aria-label="Audit Actions" aria-expanded="false" aria-controls="auditActionsBurgerMenu" title="Audit Actions">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div id="auditActionsBurgerMenu" class="wh-burger-menu budget-4d-burger-menu hidden" role="menu">
+              <button type="button" id="runAutoAuditBtn" class="wh-burger-item" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Run Auto-Audit Scan</span>
+              </button>
+              <button type="button" id="openAddFindingBtn" class="wh-burger-item" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Log Audit Finding</span>
+              </button>
+              <button type="button" id="exportFindingsCsvBtn" class="wh-burger-item" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wh-kpi-strip audit-kpi-strip" style="margin-bottom:0.85rem;">
+          <div class="wh-kpi-card is-pending">
+            <span class="wh-kpi-label">Open Findings</span>
+            <span class="wh-kpi-value" id="auditFindKpiOpen">0</span>
+          </div>
+          <div class="wh-kpi-card audit-kpi-danger">
+            <span class="wh-kpi-label">Critical / High</span>
+            <span class="wh-kpi-value" id="auditFindKpiCritical">0</span>
+          </div>
+          <div class="wh-kpi-card budget-kpi-available">
+            <span class="wh-kpi-label">Resolved</span>
+            <span class="wh-kpi-value" id="auditFindKpiResolved">0</span>
+          </div>
+        </div>
+
+        <div class="budget-ledger-filters">
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="auditFindSearch" class="mini-search wh-search-input" placeholder="Search ref no., observation, or action..." />
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <select id="auditFindSeverityFilter" class="mini-search wh-select-input">
+              <option value="all">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            <select id="auditFindStatusFilter" class="mini-search wh-select-input">
+              <option value="all">All Statuses</option>
+              <option value="open">Open</option>
+              <option value="in review">In Review</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref &amp; Dept</th>
+                <th>Observation &amp; Action</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Auditor</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="auditFindTableBody">
+              <tr><td colspan="6" class="empty-cell">Loading audit findings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: AUDIT REPORTS & EXECUTIVE SUMMARY -->
+      <section id="viewAuditReports" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>
+              <h2>Audit Reports</h2>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.4rem;">
+            <button type="button" id="printAuditReportBtn" class="budget-4d-icon-btn is-neutral no-print" aria-label="Print Report" title="Print Report">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            </button>
+            <button type="button" id="exportAuditReportCsvBtn" class="budget-4d-icon-btn is-sky no-print" aria-label="Export Report CSV" title="Export Report CSV">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="wh-kpi-strip audit-kpi-strip" style="margin-bottom:0.85rem;">
+          <div class="wh-kpi-card budget-kpi-available">
+            <span class="wh-kpi-label">Compliance Rate</span>
+            <span class="wh-kpi-value" id="auditRepKpiRate">0%</span>
+          </div>
+          <div class="wh-kpi-card budget-kpi-approved">
+            <span class="wh-kpi-label">Audited PO Value</span>
+            <span class="wh-kpi-value" id="auditRepKpiValue">&#8369;0.00</span>
+          </div>
+          <div class="wh-kpi-card is-pending">
+            <span class="wh-kpi-label">Realignments</span>
+            <span class="wh-kpi-value" id="auditRepKpiRealign">0</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Audited Docs</th>
+                <th>Active POs</th>
+                <th>Total PO Value</th>
+                <th>Open Findings</th>
+                <th>Compliance</th>
+              </tr>
+            </thead>
+            <tbody id="auditRepTableBody">
+              <tr><td colspan="6" class="empty-cell">Loading audit summary...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DEPARTMENT HISTORY (APPROVED & REJECTED DECISIONS) -->
       <section id="viewApproverHistory" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Approver History</h2>
-            <span class="panel-hint">Staff requests awaiting audit, audited &amp; signed, or returned by Internal Auditor</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg></span>
+              <h2>Auditor History</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
             <input
@@ -250,10 +464,9 @@
               placeholder="Search RF control no., requestor, dept..."
             />
             <select id="approverHistoryFilter" class="mini-search" style="min-width:190px;">
-              <option value="all">All Approver Activity</option>
+              <option value="all">All Decisions</option>
               <option value="approved">Approved &amp; Signed</option>
               <option value="returned">Disapproved &amp; Returned</option>
-              <option value="pending">Awaiting Review</option>
             </select>
           </div>
         </div>
@@ -277,7 +490,10 @@
       <section id="viewCreateRequisition" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Create Requisition Form</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+              <h2>Create Requisition Form</h2>
+            </div>
           </div>
         </div>
 
@@ -392,7 +608,10 @@
       <section id="viewMyTracker" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2 id="myTrackerTitle">Requisition History</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+              <h2 id="myTrackerTitle">Requisition History</h2>
+            </div>
             <span class="panel-hint" id="myTrackerHint">Complete history of requisitions submitted using your account</span>
           </div>
           <div class="panel-head-controls">
@@ -579,6 +798,7 @@
         <button type="button" class="appr-back-to-queue-btn appr-back-icon-btn" data-close-modal="fmPreviewModal" aria-label="Back to Queue" title="Back to Queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
         <div class="fm-modal-actions">
           <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="closeFmPreviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
 
@@ -586,16 +806,254 @@
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/req_tracker_modal.js"></script>
-  <script src="../../js/components/user_popover.js"></script>
-  <script src="../../js/approvals/role_approver.js"></script>
-  <script type="module" src="../../js/approvals/po_signing_queue.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <!-- MODAL: PO PRE-AUDIT SIGNING DETAIL (4D UI, positioned below tab bar) -->
+  <div id="poSignDetailModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="fm-modal-dialog budget-4d-dialog is-indigo" style="max-width:720px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-indigo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg></span>
+          <h3 id="poSignModalTitle">Review &amp; Sign Purchase Order</h3>
+        </div>
+        <button type="button" id="poSignBackBtn" class="budget-4d-icon-btn is-neutral" aria-label="Back to Queue" title="Back to Queue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </button>
+      </div>
+      <div id="poSignModalBody"></div>
+      <div class="field-group budget-4d-field" style="margin-top:0.85rem;">
+        <label for="poSignRemarksInput" class="budget-4d-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>Remarks (required when returning/rejecting)</span>
+        </label>
+        <input type="text" id="poSignRemarksInput" placeholder="Optional note for approval, required reason for return..." />
+      </div>
+      <div class="budget-4d-modal-footer">
+        <button type="button" id="poSignReturnBtn" class="budget-4d-action-btn is-cancel" aria-label="Return / Reject" title="Return / Reject">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        </button>
+        <button type="button" id="poSignApproveBtn" class="budget-4d-action-btn is-save" aria-label="Approve &amp; Sign PO" title="Approve &amp; Sign PO">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPLIANCE & CHECKLIST DETAIL (4D UI) -->
+  <div id="auditComplianceDetailModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="auditCompDetailTitle">
+    <div class="fm-modal-dialog budget-4d-dialog is-emerald" style="max-width:600px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <button type="button" id="auditCompDetailBackBtn" class="audit-comp-back-btn hidden" aria-label="Back to Audit Finding" title="Back to Audit Finding">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span class="budget-4d-head-icon is-emerald" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
+          <div>
+            <h3 id="auditCompDetailTitle">Compliance Details</h3>
+            <div id="auditCompDetailSub" class="budget-sub-meta"></div>
+          </div>
+        </div>
+        <button type="button" id="closeAuditCompDetailBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="auditCompDetailBody" class="audit-detail-body"></div>
+      <div class="budget-4d-modal-footer">
+        <button type="button" id="auditCompDetailCloseBtn" class="budget-4d-action-btn is-cancel" aria-label="Close" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        </button>
+        <button type="button" id="auditCompDetailFormBtn" class="budget-4d-icon-btn is-sky hidden" aria-label="View Requisition Form (RF)" title="View Requisition Form (RF)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        </button>
+        <button type="button" id="auditCompDetailFlagBtn" class="budget-4d-action-btn is-indigo-save" aria-label="Log Audit Finding" title="Log Audit Finding">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AUDIT FINDING DETAIL (4D UI) -->
+  <div id="auditFindingDetailModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="auditFindDetailTitle">
+    <div class="fm-modal-dialog budget-4d-dialog is-rose" style="max-width:600px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-rose" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg></span>
+          <div>
+            <h3 id="auditFindDetailTitle">Audit Finding Details</h3>
+            <div id="auditFindDetailSub" class="budget-sub-meta"></div>
+          </div>
+        </div>
+        <button type="button" id="closeAuditFindDetailBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="auditFindDetailBody" class="audit-detail-body"></div>
+      <div class="budget-4d-modal-footer">
+        <button type="button" id="auditFindDetailCloseBtn" class="budget-4d-action-btn is-cancel" aria-label="Close" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        </button>
+        <button type="button" id="auditFindDetailFormBtn" class="budget-4d-icon-btn is-sky hidden" aria-label="View Requisition Form (RF)" title="View Requisition Form (RF)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        </button>
+        <button type="button" id="auditFindDetailToggleBtn" class="budget-4d-icon-btn is-emerald" aria-label="Mark Resolved" title="Mark Resolved">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        </button>
+        <button type="button" id="auditFindDetailEditBtn" class="budget-4d-icon-btn is-sky" aria-label="Edit Finding" title="Edit Finding">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+        </button>
+        <button type="button" id="auditFindDetailDeleteBtn" class="budget-4d-icon-btn is-close" aria-label="Delete Finding" title="Delete Finding">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FM-PUR-05 FORM PREVIEW FOR AUDIT INSPECTION -->
+  <div id="auditFormPreviewModal" class="fm-modal-backdrop budget-4d-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auditFormPreviewTitle" style="z-index:260;">
+    <div class="fm-modal-dialog budget-4d-dialog" style="max-width:860px;width:96%;">
+      <div class="budget-4d-modal-head no-print">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-indigo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+          <div>
+            <h3 id="auditFormPreviewTitle">Requisition Form (RF) Preview</h3>
+            <div id="auditFormPreviewSub" class="budget-sub-meta"></div>
+          </div>
+        </div>
+        <button type="button" id="closeAuditFormPreviewBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="auditFormPreviewBody" class="audit-form-preview-body"></div>
+      <div class="budget-4d-modal-footer no-print">
+        <button type="button" id="auditFormPreviewCloseBtn" class="budget-4d-action-btn is-cancel" aria-label="Close" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        </button>
+        <button type="button" id="auditFormPreviewPrintBtn" class="budget-4d-icon-btn is-sky" aria-label="Print Form" title="Print Form">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOG / EDIT AUDIT FINDING (4D UI, 50/50 split rows) -->
+  <div id="auditFindingModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="fm-modal-dialog budget-4d-dialog is-indigo" style="max-width:540px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-indigo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg></span>
+          <h3 id="auditFindingModalTitle">Log Audit Finding</h3>
+        </div>
+        <button type="button" id="closeAuditFindingModalBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="auditFindingForm" class="budget-4d-form">
+        <input type="hidden" id="auditFindingIdInput" />
+        <div class="budget-modal-grid-half">
+          <div class="field-group budget-4d-field">
+            <label for="auditFindingRefInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>
+              <span>Ref No. (RF / PO)</span>
+            </label>
+            <input type="text" id="auditFindingRefInput" placeholder="e.g., PO-2026-001" />
+          </div>
+          <div class="field-group budget-4d-field">
+            <label for="auditFindingDeptInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><polygon points="12 2 20 7 4 7"></polygon></svg>
+              <span>Department</span>
+            </label>
+            <select id="auditFindingDeptInput" required>
+              <option value="FSD">FSD (Finance)</option>
+              <option value="TSD">TSD (Technical)</option>
+              <option value="ISD">ISD (Institutional)</option>
+              <option value="OGM">OGM (General Manager)</option>
+            </select>
+          </div>
+        </div>
+        <div class="budget-modal-grid-half">
+          <div class="field-group budget-4d-field">
+            <label for="auditFindingCatInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+              <span>Category</span>
+            </label>
+            <select id="auditFindingCatInput" required>
+              <option value="Missing Docs">Missing Docs</option>
+              <option value="Price / Spec Variance">Price / Spec Variance</option>
+              <option value="Insufficient Quotes">Insufficient Quotes</option>
+              <option value="Split Purchasing">Split Purchasing</option>
+              <option value="Delivery / RR Issue">Delivery / RR Issue</option>
+              <option value="Budget / CAF Issue">Budget / CAF Issue</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field-group budget-4d-field">
+            <label for="auditFindingSeverityInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span>Severity</span>
+            </label>
+            <select id="auditFindingSeverityInput" required>
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="auditFindingTitleInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span>Finding / Observation</span>
+          </label>
+          <input type="text" id="auditFindingTitleInput" placeholder="Describe the exception or discrepancy observed..." required />
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="auditFindingActionInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>Corrective Action Required</span>
+          </label>
+          <textarea id="auditFindingActionInput" rows="2" placeholder="Required fix, supporting doc, or explanation..."></textarea>
+        </div>
+        <div class="budget-modal-grid-half">
+          <div class="field-group budget-4d-field">
+            <label for="auditFindingDueInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span>Target Date</span>
+            </label>
+            <input type="date" id="auditFindingDueInput" />
+          </div>
+          <div class="field-group budget-4d-field">
+            <label for="auditFindingStatusInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <span>Status</span>
+            </label>
+            <select id="auditFindingStatusInput" required>
+              <option value="Open">Open</option>
+              <option value="In Review">In Review</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+        </div>
+        <div class="budget-4d-modal-footer">
+          <button type="button" id="cancelAuditFindingBtn" class="budget-4d-action-btn is-cancel" aria-label="Cancel" title="Cancel">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+          </button>
+          <button type="submit" class="budget-4d-action-btn is-indigo-save" aria-label="Save Finding" title="Save Finding">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
+  <script src="../../js/firebase-config.js?v=279"></script>
+  <script src="../../js/data-service.js?v=279"></script>
+  <script src="../../js/firebase-driver.js?v=279"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/req_tracker_modal.js?v=303"></script>
+  <script src="../../js/components/user_popover.js?v=279"></script>
+  <script src="../../js/approvals/role_approver.js?v=320"></script>
+  <script type="module" src="../../js/approvals/auditor_workspace.js?v=320"></script>
+  <script type="module" src="../../js/approvals/po_signing_queue.js?v=279"></script>
+  <script src="../../js/shared/pwa_install.js?v=279"></script>
 </body>
 </html>

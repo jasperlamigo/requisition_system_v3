@@ -841,6 +841,13 @@ body::before {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.9rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.form-grid-4 > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .req-rf-badge {
@@ -894,7 +901,7 @@ body::before {
 /* Modal 8-Stage Tracker & Read-Only Doc Tabs */
 .req-detail-dialog {
   position: relative;
-  max-width: 980px;
+  max-width: 1120px;
 }
 
 .btn-modal-close-corner {
@@ -991,13 +998,21 @@ body::before {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
   min-width: 0;
   margin-right: auto;
+  padding-bottom: 1px;
+}
+
+.req-modal-doc-tabs .req-doc-tab {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .req-modal-doc-toolbar .btn-modal-back-icon {
-  margin-left: -0.25rem;
+  margin: 0;
 }
 
 .req-modal-doc-toolbar .fm-modal-actions {
@@ -1192,5 +1207,315 @@ body::before {
     border: none;
     background: #ffffff;
     color: #000000;
+  }
+}
+
+/* ===== Stage-Aware Document Cards (Stages 2–5 in Requestor Modal) ===== */
+.req-stage-muted {
+  margin: 0.4rem 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted, #64748b);
+}
+
+.req-sig-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.req-sig-status-grid.is-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.req-sig-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.72rem;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-bottom: 3px solid rgba(148, 163, 184, 0.45);
+  background: #ffffff;
+  min-width: 0;
+}
+
+.req-sig-status-card.is-signed {
+  border-color: rgba(16, 185, 129, 0.42);
+  border-bottom-color: rgba(5, 150, 105, 0.65);
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+}
+
+.req-sig-status-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.req-sig-tag {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 0.12rem 0.42rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+.req-sig-state {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.req-sig-state.is-signed {
+  color: #047857;
+}
+
+.req-sig-role {
+  font-size: 0.82rem;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.req-sig-box {
+  height: 48px;
+  border-radius: 8px;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  background: rgba(248, 250, 252, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.req-sig-status-card.is-signed .req-sig-box {
+  border-style: solid;
+  border-color: rgba(16, 185, 129, 0.25);
+  background: #ffffff;
+}
+
+.req-sig-box img {
+  max-height: 38px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.req-sig-name {
+  font-size: 0.7rem;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.req-truck-hero {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid rgba(14, 165, 233, 0.36);
+  border-bottom: 4px solid rgba(2, 132, 199, 0.58);
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+  margin-bottom: 0.95rem;
+}
+
+.req-truck-hero.is-done {
+  border-color: rgba(16, 185, 129, 0.38);
+  border-bottom-color: rgba(5, 150, 105, 0.62);
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+}
+
+.req-truck-icon-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.32);
+}
+
+.req-truck-hero.is-transit .req-truck-icon-badge svg {
+  animation: reqTruckPulse 1.25s ease-in-out infinite;
+}
+
+.req-truck-hero.is-done .req-truck-icon-badge {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.32);
+}
+
+@keyframes reqTruckPulse {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+.req-truck-copy {
+  min-width: 0;
+}
+
+.req-truck-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0369a1;
+}
+
+.req-truck-hero.is-done .req-truck-eyebrow {
+  color: #047857;
+}
+
+.req-truck-copy h3 {
+  margin: 0.14rem 0 0.25rem;
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.req-truck-copy p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.req-delivery-items-section h4 {
+  margin: 0 0 0.55rem;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+[data-theme="dark"] .req-sig-status-card {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.25);
+  border-bottom-color: rgba(100, 116, 139, 0.55);
+}
+
+[data-theme="dark"] .req-sig-status-card.is-signed {
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.4) 0%, rgba(15, 23, 42, 0.94) 100%);
+  border-color: rgba(52, 211, 153, 0.38);
+  border-bottom-color: rgba(16, 185, 129, 0.65);
+}
+
+[data-theme="dark"] .req-sig-tag {
+  background: rgba(148, 163, 184, 0.22);
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .req-sig-state {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .req-sig-state.is-signed {
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .req-sig-role,
+[data-theme="dark"] .req-truck-copy h3,
+[data-theme="dark"] .req-delivery-items-section h4 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .req-sig-box {
+  background: rgba(15, 23, 42, 0.68);
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .req-sig-status-card.is-signed .req-sig-box {
+  background: #f8fafc;
+}
+
+[data-theme="dark"] .req-sig-name,
+[data-theme="dark"] .req-truck-copy p {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .req-truck-hero {
+  background: linear-gradient(135deg, rgba(12, 74, 110, 0.42) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border-color: rgba(56, 189, 248, 0.38);
+  border-bottom-color: rgba(14, 165, 233, 0.65);
+}
+
+[data-theme="dark"] .req-truck-hero.is-done {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.42) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border-color: rgba(52, 211, 153, 0.38);
+  border-bottom-color: rgba(16, 185, 129, 0.65);
+}
+
+[data-theme="dark"] .req-truck-eyebrow {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .req-truck-hero.is-done .req-truck-eyebrow {
+  color: #6ee7b7;
+}
+
+@media (max-width: 1024px) {
+  .req-sig-status-grid.is-cols-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .req-sig-status-grid,
+  .req-sig-status-grid.is-cols-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .req-sig-status-grid,
+  .req-sig-status-grid.is-cols-5 {
+    grid-template-columns: 1fr;
+  }
+
+  .req-truck-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.req-official-form-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.req-sealed-notice {
+  margin: 0 0 0.7rem;
+  padding: 0.5rem 0.78rem;
+  border-radius: 10px;
+  border-left: 3.5px solid #0284c7;
+  background: rgba(14, 165, 233, 0.1);
+  color: #0369a1;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .req-sealed-notice {
+  background: rgba(14, 165, 233, 0.18);
+  color: #7dd3fc;
+  border-left-color: #38bdf8;
+}
+
+/* Hide legacy static PO audit list inside modal since interactive 4D timeline sits directly below */
+#reqModalPoSummaryContainer .audit-timeline-card {
+  display: none !important;
+}
+
+.req-doc-tl4d {
+  margin-top: 0.9rem;
+}
+
+@media print {
+  .req-doc-tl4d,
+  .req-sealed-notice {
+    display: none !important;
   }
 }

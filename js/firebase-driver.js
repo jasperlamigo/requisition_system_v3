@@ -668,23 +668,8 @@
             redirect: fbRes.redirect || global.LeyecoData.roleRedirect(sessionUser.role),
           });
         }
-        if (fbRes?.pendingApproval) {
-          return jsonRes(403, {
-            success: false,
-            pendingApproval: true,
-            pendingUser: {
-              full_name: fbRes.fullName || '',
-              email: fbRes.email || email,
-              department: fbRes.department || '',
-              role: fbRes.role || '',
-              secondary_role: fbRes.secondaryRole || '',
-              status: fbRes.status || 'Pending Approval',
-            },
-            error: fbRes.error || 'Account status: Pending Approval.',
-          });
-        }
-        // Fallback to server DB login for accounts created via 6-digit email verification code + password
-        if (!fbRes?.pendingApproval) {
+        // Fallback to server DB login for accounts created via email + password
+        if (true) {
           const srvLogin = await callServerDb('auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'LeyecoApp' },
@@ -795,8 +780,7 @@
       return jsonRes(503, {
         success: false,
         fallbackRetry: true,
-        emailVerificationRequired: true,
-        error: 'Real email verification server is currently unavailable. Use Verify with Google to register directly in Firebase.',
+        error: 'Registration service is temporarily unavailable. Please try again.',
       });
     }
 
@@ -814,9 +798,8 @@
           redirect: res.redirect || global.LeyecoData.roleRedirect(res.user.role),
         });
       }
-      return jsonRes(res?.pendingApproval ? 403 : 401, {
+      return jsonRes(401, {
         success: false,
-        pendingApproval: Boolean(res?.pendingApproval),
         error: res?.error || 'Google Sign-In failed.',
       });
     }
@@ -829,11 +812,16 @@
     }
 
     if (route === 'auth/logout') {
-      await callServerDb('auth/logout', { method: 'POST' });
-      const sdk = await getCloudSdk();
-      if (sdk) {
-        await sdk.signOutFirebase().catch(() => {});
+      const skipFb = Boolean(body && body.skipFirebaseSignOut);
+      const tasks = [callServerDb('auth/logout', { method: 'POST' }).catch(() => {})];
+      if (!skipFb) {
+        tasks.push(
+          getCloudSdk()
+            .then((sdk) => (sdk ? sdk.signOutFirebase().catch(() => {}) : undefined))
+            .catch(() => {})
+        );
       }
+      await Promise.all(tasks);
       setSessionUser(null);
       purgeLegacyMirror();
       return jsonRes(200, { success: true });
@@ -1841,8 +1829,13 @@
           ? String(body.department).trim().slice(0, 120)
           : String(resolvedTarget?.department || '').trim();
 
+      const explicitFullName =
+        body.full_name !== undefined || body.fullName !== undefined
+          ? String(body.full_name ?? body.fullName ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+          : '';
       try {
         await sdk.adminUpdateUser(targetUid, {
+          ...(explicitFullName.length >= 2 ? { full_name: explicitFullName } : {}),
           status: nextStatus,
           role: finalRole || undefined,
           secondary_role: finalSecRole,
@@ -2022,8 +2015,13 @@
       ).join('|');
       const roleChanged = mergedRoles.join('|') !== prevRolesKey;
 
+      const explicitFullName =
+        body.full_name !== undefined || body.fullName !== undefined
+          ? String(body.full_name ?? body.fullName ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+          : '';
       try {
         await sdk.adminUpdateUser(targetUid, {
+          ...(explicitFullName.length >= 2 ? { full_name: explicitFullName } : {}),
           role: finalRole,
           secondary_role: finalSecRole,
           roles: mergedRoles,

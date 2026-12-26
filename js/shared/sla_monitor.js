@@ -5,7 +5,7 @@
  * ========================================================================== */
 
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -14,6 +14,7 @@ import {
   query,
   where,
   serverTimestamp,
+  onEffectiveAuthStateChanged,
 } from '/js/pg-firestore-client.js';
 
 const SLA_BUSINESS_DAYS = 3;
@@ -80,7 +81,7 @@ async function runSlaCheck() {
   const auth = getAuth(app);
   const db = cfg.firestoreDatabaseId ? getFirestore(app, cfg.firestoreDatabaseId) : getFirestore(app);
 
-  onAuthStateChanged(auth, async (user) => {
+  onEffectiveAuthStateChanged(auth, async (user) => {
     if (!user) return;
     const seenKey = new Set();
     const overdue = [];

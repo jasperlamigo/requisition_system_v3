@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import * as dotenv from "dotenv";
 import { adminAuth, firebaseProjectConfig } from "./src/lib/firebase-admin.ts";
@@ -12,6 +13,7 @@ import {
   saveAccountsDbPg,
   loadWorkflowDbPg,
   saveWorkflowDbPg,
+  deleteSessionByIdPg,
   type LegacyAccountsDb,
   type LegacyWorkflowDb,
 } from "./src/db/db-bridge.ts";
@@ -19,6 +21,8 @@ import { isUidAdmin } from "./src/db/users.ts";
 import { sseAdminClients, broadcastAdminEvent, broadcastWorkflowEvent } from "./src/lib/sse.ts";
 import pgRoutes from "./src/routes/pg-routes.ts";
 import { scheduleAutoWorkflowSweep } from "./src/lib/auto-workflow-manager.ts";
+import { ensureDefaultInventoryCatalogSeeded } from "./src/lib/default-inventory-catalog.ts";
+import { ensureSampleWorkflowSeeded } from "./src/lib/sample-workflow-seeder.ts";
 
 dotenv.config();
 
@@ -31,6 +35,37 @@ const HOST = '0.0.0.0';
 
 app.disable('x-powered-by');
 app.set('trust proxy', true);
+
+// Compress JSON API payloads (>= 1.5 KB) with gzip when supported by the client
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (!req.path.startsWith('/api/') || req.path === '/api/db/events') {
+    return next();
+  }
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!/\bgzip\b/i.test(acceptEncoding)) {
+    return next();
+  }
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    try {
+      if (res.headersSent) return origJson(body);
+      const raw = Buffer.from(JSON.stringify(body), 'utf8');
+      if (raw.length < 1536) {
+        return origJson(body);
+      }
+      const gz = zlib.gzipSync(raw, { level: 5 });
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', String(gz.length));
+      return res.send(gz);
+    } catch {
+      return origJson(body);
+    }
+  }) as typeof res.json;
+  return next();
+});
+
 app.use('/api/pg', pgRoutes);
 const defaultJsonParser = express.json({ limit: '16kb' });
 const apiDbDefaultJsonParser = express.json({ limit: '2mb' });
@@ -61,8 +96,94 @@ app.get('/assets/*.pptx', (req, res, next) => {
 
 // Static frontend assets (explicitly scoped so server/config files are never exposed)
 const staticDirs = ['assets', 'css', 'html', 'js'];
+const GZIP_EXT_MIME: Record<string, string> = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+};
+const gzipAssetCache = new Map<string, { mtimeMs: number; size: number; etag: string; gz: Buffer }>();
+
 for (const dir of staticDirs) {
-  app.use(`/${dir}`, express.static(path.join(__dirname, dir)));
+  const dirRoot = path.resolve(__dirname, dir);
+  const setAssetCacheHeader = (res: Response, lower: string, hasVersionParam: boolean) => {
+    if ((lower.endsWith('.js') || lower.endsWith('.css')) && hasVersionParam) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    } else if (lower.endsWith('.html') || lower.endsWith('.js') || lower.endsWith('.css')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+  };
+
+  app.use(`/${dir}`, (req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    if (!/\bgzip\b/i.test(acceptEncoding)) return next();
+
+    let decodedPath = '';
+    try {
+      decodedPath = decodeURIComponent(req.path || '');
+    } catch {
+      return next();
+    }
+    const resolved = path.resolve(dirRoot, '.' + decodedPath);
+    if (!resolved.startsWith(dirRoot + path.sep)) return next();
+
+    const lower = resolved.toLowerCase();
+    const ext = path.extname(lower);
+    const mime = GZIP_EXT_MIME[ext];
+    if (!mime) return next();
+
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(resolved);
+    } catch {
+      return next();
+    }
+    if (!stat.isFile() || stat.size < 1024) return next();
+
+    const etag = `W/"gz-${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+    const hasVersion = typeof req.query.v === 'string' && req.query.v.trim().length > 0;
+    setAssetCacheHeader(res, lower, hasVersion);
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.setHeader('ETag', etag);
+    res.setHeader('Content-Type', mime);
+
+    if (req.headers['if-none-match'] === etag) {
+      return res.status(304).end();
+    }
+
+    let cached = gzipAssetCache.get(resolved);
+    if (!cached || cached.mtimeMs !== stat.mtimeMs || cached.size !== stat.size) {
+      try {
+        const raw = fs.readFileSync(resolved);
+        const gz = zlib.gzipSync(raw, { level: 6 });
+        cached = { mtimeMs: stat.mtimeMs, size: stat.size, etag, gz };
+        if (gzipAssetCache.size > 160) gzipAssetCache.clear();
+        gzipAssetCache.set(resolved, cached);
+      } catch {
+        return next();
+      }
+    }
+
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Length', String(cached.gz.length));
+    if (req.method === 'HEAD') return res.status(200).end();
+    return res.status(200).end(cached.gz);
+  });
+
+  app.use(
+    `/${dir}`,
+    express.static(dirRoot, {
+      setHeaders: (res, filePath) => {
+        const lower = filePath.toLowerCase();
+        const reqUrl = String((res.req as Request | undefined)?.originalUrl || '');
+        const hasVersion = /[?&]v=[^&]+/.test(reqUrl);
+        setAssetCacheHeader(res, lower, hasVersion);
+      },
+    })
+  );
 }
 
 app.get('/manifest.webmanifest', (_req, res) => {
@@ -88,6 +209,18 @@ app.get('/js/vendor/docx.min.js', (_req, res) => {
   res.type('application/javascript');
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.sendFile(path.join(__dirname, 'node_modules', 'docx', 'dist', 'index.iife.js'));
+});
+
+app.get('/js/vendor/html2canvas.min.js', (_req, res) => {
+  res.type('application/javascript');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'node_modules', 'html2canvas', 'dist', 'html2canvas.min.js'));
+});
+
+app.get('/js/vendor/jspdf.umd.min.js', (_req, res) => {
+  res.type('application/javascript');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'node_modules', 'jspdf', 'dist', 'jspdf.umd.min.js'));
 });
 
 app.get('/firebase-applet-config.json', (_req, res) => {
@@ -700,10 +833,21 @@ function addDbUserNotification(db: any, { targetUid = '', targetEmail = '', targ
   const cleanEmail = String(targetEmail || '').trim().toLowerCase();
   const cleanUid = String(targetUid || '').trim();
   const cleanTitle = String(title || '').trim().slice(0, 160);
-  if (cleanTitle.toLowerCase().includes('account activated')) {
-    // Keep one fresh Account Activated notification per target user so duplicates never pile up
+  const cleanTitleLower = cleanTitle.toLowerCase();
+  const isWelcomeNotif =
+    cleanTitleLower.startsWith('welcome to requisition system') ||
+    cleanTitleLower.startsWith('welcome to leyeco') ||
+    cleanTitleLower.startsWith('welcome back');
+  if (cleanTitleLower.includes('account activated') || isWelcomeNotif) {
+    // Keep one fresh Account Activated or Welcome notification per target user so duplicates never pile up
     db.notifications = db.notifications.filter((existing: any) => {
-      if (!existing || !String(existing.title || '').toLowerCase().includes('account activated')) return true;
+      const exTitleLower = String(existing?.title || '').trim().toLowerCase();
+      const sameCategory = cleanTitleLower.includes('account activated')
+        ? exTitleLower.includes('account activated')
+        : exTitleLower.startsWith('welcome to requisition system') ||
+          exTitleLower.startsWith('welcome to leyeco') ||
+          exTitleLower.startsWith('welcome back');
+      if (!existing || !sameCategory) return true;
       const exEmail = String(existing.targetEmail || existing.ref || '').trim().toLowerCase();
       const exUid = String(existing.targetUid || '').trim();
       if (cleanUid && exUid && exUid === cleanUid) return false;
@@ -847,15 +991,22 @@ function verifyDbPassword(account: any, password: any) {
 
 function sanitizeDbUser(u: any) {
   if (!u || typeof u !== 'object') return null;
+  const roles = Array.isArray(u.roles) && u.roles.length
+    ? u.roles.map((r: unknown) => String(r || '').trim()).filter(Boolean)
+    : [u.role, u.secondary_role].map((r: unknown) => String(r || '').trim()).filter(Boolean);
+  const resolvedFullName = String(u.full_name || u.fullName || u.name || '').trim();
   return {
     id: Number(u.id),
     uid: u.uid || null,
-    full_name: u.full_name || '',
+    full_name: resolvedFullName,
+    fullName: resolvedFullName,
     email: u.email || '',
+    email_verified: u.email_verified !== false,
     department: u.department || '',
     gender: u.gender === 'female' ? 'female' : 'male',
     role: u.role || '',
     secondary_role: u.secondary_role || '',
+    roles,
     status: u.status || 'pending',
     avatarDataUrl: u.avatar_url || null,
     avatar_url: u.avatar_url || null,
@@ -941,9 +1092,17 @@ function buildSessionCookieString(req: any, value: any, maxAgeSec: any) {
 function issueSessionCookie(req: any, res: any, db: any, user: any) {
   pruneExpiredSessions(db);
   const sid = crypto.randomBytes(24).toString('hex');
+  const cleanEmail = String(user.email || '').trim().toLowerCase();
+  const resolvedUid =
+    String(user.uid || '').trim() ||
+    (cleanEmail ? `local_${crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 20)}` : '');
+  if (resolvedUid && !user.uid) {
+    user.uid = resolvedUid;
+  }
   db.sessions[sid] = {
     userId: Number(user.id),
-    email: String(user.email || '').toLowerCase(),
+    uid: resolvedUid,
+    email: cleanEmail,
     expiresAt: Date.now() + SESSION_TTL_MS,
   };
   res.setHeader('Set-Cookie', buildSessionCookieString(req, sid, Math.floor(SESSION_TTL_MS / 1000)));
@@ -1469,7 +1628,10 @@ const regOtpIpRateMap = new Map();
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
   'mailinator.com',
   'mailinator.net',
+  'mailinator.org',
   'tempmail.com',
+  'tempmail.org',
+  'tempmail.net',
   'temp-mail.org',
   'temp-mail.io',
   '10minutemail.com',
@@ -1488,6 +1650,7 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   'yopmail.net',
   'trashmail.com',
   'trashmail.net',
+  'trash-mail.com',
   'dispostable.com',
   'getnada.com',
   'nada.email',
@@ -1508,6 +1671,26 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   'example.org',
   'example.net',
   'test.com',
+  'test.org',
+  'test.net',
+  'test.ph',
+  'fake.com',
+  'faker.com',
+  'fakeemail.com',
+  'fakemail.com',
+  'notreal.com',
+  'noemail.com',
+  'nomail.com',
+  'none.com',
+  'null.com',
+  'dummy.com',
+  'asdf.com',
+  'qwerty.com',
+  'sample.com',
+  'temp.com',
+  'placeholder.com',
+  'mail.test',
+  'localhost.com',
   'invalid.com',
   'localhost',
 ]);
@@ -1528,6 +1711,9 @@ const COMMON_EMAIL_DOMAIN_TYPOS = new Map([
   ['outlook.con', 'outlook.com'],
   ['hotmial.com', 'hotmail.com'],
   ['hotmail.con', 'hotmail.com'],
+  ['iclod.com', 'icloud.com'],
+  ['icloud.con', 'icloud.com'],
+  ['protonmal.com', 'protonmail.com'],
 ]);
 
 function hmacRegToken(value: any) {
@@ -1604,6 +1790,10 @@ async function validateRealEmailAddress(rawEmail: any) {
   if (!domain || domain.length > 190 || domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) {
     return { valid: false, error: 'Please enter a valid email domain.' };
   }
+  const tld = domain.slice(domain.lastIndexOf('.') + 1);
+  if (!tld || tld.length < 2 || /^\d+$/.test(tld)) {
+    return { valid: false, error: 'Please enter a valid email domain.' };
+  }
   const suggestedDomain = COMMON_EMAIL_DOMAIN_TYPOS.get(domain);
   if (suggestedDomain) {
     return {
@@ -1614,7 +1804,7 @@ async function validateRealEmailAddress(rawEmail: any) {
   if (isDisposableOrReservedDomain(domain)) {
     return {
       valid: false,
-      error: 'Temporary, disposable, or placeholder email addresses are not allowed. Please use your real email address.',
+      error: 'Temporary, disposable, fake, or placeholder email addresses are not allowed. Please use a real email address.',
     };
   }
   try {
@@ -1638,21 +1828,9 @@ async function validateRealEmailAddress(rawEmail: any) {
         error: `The email domain "${domain}" cannot receive emails or does not exist. Please enter a real email address.`,
       };
     }
-    // Transient DNS MX timeout: fallback check A/AAAA record before failing
-    try {
-      const v4 = await Promise.race([
-        dns.resolve4(domain),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000)),
-      ]);
-      if (Array.isArray(v4) && v4.length > 0) {
-        return { valid: true, email, domain };
-      }
-    } catch {
-      // fall through
-    }
     return {
       valid: false,
-      error: 'Unable to verify your email domain right now. Please check your connection and try again.',
+      error: `Unable to verify that "${domain}" is a real mail server. Please use a real email address.`,
     };
   }
 }
@@ -1826,7 +2004,10 @@ app.post('/api/db/auth/register', async (req, res) => {
   }
   pruneRegVerificationMaps();
   const body: Record<string, any> = req.body && typeof req.body === 'object' ? req.body : {};
-  const fullName = String(body.full_name || body.name || '').trim().slice(0, 120);
+  const fullName = String(body.full_name || body.fullName || body.name || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
   const department = String(body.department || '').trim().slice(0, 120);
   const gender = String(body.gender || '').toLowerCase() === 'female' ? 'female' : 'male';
   const rawRole = String(body.role || '').trim();
@@ -1835,34 +2016,30 @@ app.post('/api/db/auth/register', async (req, res) => {
   const password = String(body.password || '');
   const verificationToken = String(body.email_verification_token || '').trim();
 
-  if (!fullName || !department || !EMAIL_RE.test(email) || password.length < 6) {
+  if (fullName.length < 2 || !department || !EMAIL_RE.test(email) || password.length < 6) {
     return res.status(400).json({
       success: false,
-      error: 'Valid Full Name, Department, Email, and 6+ character Password are required.',
+      error: 'Valid Full Name (at least 2 characters), Department, Email, and 6+ character Password are required.',
     });
   }
 
-  const domainPart = email.slice(email.lastIndexOf('@') + 1);
-  if (isDisposableOrReservedDomain(domainPart)) {
+  const emailCheck = await validateRealEmailAddress(email);
+  if (!emailCheck.valid) {
     return res.status(400).json({
       success: false,
       emailVerificationRequired: true,
-      error: 'Temporary or disposable email addresses are not allowed. Please use a real email address.',
+      error: emailCheck.error,
     });
   }
 
   const tokenHash = verificationToken ? hmacRegToken(verificationToken) : '';
   const verifiedRec = tokenHash ? regVerifiedTokenMap.get(tokenHash) : null;
-  if (!verifiedRec || Number(verifiedRec.expiresAt) <= Date.now() || verifiedRec.email !== email) {
-    if (tokenHash && verifiedRec && Number(verifiedRec.expiresAt) <= Date.now()) {
-      regVerifiedTokenMap.delete(tokenHash);
-    }
-    return res.status(400).json({
-      success: false,
-      emailVerificationRequired: true,
-      error: 'Please verify your real email address first using the 6-digit code sent to your inbox.',
-    });
+  if (tokenHash && verifiedRec && Number(verifiedRec.expiresAt) <= Date.now()) {
+    regVerifiedTokenMap.delete(tokenHash);
   }
+  const hasVerifiedEmailToken = Boolean(
+    verifiedRec && Number(verifiedRec.expiresAt) > Date.now() && verifiedRec.email === email
+  );
 
   const db = await loadAccountsDb();
   const existingIdx = db.users.findIndex((u: any) => String(u?.email || '').toLowerCase() === email);
@@ -1973,9 +2150,10 @@ app.post('/api/db/auth/register', async (req, res) => {
     const finalPrimary = safeRoles[0] || safeRole;
     const safeSecRole = safeRoles[1] || '';
 
+    const deterministicUid = `local_${crypto.createHash('sha256').update(email).digest('hex').slice(0, 20)}`;
     newUser = {
       id: Date.now() + Math.floor(Math.random() * 1000),
-      uid: null,
+      uid: deterministicUid,
       full_name: fullName,
       email,
       email_verified: true,
@@ -1991,7 +2169,9 @@ app.post('/api/db/auth/register', async (req, res) => {
       created_at: dbNowIso(),
       last_login_at: dbNowIso(),
     };
-    regVerifiedTokenMap.delete(tokenHash);
+    if (hasVerifiedEmailToken && tokenHash) {
+      regVerifiedTokenMap.delete(tokenHash);
+    }
     db.users.push(newUser);
     if (isBootstrapAdmin) {
       db.admin_bootstrap = {
@@ -2105,7 +2285,11 @@ app.post('/api/db/auth/google-pending-notify', async (req, res) => {
   }
 
   const email = verified.email;
-  const fullName = String(body.full_name || verified.displayName || email.split('@')[0]).trim().slice(0, 120);
+  const explicitBodyName = String(body.full_name || body.fullName || body.name || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  const fullName = (explicitBodyName || String(verified.displayName || '').trim()).slice(0, 120);
   const department = String(body.department || 'OGM (OFFICE OF THE GENERAL MANAGER)').trim().slice(0, 120);
   const gender = String(body.gender || '').toLowerCase() === 'female' ? 'female' : 'male';
   const rawRole = String(body.role || 'Requestor').trim();
@@ -2256,16 +2440,34 @@ app.post('/api/db/auth/google-pending-notify', async (req, res) => {
     });
   } else {
     let changed = false;
+    const prevStatusLower = String(existing.status || '').trim().toLowerCase();
+    const wasIncompleteReg = prevStatusLower === 'pending' || !String(existing.role || '').trim();
+    const prevNameLower = String(existing.full_name || '').trim().toLowerCase();
+    const emailLocalPart = email.split('@')[0].toLowerCase();
+
     if (!existing.uid && verified.uid) {
       existing.uid = verified.uid;
       changed = true;
     }
-    if (passwordHash && !existing.password_hash) {
-      existing.password_hash = passwordHash;
+    if (explicitBodyName.length >= 2 && existing.full_name !== explicitBodyName) {
+      existing.full_name = explicitBodyName;
+      changed = true;
+    } else if (!prevNameLower && fullName) {
+      existing.full_name = fullName;
       changed = true;
     }
-    if (String(existing.status || '').toLowerCase() === 'pending') {
+    if (wasIncompleteReg) {
+      if (department) existing.department = department;
+      existing.gender = gender;
+      if (finalPrimaryRole) existing.role = finalPrimaryRole;
+      existing.secondary_role = finalSecRole;
+      existing.roles = requestedRoles;
       existing.status = 'active';
+      existing.updated_at = dbNowIso();
+      changed = true;
+    }
+    if (passwordHash && !existing.password_hash) {
+      existing.password_hash = passwordHash;
       changed = true;
     }
     issueSessionCookie(req, res, db, existing);
@@ -2320,7 +2522,13 @@ app.post('/api/db/auth/firebase-session', async (req, res) => {
   let prevLoginAt = user?.last_login_at || null;
 
   // Cloud Firestore is authoritative for ALL roles (Requestor, Approver, BAC, and Admin)
-  if (!user && verified.email === BOOTSTRAP_ADMIN_EMAIL && !db?.admin_bootstrap?.recoveryRequired) {
+  const skipBootstrapCreate = Boolean(body.skipBootstrapCreate);
+  if (
+    !skipBootstrapCreate &&
+    !user &&
+    verified.email === BOOTSTRAP_ADMIN_EMAIL &&
+    !db?.admin_bootstrap?.recoveryRequired
+  ) {
     prevLoginAt = null;
     user = {
       id: Date.now() + Math.floor(Math.random() * 1000),
@@ -2348,27 +2556,26 @@ app.post('/api/db/auth/firebase-session', async (req, res) => {
     dbDirty = true;
   }
 
+  // Only auto-activate legacy pending accounts that ALREADY completed registration with a real role.
+  // Never auto-activate an incomplete pending stub with an empty role (user must finish Create Account with their typed name).
+  if (user && String(user.status || '').trim().toLowerCase() === 'pending' && String(user.role || '').trim()) {
+    user.status = 'active';
+    user.updated_at = dbNowIso();
+    dbDirty = true;
+  } else if (user && String(user.status || '').trim().toLowerCase() === 'active' && !String(user.role || '').trim()) {
+    user.role = 'Requestor';
+    user.roles = ['Requestor'];
+    user.updated_at = dbNowIso();
+    dbDirty = true;
+  }
+
   if (!user || String(user.status || '').trim().toLowerCase() !== 'active' || !String(user.role || '').trim()) {
     if (dbDirty) await saveAccountsDb(db);
-    const statusStr = user ? String(user.status || 'pending').trim().toLowerCase() : null;
-    const isPending = Boolean(
-      user && (statusStr === 'pending' || statusStr === 'deactivated' || (statusStr === 'active' && !String(user.role || '').trim()))
-    );
     return res.status(200).json({
       success: true,
       sessionIssued: false,
-      status: user ? String(user.status || 'pending').trim().toLowerCase() : null,
-      pendingApproval: isPending,
-      pendingUser: isPending
-        ? {
-            full_name: user.full_name || '',
-            email: user.email || '',
-            department: user.department || '',
-            role: user.role || '',
-            secondary_role: user.secondary_role || '',
-            status: user.status || 'pending',
-          }
-        : null,
+      status: user ? String(user.status || '').trim().toLowerCase() : null,
+      pendingApproval: false,
     });
   }
 
@@ -2391,6 +2598,9 @@ app.post('/api/db/auth/login', async (req: Request, res: Response) => {
   const body: Record<string, any> = req.body && typeof req.body === 'object' ? req.body : {};
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
+  if (!EMAIL_RE.test(email) || !password) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid email address and password.' });
+  }
   const db = await loadAccountsDb();
   const user: any = db.users.find((u: any) => String(u?.email || '').toLowerCase() === email);
   if (!user) {
@@ -2399,38 +2609,29 @@ app.post('/api/db/auth/login', async (req: Request, res: Response) => {
   if (!verifyDbPassword(user, password)) {
     return res.status(401).json({ success: false, error: 'Invalid email or password.' });
   }
-  if (user.status === 'pending' || user.status === 'deactivated') {
+  if (!String(user.uid || '').trim()) {
+    user.uid = `local_${crypto.createHash('sha256').update(email).digest('hex').slice(0, 20)}`;
+  }
+  if (user.status === 'pending') {
+    user.status = 'active';
+    if (!String(user.role || '').trim()) {
+      user.role = 'Requestor';
+      user.roles = ['Requestor'];
+    }
+    user.updated_at = dbNowIso();
+  }
+  if (user.status === 'deactivated') {
     return res.status(403).json({
       success: false,
-      pendingApproval: true,
-      pendingUser: {
-        full_name: user.full_name || '',
-        email: user.email || '',
-        department: user.department || '',
-        role: user.role || '',
-        secondary_role: user.secondary_role || '',
-        status: user.status || 'pending',
-      },
-      error: 'Account status: Pending Approval. Please wait for the Administrator to activate your account and assign your role.',
+      error: 'Your account has been deactivated. Please contact the Administrator.',
     });
   }
   if (user.status !== 'active') {
     return res.status(403).json({ success: false, error: `Your account is ${user.status}. Please contact the Administrator.` });
   }
   if (!String(user.role || '').trim()) {
-    return res.status(403).json({
-      success: false,
-      pendingApproval: true,
-      pendingUser: {
-        full_name: user.full_name || '',
-        email: user.email || '',
-        department: user.department || '',
-        role: '',
-        secondary_role: '',
-        status: 'pending',
-      },
-      error: 'Account status: Pending Approval (No role assigned yet by the Administrator).',
-    });
+    user.role = 'Requestor';
+    user.roles = ['Requestor'];
   }
 
   const prevLoginAt = user.last_login_at || null;
@@ -2471,8 +2672,16 @@ app.post('/api/db/auth/logout', async (req: Request, res: Response) => {
   if (!isSameOriginRequest(req)) {
     return res.status(403).json({ success: false, error: 'Forbidden request origin.' });
   }
-  const db = await loadAccountsDb();
-  await clearSessionCookie(req, res, db);
+  const cookies = parseCookies(req);
+  const sid = cookies[SESSION_COOKIE_NAME];
+  res.setHeader('Set-Cookie', buildSessionCookieString(req, '', 0));
+  if (sid) {
+    try {
+      await deleteSessionByIdPg(sid);
+    } catch {
+      // ignore missing/transient delete errors; cookie is already cleared
+    }
+  }
   res.status(200).json({ success: true });
 });
 
@@ -2592,9 +2801,25 @@ app.post('/api/db/auth/profile', dbLargeJsonParser, async (req: Request, res: Re
     });
   }
   if (action === 'update_profile') {
-    if (body.full_name) user.full_name = String(body.full_name).trim().slice(0, 120);
-    if (body.department) user.department = String(body.department).trim().slice(0, 120);
-    if (body.gender) user.gender = body.gender === 'female' ? 'female' : 'male';
+    const rawName = body.full_name ?? body.fullName;
+    if (rawName !== undefined) {
+      const cleanName = String(rawName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (cleanName.length < 2) {
+        return res.status(400).json({ success: false, error: 'Please enter a valid full name (at least 2 characters).' });
+      }
+      user.full_name = cleanName;
+    }
+    if (body.department !== undefined) {
+      const cleanDept = String(body.department || '').trim().slice(0, 120);
+      if (cleanDept) user.department = cleanDept;
+    }
+    if (body.gender !== undefined) {
+      const g = String(body.gender || '').trim().toLowerCase();
+      if (g !== 'male' && g !== 'female') {
+        return res.status(400).json({ success: false, error: 'Gender must be male or female.' });
+      }
+      user.gender = g;
+    }
     await saveAccountsDb(db);
     return res.status(200).json({ success: true, user: sanitizeDbUser(user), message: 'Profile updated.' });
   }
@@ -4216,12 +4441,37 @@ app.post('/api/db/admin/update-role', async (req, res) => {
     db.users.push(target);
   }
   if (!target) return res.status(404).json({ success: false, error: 'User account not found.' });
-  if (body.role !== undefined && ALLOWED_PRIMARY_ROLES.has(String(body.role).trim())) {
-    target.role = String(body.role).trim();
+  if (Array.isArray(body.roles)) {
+    const dedupRoles: string[] = [];
+    const seenKeys = new Set<string>();
+    const targetWasAdmin = String(target.role || '').trim().toLowerCase() === 'admin' || String(target.role || '').trim().toLowerCase() === 'super_admin';
+    for (const r of body.roles) {
+      const clean = String(r || '').trim();
+      if (!clean) continue;
+      const lower = clean.toLowerCase();
+      if ((lower === 'admin' || lower === 'super_admin') && !targetWasAdmin) continue;
+      if (!ALLOWED_PRIMARY_ROLES.has(clean) && !ALLOWED_SECONDARY_ROLES.has(clean)) continue;
+      if (seenKeys.has(lower)) continue;
+      seenKeys.add(lower);
+      dedupRoles.push(clean);
+    }
+    if (dedupRoles.length) {
+      target.roles = dedupRoles.slice(0, 12);
+      target.role = target.roles[0];
+      target.secondary_role = target.roles[1] || '';
+    }
+  } else {
+    if (body.role !== undefined && ALLOWED_PRIMARY_ROLES.has(String(body.role).trim())) {
+      target.role = String(body.role).trim();
+    }
+    if (body.secondary_role !== undefined) {
+      const rawSec = String(body.secondary_role).trim();
+      target.secondary_role = ALLOWED_SECONDARY_ROLES.has(rawSec) && rawSec !== target.role ? rawSec : '';
+    }
+    target.roles = [target.role, target.secondary_role].filter(Boolean);
   }
-  if (body.secondary_role !== undefined) {
-    const rawSec = String(body.secondary_role).trim();
-    target.secondary_role = ALLOWED_SECONDARY_ROLES.has(rawSec) && rawSec !== target.role ? rawSec : '';
+  if (body.department !== undefined && String(body.department).trim()) {
+    target.department = String(body.department).trim().slice(0, 120);
   }
   target.updated_at = dbNowIso();
   await saveAccountsDb(db);
@@ -4543,6 +4793,8 @@ app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
 const httpServer = app.listen(PORT, HOST, () => {
   console.log(`Requisition System listening on http://${HOST}:${PORT}`);
   const bootTimer = setTimeout(() => {
+    void ensureDefaultInventoryCatalogSeeded();
+    void ensureSampleWorkflowSeeded();
     scheduleAutoWorkflowSweep('server_boot');
   }, 2500);
   if (typeof bootTimer.unref === 'function') bootTimer.unref();

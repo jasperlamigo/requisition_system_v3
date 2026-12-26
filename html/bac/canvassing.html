@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,13 +13,13 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Canvasing &amp; Purchase Order — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
   <link rel="stylesheet" href="../../css/approvals/queue.css" />
   <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/components/po_canvass_form.css" />
-  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
-  <link rel="stylesheet" href="../../css/bac/canvassing.css" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/components/po_canvass_form.css?v=305" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css?v=298" />
+  <link rel="stylesheet" href="../../css/bac/canvassing.css?v=320" />
   <link rel="stylesheet" href="../../css/bac/aoc_module.css" />
 </head>
 <body data-user-name="" data-user-role="BAC Secretary" data-user-dept="BAC">
@@ -42,27 +42,7 @@
 
   <div class="tab-bar-shell no-print">
     <div class="workspace-toolbar req-top-nav-bar" id="canvassTopNavBar">
-      <button type="button" class="menu-option-card req-top-tab active" data-view="form">
-        <div class="menu-option-top">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-            <strong>Canvasing</strong>
-          </span>
-          <span class="pill-count" id="canvassPendingBadge">0</span>
-        </div>
-      </button>
-
-      <button type="button" class="menu-option-card req-top-tab" data-view="canvass-history">
-        <div class="menu-option-top">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
-            <strong>Canvassing History</strong>
-          </span>
-          <span class="pill-count success" id="canvassHistoryBadge">0</span>
-        </div>
-      </button>
-
-      <button type="button" class="menu-option-card req-top-tab" data-view="rfq-canvass">
+      <button type="button" class="menu-option-card req-top-tab active" data-view="rfq-canvass">
         <div class="menu-option-top">
           <span class="top-tab-label">
             <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -82,22 +62,23 @@
         </div>
       </button>
 
-      <button type="button" class="menu-option-card req-top-tab" data-view="list">
+      <button type="button" class="menu-option-card req-top-tab" data-view="form">
         <div class="menu-option-top">
           <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line></svg>
-            <strong>Requisitions</strong>
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+            <strong>Purchase Order</strong>
           </span>
-          <span class="pill-count" id="canvassReqCountBadge">0</span>
+          <span class="pill-count" id="canvassPendingBadge">0</span>
         </div>
       </button>
 
-      <button type="button" class="menu-option-card req-top-tab" data-view="create">
+      <button type="button" class="menu-option-card req-top-tab" data-view="canvass-history">
         <div class="menu-option-top">
           <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-            <strong>Create</strong>
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
+            <strong>History</strong>
           </span>
+          <span class="pill-count success" id="canvassHistoryBadge">0</span>
         </div>
       </button>
 
@@ -157,8 +138,8 @@
     <main class="main-content canvass-main">
       <div id="canvassMessage" class="alert-banner hidden no-print"></div>
 
-      <!-- VIEW 1: LIVE CANVASSING / PURCHASE ORDER WORKSPACE -->
-      <section id="canvassFormView" class="view-section">
+      <!-- VIEW 3: LIVE CANVASSING / PURCHASE ORDER WORKSPACE -->
+      <section id="canvassFormView" class="view-section hidden">
         <div class="panel-card canvass-sheet-wrap">
           <div class="po-form-top-bar no-print">
             <select
@@ -169,87 +150,180 @@
 
             <div class="canvass-toolbar-actions">
               <span id="poSaveStatus" class="po-save-pill" role="status" aria-live="polite" aria-label="Saved" title="Saved">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
               </span>
 
-              <button
-                type="button"
-                id="poRemoveLineToolbarBtn"
-                class="decision-icon-btn decision-icon-danger hidden"
-                aria-label="Remove Last Added Row"
-                title="Remove Last Added Row"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-              </button>
+              <div class="po-actions-menu-wrap" id="poActionsMenuWrap">
+                <button
+                  type="button"
+                  id="poActionsMenuBtn"
+                  class="decision-icon-btn po-burger-btn"
+                  aria-label="Purchase Order Actions"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls="poActionsMenuDropdown"
+                  title="Purchase Order Actions"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                  </svg>
+                </button>
 
-              <button
-                type="button"
-                id="poAddLineToolbarBtn"
-                class="decision-icon-btn canvass-icon-emerald"
-                aria-label="Add Item Row"
-                title="Add Item Row"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-              </button>
+                <div
+                  id="poActionsMenuDropdown"
+                  class="po-actions-dropdown hidden"
+                  role="menu"
+                  aria-labelledby="poActionsMenuBtn"
+                >
+                  <button
+                    type="button"
+                    id="poAddLineToolbarBtn"
+                    class="po-menu-item canvass-icon-emerald"
+                    role="menuitem"
+                    aria-label="Add Item Row"
+                    title="Add Item Row"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Add Item Row</span>
+                  </button>
 
-              <button
-                type="button"
-                id="viewFmPur05Btn"
-                class="decision-icon-btn btn-view-icon canvass-icon-sky"
-                aria-label="Inspect Requisition Form"
-                title="Inspect Requisition Form"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
+                  <button
+                    type="button"
+                    id="poRemoveLineToolbarBtn"
+                    class="po-menu-item po-menu-item-danger"
+                    role="menuitem"
+                    aria-label="Remove Last Added Row"
+                    title="Remove Last Added Row"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Remove Last Row</span>
+                  </button>
 
-              <button
-                type="button"
-                id="issuePoBtn"
-                class="decision-icon-btn canvass-icon-emerald"
-                aria-label="Issue Purchase Order"
-                title="Issue PO (Save to Cloud Firestore)"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <polyline points="9 15 11 17 15 13"></polyline>
-                </svg>
-              </button>
+                  <button
+                    type="button"
+                    id="viewFmPur05Btn"
+                    class="po-menu-item canvass-icon-sky"
+                    role="menuitem"
+                    aria-label="Inspect Requisition Form"
+                    title="Inspect Requisition Form"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Inspect Requisition</span>
+                  </button>
 
-              <button
-                type="button"
-                id="dispatchPoEmailBtn"
-                class="decision-icon-btn canvass-icon-sky"
-                aria-label="Email Purchase Order to Supplier"
-                title="Email PO to Supplier"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                  <polyline points="22,6 12,13 2,6"></polyline>
-                </svg>
-              </button>
+                  <div class="po-menu-divider" role="separator"></div>
 
-              <button
-                type="button"
-                id="printPoBtn"
-                class="decision-icon-btn btn-print-icon"
-                aria-label="Print Purchase Order"
-                title="Print"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                  <rect x="6" y="14" width="12" height="8"></rect>
-                </svg>
-              </button>
+                  <button
+                    type="button"
+                    id="issuePoBtn"
+                    class="po-menu-item canvass-icon-emerald"
+                    role="menuitem"
+                    aria-label="Issue Purchase Order"
+                    title="Issue PO (Save to Cloud Database)"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <polyline points="9 15 11 17 15 13"></polyline>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Issue Purchase Order</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="dispatchPoEmailBtn"
+                    class="po-menu-item canvass-icon-sky"
+                    role="menuitem"
+                    aria-label="Email Purchase Order to Supplier"
+                    title="Email PO to Supplier"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                        <polyline points="22,6 12,13 2,6"></polyline>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Email PO to Supplier</span>
+                  </button>
+
+                  <div class="po-menu-divider" role="separator"></div>
+
+                  <button
+                    type="button"
+                    id="exportPoWordBtn"
+                    class="po-menu-item po-menu-item-word"
+                    data-header-export="docx"
+                    role="menuitem"
+                    aria-label="Open in Google Docs / Export Word"
+                    title="Open in Google Docs / Export Word"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <path d="M8.2 12.2l1.2 4.8 1.5-3.4 1.5 3.4 1.2-4.8" stroke-width="1.9"></path>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Export Word (.docx)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="exportPoExcelBtn"
+                    class="po-menu-item po-menu-item-excel"
+                    data-header-export="xlsx"
+                    role="menuitem"
+                    aria-label="Open in Google Sheets / Export Excel"
+                    title="Open in Google Sheets / Export Excel"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="9.3" y1="12.2" x2="14.7" y2="17.2" stroke-width="2"></line>
+                        <line x1="14.7" y1="12.2" x2="9.3" y2="17.2" stroke-width="2"></line>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Export Excel (.xlsx)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="printPoBtn"
+                    class="po-menu-item canvass-icon-print btn-print-icon"
+                    role="menuitem"
+                    aria-label="Print Purchase Order"
+                    title="Print"
+                  >
+                    <span class="po-menu-item-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                      </svg>
+                    </span>
+                    <span class="po-menu-item-label">Print Purchase Order</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -313,10 +387,13 @@
       </section>
 
       <!-- STAGE 3: RFQ CANVASSING & PRIVATE 1-ON-1 SUPPLIER CHAT -->
-      <section id="bacRfqCanvassView" class="panel-card hidden no-print">
+      <section id="bacRfqCanvassView" class="panel-card no-print">
         <div class="panel-head">
           <div>
-            <h2>Blind-Bidding RFQ Canvassing &amp; 1-on-1 Chat</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
+              <h2>Blind-Bidding RFQ Canvassing &amp; 1-on-1 Chat</h2>
+            </div>
           </div>
         </div>
 
@@ -397,7 +474,10 @@
       <section id="bacAocModuleView" class="panel-card hidden">
         <div class="panel-head no-print">
           <div>
-            <h2>Abstract of Canvass (AOC) — Split Awarding</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg></span>
+              <h2>Abstract of Canvass (AOC) — Split Awarding</h2>
+            </div>
           </div>
         </div>
 
@@ -454,7 +534,10 @@
       <section id="canvassListView" class="panel-card hidden no-print">
         <div class="panel-head">
           <div>
-            <h2>Requisitions &amp; Live Canvasing</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>
+              <h2>Requisitions &amp; Live Canvasing</h2>
+            </div>
           </div>
           <input
             type="text"
@@ -484,7 +567,10 @@
       <section id="canvassHistoryView" class="panel-card hidden no-print">
         <div class="panel-head">
           <div>
-            <h2>Canvassing History</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg></span>
+              <h2>Canvassing History</h2>
+            </div>
           </div>
         </div>
         <div class="table-wrap">
@@ -509,7 +595,10 @@
       <section id="viewCreateRequisition" class="panel-card view-section hidden no-print">
         <div class="panel-head">
           <div>
-            <h2 id="createReqFormTitle">Create Requisition Form</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+              <h2 id="createReqFormTitle">Create Requisition Form</h2>
+            </div>
           </div>
         </div>
 
@@ -639,7 +728,10 @@
       <section id="viewMyTracker" class="panel-card view-section hidden no-print">
         <div class="panel-head">
           <div>
-            <h2 id="myTrackerTitle">Requisition History</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+              <h2 id="myTrackerTitle">Requisition History</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
             <input
@@ -760,10 +852,10 @@
   <!-- MODAL 2: LIVE FM-PUR-05 PREVIEW MODAL -->
   <div id="fmPreviewModal" class="fm-modal-backdrop hidden">
     <div class="fm-modal-dialog">
-      <div class="fm-modal-toolbar" style="justify-content: space-between; align-items: center;">
-        <button type="button" class="ghost-3d-btn bac-back-btn" data-close-modal="fmPreviewModal" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
+      <div class="fm-modal-toolbar" style="justify-content: flex-end; align-items: center;">
         <div class="fm-modal-actions">
           <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="closeFmPreviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
 
@@ -801,18 +893,18 @@
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
   <script src="../../js/firebase-config.js"></script>
   <script src="../../js/data-service.js"></script>
   <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/po_canvass_form.js"></script>
-  <script src="../../js/components/req_tracker_modal.js"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/po_canvass_form.js?v=309"></script>
+  <script src="../../js/components/req_tracker_modal.js?v=303"></script>
   <script src="../../js/components/user_popover.js"></script>
-  <script src="../../js/bac/canvassing.js"></script>
-  <script type="module" src="../../js/bac/rfq_canvassing.js"></script>
-  <script type="module" src="../../js/bac/aoc_module.js"></script>
+  <script src="../../js/bac/canvassing.js?v=320"></script>
+  <script type="module" src="../../js/bac/rfq_canvassing.js?v=320"></script>
+  <script type="module" src="../../js/bac/aoc_module.js?v=320"></script>
   <script type="module" src="../../js/shared/sla_monitor.js"></script>
   <script src="../../js/shared/pwa_install.js"></script>
 </body>

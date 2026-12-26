@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -12,6 +12,7 @@ import {
   where,
   onSnapshot,
   serverTimestamp,
+  onEffectiveAuthStateChanged,
 } from '/js/pg-firestore-client.js';
 import {
   getStorage,
@@ -116,11 +117,13 @@ if (hostSection) {
     let lastRrRecord = null;
     card.querySelector('#whPrintLastRrBtn')?.addEventListener('click', () => {
       if (!lastRrRecord) return;
-      const w = window.open('', '_blank', 'width=820,height=680');
-      if (!w) return;
       const rows = (lastRrRecord.items || []).map((i) => `<tr><td>${escapeHtml(i.description || '')}</td><td>${escapeHtml(i.orderedQty ?? '')}</td><td>${escapeHtml(i.receivedQty ?? '')}</td><td>${escapeHtml(i.condition || 'Good')}</td></tr>`).join('');
-      w.document.write(`<!doctype html><html><head><title>${escapeHtml(lastRrRecord.rrNo)}</title><style>body{font-family:sans-serif;max-width:740px;margin:24px auto;padding:16px;color:#0f172a}h2{text-align:center;margin:0 0 4px}p.meta{text-align:center;font-size:12px;margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th,td{border:1px solid #334155;padding:6px 8px;text-align:left}.sig{margin-top:34px;text-align:center}@media print{@page{margin:12mm}}</style></head><body><h2>REQUISITION SYSTEM</h2><p class="meta"><strong>RECEIVING &amp; INSPECTION REPORT (${escapeHtml(lastRrRecord.rrNo)})</strong></p><p class="meta">PO No.: ${escapeHtml(lastRrRecord.poNo)} | Supplier: ${escapeHtml(lastRrRecord.supplier || '—')}</p><p class="meta">Status: ${escapeHtml(lastRrRecord.status)} | Remarks: ${escapeHtml(lastRrRecord.remarks || '—')}</p><table><thead><tr><th>Description</th><th>Ordered</th><th>Received</th><th>Condition</th></tr></thead><tbody>${rows}</tbody></table><div class="sig"><strong>Warehouse Section Head</strong><br><small>Received By: ${escapeHtml(lastRrRecord.receivedByEmail || '')}</small></div><script>window.onload=()=>window.print();<\/script></body></html>`);
-      w.document.close();
+      const customHtml = `<!doctype html><html><head><title>${escapeHtml(lastRrRecord.rrNo)}</title><style>body{font-family:sans-serif;max-width:740px;margin:24px auto;padding:16px;color:#0f172a}h2{text-align:center;margin:0 0 4px}p.meta{text-align:center;font-size:12px;margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th,td{border:1px solid #334155;padding:6px 8px;text-align:left}.sig{margin-top:34px;text-align:center}@media print{@page{margin:12mm}}</style></head><body><h2>REQUISITION SYSTEM</h2><p class="meta"><strong>RECEIVING &amp; INSPECTION REPORT (${escapeHtml(lastRrRecord.rrNo)})</strong></p><p class="meta">PO No.: ${escapeHtml(lastRrRecord.poNo)} | Supplier: ${escapeHtml(lastRrRecord.supplier || '—')}</p><p class="meta">Status: ${escapeHtml(lastRrRecord.status)} | Remarks: ${escapeHtml(lastRrRecord.remarks || '—')}</p><table><thead><tr><th>Description</th><th>Ordered</th><th>Received</th><th>Condition</th></tr></thead><tbody>${rows}</tbody></table><div class="sig"><strong>Warehouse Section Head</strong><br><small>Received By: ${escapeHtml(lastRrRecord.receivedByEmail || '')}</small></div></body></html>`;
+      window.LeyecoRequisitionStore?.triggerSmartPrint?.({
+        customHtml,
+        orientation: 'portrait',
+        fileName: `${lastRrRecord.rrNo || 'Receiving-Report'}.pdf`,
+      });
     });
 
     card.querySelector('#whRrForm')?.addEventListener('submit', async (e) => {
@@ -317,7 +320,7 @@ if (hostSection) {
     db = cfg.firestoreDatabaseId ? getFirestore(app, cfg.firestoreDatabaseId) : getFirestore(app);
     storage = getStorage(app);
 
-    onAuthStateChanged(auth, (user) => {
+    onEffectiveAuthStateChanged(auth, (user) => {
       if (!user) return;
       currentUser = user;
       ensureReceivingCard();

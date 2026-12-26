@@ -174,7 +174,7 @@ export function classifyItemsAgainstInventory(
       stockResult: 'out_of_stock',
       badge: 'Out of Stock — Route to Funds Check',
       destination: 'Budget Officer',
-      explanation: 'Walang items na nahanap sa inventory; ipinapasa sa Budget Officer (Funds Check).',
+      explanation: 'No matching items were found in warehouse inventory; routing to the Budget Officer for Funds Check.',
       details: [],
     };
   }
@@ -214,7 +214,7 @@ export function classifyItemsAgainstInventory(
       stockResult: 'in_stock',
       badge: '100% In Stock — Issue RIS & Return to Requestor',
       destination: 'Completed - Issued from Stock',
-      explanation: 'May sapat na stock sa warehouse para sa lahat ng items — RIS issued at ibabalik/completed na sa Requestor.',
+      explanation: 'Sufficient warehouse stock is available for all requested items — recommend issuing an RIS and returning as completed to the Requestor.',
       details,
     };
   }
@@ -225,7 +225,7 @@ export function classifyItemsAgainstInventory(
       stockResult: 'partial',
       badge: 'Partial Stock — Partial RIS + Funds Check',
       destination: 'Budget Officer',
-      explanation: 'May stock pero kulang — Partial RIS para sa available items; ang kulang na balance ay ipapasa sa Budget Officer.',
+      explanation: 'Partial warehouse stock is available — recommend issuing a Partial RIS for available quantities and forwarding the remaining balance to the Budget Officer.',
       details,
     };
   }
@@ -235,7 +235,7 @@ export function classifyItemsAgainstInventory(
     stockResult: 'out_of_stock',
     badge: 'Out of Stock — Route to Funds Check',
     destination: 'Budget Officer',
-    explanation: 'Walang stock sa warehouse — pinirmahan at ipinasa sa Budget Officer (Funds Check).',
+    explanation: 'Out of stock in warehouse inventory — recommend signing and forwarding to the Budget Officer for Funds Check.',
     details,
   };
 }
@@ -504,9 +504,13 @@ export async function runAutoWorkflowSweep(reason = 'manual'): Promise<{
           }));
           const check = classifyItemsAgainstInventory(items, liveInvView);
 
-          const prevCheckJson = JSON.stringify(payload.aiStockCheck || null);
-          const nextStockCheck = {
-            checkedAt: new Date().toISOString(),
+          const prevRaw =
+            payload.aiStockCheck && typeof payload.aiStockCheck === 'object'
+              ? (payload.aiStockCheck as Record<string, unknown>)
+              : null;
+          const prevCheck: Record<string, unknown> | null = prevRaw ? { ...prevRaw } : null;
+          if (prevCheck) delete prevCheck.checkedAt;
+          const nextCore = {
             branch: check.branch,
             branchLabel: check.branchLabel,
             stockResult: check.stockResult,
@@ -516,8 +520,14 @@ export async function runAutoWorkflowSweep(reason = 'manual'): Promise<{
             ownRoleMatched: false,
             details: check.details,
           };
+          const prevCheckedAt = typeof prevRaw?.checkedAt === 'string' ? prevRaw.checkedAt : '';
+          const isUnchanged = JSON.stringify(nextCore) === JSON.stringify(prevCheck);
+          const nextStockCheck = {
+            checkedAt: isUnchanged && prevCheckedAt ? prevCheckedAt : new Date().toISOString(),
+            ...nextCore,
+          };
           payload.aiStockCheck = nextStockCheck;
-          if (JSON.stringify(nextStockCheck) !== prevCheckJson) {
+          if (!isUnchanged) {
             changed = true;
             decisions.push({
               id: `dec_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
@@ -568,7 +578,7 @@ export async function runAutoWorkflowSweep(reason = 'manual'): Promise<{
         payload.rf_control_no = rfControlNo;
         payload.updatedAt = new Date().toISOString();
 
-        await db
+        const updatedRows = await db
           .update(requisitions)
           .set({
             rfControlNo,
@@ -577,14 +587,22 @@ export async function runAutoWorkflowSweep(reason = 'manual'): Promise<{
             payload,
             updatedAt: new Date(),
           })
-          .where(eq(requisitions.reqId, reqRow.reqId));
+          .where(
+            and(
+              eq(requisitions.reqId, reqRow.reqId),
+              eq(requisitions.updatedAt, reqRow.updatedAt),
+            ),
+          )
+          .returning({ reqId: requisitions.reqId });
 
-        updated += 1;
-        broadcastWorkflowEvent('workflow_changed', {
-          reason: `auto_manager_${reason}`,
-          col: 'requisitions',
-          docId: reqRow.reqId,
-        });
+        if (updatedRows.length > 0) {
+          updated += 1;
+          broadcastWorkflowEvent('workflow_changed', {
+            reason: `auto_manager_${reason}`,
+            col: 'requisitions',
+            docId: reqRow.reqId,
+          });
+        }
       }
     }
 

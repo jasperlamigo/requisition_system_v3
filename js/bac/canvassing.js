@@ -35,6 +35,42 @@
   const viewFmPur05Btn = document.getElementById('viewFmPur05Btn');
   const printPoBtn = document.getElementById('printPoBtn');
   const poFormPreviewContainer = document.getElementById('poFormPreviewContainer');
+  const poActionsMenuWrap = document.getElementById('poActionsMenuWrap');
+  const poActionsMenuBtn = document.getElementById('poActionsMenuBtn');
+  const poActionsMenuDropdown = document.getElementById('poActionsMenuDropdown');
+
+  function setPoActionsMenuOpen(isOpen) {
+    if (!poActionsMenuBtn || !poActionsMenuDropdown) return;
+    poActionsMenuDropdown.classList.toggle('hidden', !isOpen);
+    poActionsMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
+  poActionsMenuBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isCurrentlyOpen = !poActionsMenuDropdown?.classList.contains('hidden');
+    setPoActionsMenuOpen(!isCurrentlyOpen);
+  });
+
+  poActionsMenuDropdown?.addEventListener('click', (e) => {
+    const itemBtn = e.target.closest('button.po-menu-item');
+    if (itemBtn && !itemBtn.disabled) {
+      setPoActionsMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!poActionsMenuWrap || poActionsMenuDropdown?.classList.contains('hidden')) return;
+    if (!poActionsMenuWrap.contains(e.target)) {
+      setPoActionsMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !poActionsMenuDropdown?.classList.contains('hidden')) {
+      setPoActionsMenuOpen(false);
+      poActionsMenuBtn?.focus?.();
+    }
+  });
 
   const canvassListSearch = document.getElementById('canvassListSearch');
   const canvassReqTableBody = document.getElementById('canvassReqTableBody');
@@ -148,9 +184,10 @@
     const u = resolveCurrentUserObj();
     const sigState = Store.getCurrentUserSignatureState?.();
     const candidate = String(
-      sigState?.fullName ||
-        u.full_name ||
+      u.full_name ||
+        u.fullName ||
         u.name ||
+        sigState?.fullName ||
         document.body?.dataset?.userName ||
         document.body?.dataset?.userRole ||
         'BAC Secretary'
@@ -241,17 +278,20 @@
 
   function renderRequisitionSelector(reqs) {
     if (!canvassReqSelect) return;
+    const activeReqs = (Array.isArray(reqs) ? reqs : []).filter(
+      (r) => r && !Store.isReturnedOrDisapprovedReq?.(r) && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
+    );
     if (canvassReqCountBadge) {
-      canvassReqCountBadge.textContent = reqs.length;
+      canvassReqCountBadge.textContent = activeReqs.length;
     }
-    updateCanvassBadgesAndHistory(reqs);
-    if (!reqs.length) {
+    updateCanvassBadgesAndHistory(activeReqs);
+    if (!activeReqs.length) {
       canvassReqSelect.innerHTML = `<option value="">No requisitions available</option>`;
       selectedReqNo = null;
       return;
     }
-    const activeReq = getSelectedRequisition(reqs);
-    canvassReqSelect.innerHTML = reqs
+    const activeReq = getSelectedRequisition(activeReqs);
+    canvassReqSelect.innerHTML = activeReqs
       .map((r) => {
         const sel = String(r.rf_control_no) === String(activeReq?.rf_control_no) ? 'selected' : '';
         return `<option value="${escapeHtml(r.rf_control_no)}" ${sel}>${escapeHtml(r.rf_control_no)} — ${escapeHtml(r.requestor)} (${escapeHtml(r.department)}) • ${escapeHtml(r.status)}</option>`;
@@ -368,7 +408,10 @@
     const q = (canvassListSearch?.value || '').trim().toLowerCase();
     const pos = Store.getPurchaseOrders();
 
-    const filtered = reqs.filter((r) => {
+    const activeReqs = (Array.isArray(reqs) ? reqs : []).filter(
+      (r) => r && !Store.isReturnedOrDisapprovedReq?.(r) && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
+    );
+    const filtered = activeReqs.filter((r) => {
       if (!q) return true;
       const po = pos.find((p) => String(p.reqNo) === String(r.rf_control_no));
       const haystack = `${r.rf_control_no} ${r.requestor} ${r.department} ${r.purpose} ${r.current_stage} ${r.status} ${po?.poNo || ''} ${po?.supplier || ''}`.toLowerCase();
@@ -399,6 +442,8 @@
         const mergedPo = Store.buildMergedCanvassPo(r);
         const poDisplay = mergedPo?.poNo ? escapeHtml(mergedPo.poNo) : '<span style="color:var(--text-muted);">No PO #</span>';
         const supDisplay = mergedPo?.supplier ? escapeHtml(mergedPo.supplier) : '—';
+        const aging = Store.computePendingAging ? Store.computePendingAging(r) : { rowClass: '' };
+        const agingMetaHtml = Store.buildAgingMetaHtml ? Store.buildAgingMetaHtml(r) : '';
         const badgeCls =
           r.status === 'Approved' || r.status === 'Completed'
             ? 'success'
@@ -407,7 +452,7 @@
               : 'warn';
 
         return `
-          <tr class="smart-click-row" data-open-canvass-row="${escapeHtml(r.rf_control_no)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(r.rf_control_no)}">
+          <tr class="smart-click-row${aging.rowClass ? ` ${aging.rowClass}` : ''}" data-open-canvass-row="${escapeHtml(r.rf_control_no)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(r.rf_control_no)}">
             <td>
               <strong>${escapeHtml(r.rf_control_no)}</strong>
               <div><small style="color:var(--text-muted);">${escapeHtml(r.date || '')}</small></div>
@@ -419,6 +464,7 @@
             <td>
               <span class="stage-pill">${escapeHtml(r.current_stage || '')}</span>
               <div><span class="role-pill-badge ${badgeCls}" style="margin-top:0.2rem;">${escapeHtml(r.status)}</span></div>
+              ${agingMetaHtml}
             </td>
             <td>
               <strong>${poDisplay}</strong>
@@ -447,7 +493,7 @@
     container.classList.toggle('hidden', activeView === 'create');
 
     const activeReqs = (Array.isArray(reqs) ? reqs : []).filter(
-      (r) => r && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
+      (r) => r && !Store.isReturnedOrDisapprovedReq?.(r) && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
     );
 
     const needsMySig = [];
@@ -538,7 +584,7 @@
         switchView('form');
         renderWorkspace();
       } else {
-        switchView('list');
+        switchView('rfq-canvass');
       }
     });
 
@@ -587,7 +633,8 @@
     }
     if (poRemoveLineToolbarBtn) {
       const hasExtras = Boolean(mergedPo?.items?.some((it) => it && it.isExtra));
-      poRemoveLineToolbarBtn.classList.toggle('hidden', !hasExtras);
+      poRemoveLineToolbarBtn.classList.remove('hidden');
+      poRemoveLineToolbarBtn.dataset.hasExtras = hasExtras ? '1' : '0';
     }
     renderRequisitionsTable(reqs);
     ensurePoInlineSignPad();
@@ -610,14 +657,14 @@
       return Object.assign({}, popUser, {
         uid: fbUser?.uid || popUser.uid || '',
         email: fbUser?.email || popUser.email || '',
-        full_name: popUser.full_name || popUser.name || fbUser?.displayName || '',
+        full_name: popUser.full_name || popUser.fullName || popUser.name || fbUser?.displayName || '',
       });
     }
     if (fbUser && (fbUser.uid || fbUser.email || fbUser.displayName)) {
       return {
         uid: fbUser.uid || '',
         email: fbUser.email || '',
-        full_name: fbUser.displayName || document.body?.dataset?.userName || '',
+        full_name: fbUser.full_name || fbUser.fullName || fbUser.displayName || document.body?.dataset?.userName || '',
         role: document.body?.dataset?.userRole || 'BAC Secretary',
         department: document.body?.dataset?.userDept || 'BAC',
       };
@@ -817,6 +864,8 @@
   }
 
   function classifyOwnBucket(req) {
+    if (!req) return 'pending';
+    if (Store.isReturnedOrDisapprovedReq?.(req)) return 'returned';
     if (req.status === 'Approved' || req.status === 'Completed') return 'approved';
     if (req.status === 'Returned' || req.status === 'Disapproved' || req.status === 'Cancelled') return 'returned';
     return 'pending';
@@ -936,8 +985,9 @@
         const sigs = Object.values(req.signatories || {}).filter((s) => s && s.signature_data_url).length;
         const bucket = classifyOwnBucket(req);
         const badgeCls = bucket === 'approved' ? 'success' : bucket === 'returned' ? 'danger' : 'warn';
-        const canResubmit = req.status === 'Returned' || req.status === 'Disapproved';
-        const canCancel = req.status === 'Pending Approval' || req.status === 'Returned' || req.status === 'Disapproved';
+        const isReturned = Boolean(Store.isReturnedOrDisapprovedReq?.(req)) || req.status === 'Returned' || req.status === 'Disapproved';
+        const canResubmit = isReturned && String(req.status || '').toLowerCase() !== 'cancelled';
+        const canCancel = (!isReturned && req.status === 'Pending Approval') || isReturned;
 
         return `
           <tr class="smart-click-row" data-preview-row-id="${req.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(req.rf_control_no)}">
@@ -988,11 +1038,16 @@
 
   function switchView(nextView) {
     const aliasMap = {
+      'rfq-canvass': 'rfq-canvass',
+      rfq: 'rfq-canvass',
+      'aoc-matrix': 'aoc-matrix',
+      aoc: 'aoc-matrix',
       form: 'form',
+      po: 'form',
       builder: 'form',
       'canvass-history': 'canvass-history',
-      list: 'list',
-      approvals: 'list',
+      list: 'rfq-canvass',
+      approvals: 'rfq-canvass',
       create: 'create',
       'my-pending': 'my-pending',
       pending: 'my-pending',
@@ -1001,22 +1056,26 @@
       'my-approved': 'my-approved',
       approved: 'my-approved',
       'req-history': 'req-history',
-      history: 'req-history',
+      history: 'canvass-history',
       'live-tracker': 'live-tracker',
       tracker: 'live-tracker',
     };
-    const normalized = aliasMap[nextView] || 'form';
+    const normalized = aliasMap[nextView] || 'rfq-canvass';
     activeView = normalized;
 
     const isTracker = ['my-pending', 'my-returned', 'my-approved', 'req-history'].includes(normalized);
+    const bacRfqView = document.getElementById('bacRfqCanvassView');
+    const bacAocView = document.getElementById('bacAocModuleView');
+    bacRfqView?.classList.toggle('hidden', normalized !== 'rfq-canvass');
+    bacAocView?.classList.toggle('hidden', normalized !== 'aoc-matrix');
     canvassFormView?.classList.toggle('hidden', normalized !== 'form');
-    canvassListView?.classList.toggle('hidden', normalized !== 'list');
+    canvassListView?.classList.add('hidden');
     canvassHistoryView?.classList.toggle('hidden', normalized !== 'canvass-history');
     viewCreateRequisition?.classList.toggle('hidden', normalized !== 'create');
     viewMyTracker?.classList.toggle('hidden', !isTracker);
     viewLiveTracker?.classList.toggle('hidden', normalized !== 'live-tracker');
     const smartCardsEl = document.getElementById('bacCanvassSmartCards');
-    if (smartCardsEl) smartCardsEl.classList.toggle('hidden', normalized === 'create');
+    if (smartCardsEl) smartCardsEl.classList.toggle('hidden', normalized !== 'form');
 
     document.querySelectorAll('.req-top-tab[data-view]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === normalized);
@@ -1151,7 +1210,10 @@
     const mergedPo = Store.addCanvassPoExtraItem(selectedReqNo);
     if (mergedPo) {
       renderPoForm(poFormPreviewContainer, mergedPo, { editable: true });
-      poRemoveLineToolbarBtn?.classList.remove('hidden');
+      if (poRemoveLineToolbarBtn) {
+        poRemoveLineToolbarBtn.classList.remove('hidden');
+        poRemoveLineToolbarBtn.dataset.hasExtras = '1';
+      }
       flashPoSavedIndicator();
       const addedInputs = poFormPreviewContainer?.querySelectorAll('input[data-po-extra-field="description"]');
       const lastDesc = addedInputs?.[addedInputs.length - 1];
@@ -1160,15 +1222,24 @@
   });
 
   poRemoveLineToolbarBtn?.addEventListener('click', () => {
-    if (!selectedReqNo) return;
+    if (!selectedReqNo) {
+      showBanner(poInlineSigBanner, 'Please select a requisition first.', true);
+      return;
+    }
     const current = Store.buildMergedCanvassPo(selectedReqNo);
     const extras = (current?.items || []).filter((it) => it && it.isExtra);
-    if (!extras.length) return;
+    if (!extras.length) {
+      showBanner(poInlineSigBanner, 'No added extra item rows to remove on this Purchase Order.', true);
+      return;
+    }
     const mergedPo = Store.removeCanvassPoExtraItem(selectedReqNo, extras.length - 1);
     if (mergedPo) {
       renderPoForm(poFormPreviewContainer, mergedPo, { editable: true });
       const stillHasExtras = Boolean(mergedPo?.items?.some((it) => it && it.isExtra));
-      poRemoveLineToolbarBtn?.classList.toggle('hidden', !stillHasExtras);
+      if (poRemoveLineToolbarBtn) {
+        poRemoveLineToolbarBtn.classList.remove('hidden');
+        poRemoveLineToolbarBtn.dataset.hasExtras = stillHasExtras ? '1' : '0';
+      }
       flashPoSavedIndicator();
     }
   });
@@ -1260,9 +1331,22 @@
   });
 
   printPoBtn?.addEventListener('click', () => {
+    setPoActionsMenuOpen(false);
     fmPreviewModal?.classList.add('hidden');
-    document.body.classList.remove('printing-fm-modal');
-    window.print();
+    const req = getSelectedRequisition();
+    const mergedPo = req ? Store.buildMergedCanvassPo(req) : null;
+    const poLabel = mergedPo?.poNo || req?.rf_control_no || 'Purchase-Order';
+    if (Store.triggerSmartPrint) {
+      Store.triggerSmartPrint({
+        targetSelector: '#poFormPreviewContainer .po-form-sheet',
+        modalMode: false,
+        orientation: 'portrait',
+        fileName: `${poLabel}.pdf`,
+      });
+    } else {
+      document.body.classList.remove('printing-fm-modal');
+      window.print();
+    }
   });
 
   // Self-Service Create Requisition & Tracker Events
@@ -1381,20 +1465,22 @@
 
     const submitBtn = approverReqForm?.querySelector?.('[type="submit"]') || null;
     if (submitBtn?.disabled) return;
-
-    const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
-      ? await window.LeyecoUserPopover.obtainActionSignature({
-          actionLabel: 'submit Requisition Form',
-          roleKey: u.role || 'Canvasing',
-        })
-      : Store.getCurrentUserSignatureState?.(u.role || 'Canvasing')?.specimenSignature || '';
-
-    if (!signatureDataUrl) {
-      return;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.classList.add('is-loading');
     }
 
-    if (submitBtn) submitBtn.disabled = true;
     try {
+      const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
+        ? await window.LeyecoUserPopover.obtainActionSignature({
+            actionLabel: 'submit Requisition Form',
+            roleKey: u.role || 'Canvasing',
+          })
+        : Store.getCurrentUserSignatureState?.(u.role || 'Canvasing')?.specimenSignature || '';
+
+      if (!signatureDataUrl) {
+        return;
+      }
       if (editingOwnReqId && (Store.resubmitRequisitionAsync || Store.resubmitRequisition)) {
         const updated = await (Store.resubmitRequisitionAsync
           ? Store.resubmitRequisitionAsync({
@@ -1468,7 +1554,10 @@
     } catch (err) {
       showBanner(approverReqBanner, err?.message || 'Failed to save requisition to Cloud Firestore. Please try again.', true);
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('is-loading');
+      }
     }
   });
 
@@ -1605,15 +1694,26 @@
   bindSafeBackdropClose(fmPreviewModal, closeFmModal);
 
   printFmPreviewBtn?.addEventListener('click', () => {
-    document.body.classList.add('printing-fm-modal');
-    window.addEventListener(
-      'afterprint',
-      () => {
-        document.body.classList.remove('printing-fm-modal');
-      },
-      { once: true }
-    );
-    window.print();
+    const req = activeFmReqId ? Store.getRequisitionById(activeFmReqId) : getSelectedRequisition();
+    const rfLabel = req?.rf_control_no || 'FM-PUR-05';
+    if (Store.triggerSmartPrint) {
+      Store.triggerSmartPrint({
+        targetSelector: '#fmPreviewContainer .fm-pur-05-sheet',
+        modalMode: true,
+        orientation: 'portrait',
+        fileName: `FM-PUR-05-${rfLabel}.pdf`,
+      });
+    } else {
+      document.body.classList.add('printing-fm-modal');
+      window.addEventListener(
+        'afterprint',
+        () => {
+          document.body.classList.remove('printing-fm-modal');
+        },
+        { once: true }
+      );
+      window.print();
+    }
   });
 
   // Live Signature Pad for Prepared By (BAC Secretary)
@@ -1675,7 +1775,7 @@
   }
 
   async function openPreparedSignModal() {
-    if (isSigningPo || !selectedReqNo) return;
+    if (isSigningPo || !selectedReqNo || openPreparedSignBtn?.disabled) return;
     const activeReq = getSelectedRequisition();
     if (activeReq && Store.isSelfApprovalBlocked?.(activeReq)) {
       showBanner(
@@ -1685,13 +1785,31 @@
       );
       return;
     }
-    const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
-      ? await window.LeyecoUserPopover.obtainActionSignature({
-          actionLabel: 'sign the Purchase Order',
-        })
-      : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    isSigningPo = true;
+    if (openPreparedSignBtn) {
+      openPreparedSignBtn.disabled = true;
+      openPreparedSignBtn.classList.add('is-loading');
+    }
+    let signatureDataUrl = '';
+    try {
+      signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
+        ? await window.LeyecoUserPopover.obtainActionSignature({
+            actionLabel: 'sign the Purchase Order',
+          })
+        : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    } finally {
+      isSigningPo = false;
+      if (!signatureDataUrl && openPreparedSignBtn) {
+        openPreparedSignBtn.disabled = false;
+        openPreparedSignBtn.classList.remove('is-loading');
+      }
+    }
     if (!signatureDataUrl) return;
-    await signPurchaseOrderWithSignature(signatureDataUrl, canvassMessage, openPreparedSignBtn);
+    try {
+      await signPurchaseOrderWithSignature(signatureDataUrl, canvassMessage, openPreparedSignBtn);
+    } finally {
+      if (openPreparedSignBtn) openPreparedSignBtn.classList.remove('is-loading');
+    }
   }
 
   openPreparedSignBtn?.addEventListener('click', openPreparedSignModal);
@@ -1714,6 +1832,7 @@
 
     isSigningPo = true;
     confirmLiveSigBtn.disabled = true;
+    confirmLiveSigBtn.classList.add('is-loading');
     try {
       if (
         Store.canRunSignatureMatchNow?.({ phase: 'action' }) &&
@@ -1748,6 +1867,7 @@
     } finally {
       isSigningPo = false;
       confirmLiveSigBtn.disabled = false;
+      confirmLiveSigBtn.classList.remove('is-loading');
     }
   });
 
@@ -1811,7 +1931,7 @@
   });
 
   submitPoInlineSignBtn?.addEventListener('click', async () => {
-    if (isSigningPo) return;
+    if (isSigningPo || submitPoInlineSignBtn.disabled) return;
     hideBanner(poInlineSigBanner);
     if (!selectedReqNo) return;
     const activeReq = getSelectedRequisition();
@@ -1823,13 +1943,29 @@
       );
       return;
     }
-    const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
-      ? await window.LeyecoUserPopover.obtainActionSignature({
-          actionLabel: 'sign the Purchase Order',
-        })
-      : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    isSigningPo = true;
+    submitPoInlineSignBtn.disabled = true;
+    submitPoInlineSignBtn.classList.add('is-loading');
+    let signatureDataUrl = '';
+    try {
+      signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
+        ? await window.LeyecoUserPopover.obtainActionSignature({
+            actionLabel: 'sign the Purchase Order',
+          })
+        : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    } finally {
+      isSigningPo = false;
+      if (!signatureDataUrl) {
+        submitPoInlineSignBtn.disabled = false;
+        submitPoInlineSignBtn.classList.remove('is-loading');
+      }
+    }
     if (!signatureDataUrl) return;
-    await signPurchaseOrderWithSignature(signatureDataUrl, poInlineSigBanner, submitPoInlineSignBtn);
+    try {
+      await signPurchaseOrderWithSignature(signatureDataUrl, poInlineSigBanner, submitPoInlineSignBtn);
+    } finally {
+      submitPoInlineSignBtn.classList.remove('is-loading');
+    }
   });
 
   // Issue PO & Dispatch PO Email (Cloud Firestore-authoritative + SMTP dispatch)
@@ -1960,7 +2096,13 @@
     }
   }
   const viewParam = (params.get('view') || '').trim();
-  if (viewParam) switchView(viewParam);
+  if (viewParam) {
+    switchView(viewParam);
+  } else if (refParam) {
+    switchView('form');
+  } else {
+    switchView('rfq-canvass');
+  }
 
   const handleCanvassIdentityUpdate = () => {
     if (!editingOwnReqId) loadCreateIdentityFields(true);

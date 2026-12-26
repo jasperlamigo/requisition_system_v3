@@ -2,44 +2,117 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0284c7" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Requisition System" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../../assets/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
-  <title>Supplier Portal — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/supplier/dashboard.css" />
+  <title>Supplier Portal — LEYECO III Requisition System</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css?v=308" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css?v=308" />
+  <link rel="stylesheet" href="../../css/supplier/dashboard.css?v=314" />
 </head>
-<body data-user-role="Supplier">
+<body data-user-name="" data-user-role="Supplier" data-user-dept="External Supplier">
   <div class="bg-orb orb-1"></div>
   <div class="bg-orb orb-2"></div>
 
-  <header class="topbar">
+  <!-- Top Bar (Matches all LEYECO III Portals) -->
+  <header class="topbar no-print">
     <div class="brand">
-      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="Requisition System" /></div>
-      <div class="brand-lockup">
+      <div class="brand-badge"><img src="../../assets/requisition-logo.webp" alt="LEYECO III Requisition System" /></div>
+      <div class="brand-lockup" aria-label="LEYECO III Supplier Portal">
         <div class="brand-lockup-text">
           <span class="brand-leyeco">REQUISITION SYSTEM</span>
-          <span class="brand-coop-bar">SUPPLIER PORTAL &middot; BLIND BIDDING</span>
         </div>
       </div>
     </div>
     <div class="topbar-actions"></div>
   </header>
 
-  <main class="main-content supplier-main">
-    <div id="supplierBanner" class="alert-banner hidden"></div>
-
-    <section class="panel-card" id="supplierRfqListSection">
-      <div class="panel-head">
-        <div>
-          <h2>Invited Requests for Quotation (RFQs)</h2>
-          <span class="panel-hint">Strictly confidential blind bidding &mdash; you only see RFQs invited to your account.</span>
+  <!-- 5 Button-Matched 3D Colored Navigation Tabs -->
+  <div class="tab-bar-shell no-print">
+    <div class="workspace-toolbar req-top-nav-bar supplier-top-nav" id="supplierTopNavBar" role="tablist" aria-label="Supplier Portal Views">
+      <button type="button" class="menu-option-card req-top-tab active" data-view="supplier-rfqs" role="tab" aria-selected="true">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+            <strong>Invited RFQs</strong>
+          </span>
+          <span class="pill-count" id="supplierRfqCountBadge">0</span>
         </div>
-        <input type="text" id="supplierRfqSearch" class="mini-search" placeholder="Search RF No. or Canvass Proposal #..." />
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="supplier-pos" role="tab" aria-selected="false">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
+            <strong>PO Conforme</strong>
+          </span>
+          <span class="pill-count success" id="supplierPoCountBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="supplier-deliveries" role="tab" aria-selected="false">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+            <strong>Deliveries</strong>
+          </span>
+          <span class="pill-count warn" id="supplierDeliveriesCountBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="supplier-history" role="tab" aria-selected="false">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <strong>History</strong>
+          </span>
+          <span class="pill-count violet" id="supplierHistoryCountBadge">0</span>
+        </div>
+      </button>
+
+      <button type="button" class="menu-option-card req-top-tab" data-view="supplier-profile" role="tab" aria-selected="false">
+        <div class="menu-option-top">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path><path d="M9 9v.01"></path><path d="M9 12v.01"></path><path d="M9 15v.01"></path><path d="M9 18v.01"></path></svg>
+            <strong>Company Profile</strong>
+          </span>
+          <span class="pill-count teal" id="supplierProfileStatusBadge">Active</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <main class="main-content supplier-main">
+    <div id="supplierBanner" class="alert-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- TAB 1: Invited RFQs List (Sky Blue 3D Colored Card) -->
+    <section class="panel-card supplier-card-sky" id="supplierRfqListSection">
+      <div class="panel-head supplier-panel-head">
+        <div class="supplier-head-copy">
+          <div class="panel-title-row">
+            <span class="panel-title-icon supplier-icon-sky" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+            </span>
+            <h2>Invited Requests for Quotation (RFQs)</h2>
+          </div>
+          <span class="panel-hint">Strictly confidential blind bidding &mdash; submit sealed quotations on open RFQs invited to your account.</span>
+        </div>
+        <div class="wh-search-wrap supplier-search-wrap">
+          <svg class="supplier-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="supplierRfqSearch" class="mini-search supplier-search-input" placeholder="Search RF No. or Canvass Proposal #..." aria-label="Search RFQs" />
+        </div>
       </div>
+
       <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table supplier-table">
           <thead>
             <tr>
               <th>Canvass Proposal # / RF No.</th>
@@ -51,39 +124,59 @@
             </tr>
           </thead>
           <tbody id="supplierRfqBody">
-            <tr><td colspan="6" class="empty-cell">Loading invited RFQs from Cloud Firestore...</td></tr>
+            <tr class="friendly-empty-row">
+              <td colspan="6" class="empty-cell">
+                <div class="supplier-empty-state">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  <strong>Loading invited RFQs...</strong>
+                  <span>Syncing your blind-bidding invitations from the cloud.</span>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section class="panel-card hidden" id="supplierRfqDetailSection">
-      <div class="panel-head">
-        <div>
-          <h2 id="supplierDetailTitle">RFQ Details</h2>
+    <!-- TAB 1 DETAIL: RFQ Sealed Quotation + Private 1-on-1 Chat -->
+    <section class="panel-card supplier-card-sky hidden" id="supplierRfqDetailSection">
+      <div class="panel-head supplier-panel-head">
+        <div class="supplier-head-copy">
+          <div class="panel-title-row">
+            <span class="panel-title-icon supplier-icon-sky" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            </span>
+            <h2 id="supplierDetailTitle">RFQ Details</h2>
+          </div>
           <span class="panel-hint" id="supplierDetailMeta"></span>
         </div>
-        <button type="button" id="supplierBackToListBtn" class="ghost-3d-btn">&larr; Back to RFQs</button>
+        <button type="button" id="supplierBackToListBtn" class="ghost-3d-btn supplier-back-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          <span>Back to RFQs</span>
+        </button>
       </div>
 
       <div class="supplier-workspace-grid">
         <form id="supplierQuoteForm" class="supplier-quote-card">
           <div class="supplier-card-head">
-            <h3>My Sealed Quotation</h3>
-            <span id="supplierQuoteStatusBadge" class="status-pill">Draft</span>
+            <div class="supplier-subhead-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <h3>My Sealed Quotation</h3>
+            </div>
+            <span id="supplierQuoteStatusBadge" class="status-pill supplier-status-draft">Draft</span>
           </div>
 
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table supplier-quote-table">
               <thead>
                 <tr>
                   <th>Item / Description</th>
-                  <th>Qty</th>
+                  <th class="num-col">Qty</th>
                   <th>Unit Price (&#8369;)</th>
                   <th>Brand</th>
                   <th>Lead Time (days)</th>
                   <th>Notes</th>
-                  <th>Amount</th>
+                  <th class="num-col">Amount</th>
                 </tr>
               </thead>
               <tbody id="supplierQuoteItemsBody"></tbody>
@@ -91,64 +184,318 @@
           </div>
 
           <div class="supplier-quote-footer">
-            <div class="field-group">
-              <label for="supplierQuoteAttachment">Optional PDF / Quote Attachment (Firebase Storage)</label>
-              <input type="file" id="supplierQuoteAttachment" accept=".pdf,image/*" />
+            <div class="field-group supplier-file-group">
+              <label for="supplierQuoteAttachment">Optional PDF / Quote Attachment</label>
+              <label class="supplier-file-picker" for="supplierQuoteAttachment">
+                <span class="supplier-file-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                  Choose File
+                </span>
+                <span class="supplier-file-name" id="supplierAttachmentFilename">No file chosen</span>
+                <input type="file" id="supplierQuoteAttachment" class="supplier-file-hidden" accept=".pdf,image/*" />
+              </label>
               <div id="supplierAttachmentInfo" class="panel-hint"></div>
             </div>
+
             <div class="supplier-total-box">
-              <span>Total Quote Amount:</span>
-              <strong id="supplierQuoteGrandTotal">&#8369;0.00</strong>
+              <span class="supplier-total-label">Total Quote Amount</span>
+              <strong id="supplierQuoteGrandTotal" class="tabular-nums">&#8369;0.00</strong>
             </div>
           </div>
 
           <div class="supplier-actions-row">
-            <button type="button" id="supplierSaveDraftQuoteBtn" class="ghost-3d-btn">Save Draft</button>
-            <button type="submit" id="supplierSubmitQuoteBtn" class="primary-3d-btn">Submit Sealed Quote</button>
+            <button type="button" id="supplierSaveDraftQuoteBtn" class="ghost-3d-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              <span>Save Draft</span>
+            </button>
+            <button type="submit" id="supplierSubmitQuoteBtn" class="primary-3d-btn supplier-submit-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              <span>Submit Sealed Quote</span>
+            </button>
           </div>
         </form>
 
         <aside class="supplier-chat-card" aria-label="Private 1-on-1 Chat with BAC Secretary">
           <div class="supplier-card-head">
-            <h3>Private Chat &mdash; BAC Secretary</h3>
+            <div class="supplier-subhead-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <h3>Private Chat &mdash; BAC Secretary</h3>
+            </div>
             <span id="supplierChatUnreadBadge" class="pill-count hidden">0</span>
           </div>
-          <p class="panel-hint" style="margin:0 0 0.65rem;">Isolated 1-on-1 thread for this RFQ only. Other suppliers cannot view these messages.</p>
+          <p class="panel-hint supplier-chat-hint">Isolated 1-on-1 thread for this RFQ only. Other suppliers cannot view these messages.</p>
           <div id="supplierChatMessages" class="rfq-chat-messages"></div>
           <form id="supplierChatForm" class="rfq-chat-form">
-            <input type="text" id="supplierChatInput" placeholder="Write a private message to BAC Secretary..." required />
-            <button type="submit" class="primary-3d-btn">Send</button>
+            <input type="text" id="supplierChatInput" placeholder="Write a private message to BAC Secretary..." required autocomplete="off" />
+            <button type="submit" class="primary-3d-btn supplier-chat-send-btn" aria-label="Send message">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              <span>Send</span>
+            </button>
           </form>
         </aside>
       </div>
     </section>
 
-    <section class="panel-card" id="supplierPoConformeSection" style="margin-top:1rem;">
-      <div class="panel-head">
-        <div>
-          <h2>Approved Purchase Orders &mdash; Supplier Conforme</h2>
-          <span class="panel-hint">Strictly scoped to your winning POs. Confirm Conforme &amp; expected delivery date to move to For Delivery.</span>
+    <!-- TAB 2: Approved Purchase Orders — Supplier Conforme (Emerald 3D Colored Card) -->
+    <section class="panel-card supplier-card-emerald hidden" id="supplierPoConformeSection">
+      <div class="panel-head supplier-panel-head">
+        <div class="supplier-head-copy">
+          <div class="panel-title-row">
+            <span class="panel-title-icon supplier-icon-emerald" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
+            </span>
+            <h2>Approved Purchase Orders &mdash; Supplier Conforme</h2>
+          </div>
+          <span class="panel-hint">Awarded POs awaiting your digital Conforme signature. Once confirmed, orders move automatically to Deliveries.</span>
+        </div>
+        <div class="wh-search-wrap supplier-search-wrap">
+          <svg class="supplier-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="supplierPoSearch" class="mini-search supplier-search-input" placeholder="Search PO No. or RF No...." aria-label="Search Purchase Orders" />
         </div>
       </div>
+
       <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table supplier-table">
           <thead>
             <tr>
               <th>PO No.</th>
               <th>RF No.</th>
               <th>Delivery Address</th>
+              <th class="num-col">Grand Total</th>
               <th>Status</th>
               <th>Action</th>
             </tr>
           </thead>
           <tbody id="supplierPoConformeBody">
-            <tr><td colspan="5" class="empty-cell">No awarded Purchase Orders yet.</td></tr>
+            <tr class="friendly-empty-row">
+              <td colspan="6" class="empty-cell">
+                <div class="supplier-empty-state">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg>
+                  <strong>No Purchase Orders awaiting Conforme</strong>
+                  <span>Once LEYECO III awards a Purchase Order to your account, it will appear here for digital Conforme signing.</span>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <form id="supplierConformeForm" class="supplier-quote-card hidden" style="margin-top:0.85rem;">
-        <h3 id="supplierConformeTitle" style="margin:0 0 0.6rem;">Confirm PO Conforme</h3>
-        <div class="supplier-quote-footer">
+    </section>
+
+    <!-- TAB 3: Active Deliveries & Dispatch (Amber 3D Colored Card) -->
+    <section class="panel-card supplier-card-amber hidden" id="supplierDeliveriesSection">
+      <div class="panel-head supplier-panel-head">
+        <div class="supplier-head-copy">
+          <div class="panel-title-row">
+            <span class="panel-title-icon supplier-icon-amber" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+            </span>
+            <h2>Active Deliveries &amp; Dispatch</h2>
+          </div>
+          <span class="panel-hint">Track confirmed Purchase Orders scheduled for delivery, log Delivery Receipt / Sales Invoice numbers, and monitor partial warehouse receiving.</span>
+        </div>
+        <div class="wh-search-wrap supplier-search-wrap">
+          <svg class="supplier-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="supplierDeliverySearch" class="mini-search supplier-search-input" placeholder="Search PO No., RF No., or DR #..." aria-label="Search Active Deliveries" />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table supplier-table">
+          <thead>
+            <tr>
+              <th>PO No. / RF No.</th>
+              <th>Expected Delivery</th>
+              <th>DR / Invoice Ref</th>
+              <th>Warehouse RR</th>
+              <th>Delivery Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="supplierDeliveriesBody">
+            <tr class="friendly-empty-row">
+              <td colspan="6" class="empty-cell">
+                <div class="supplier-empty-state">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                  <strong>No active deliveries right now</strong>
+                  <span>Once you sign PO Conforme, the order moves here automatically so you can dispatch items and track warehouse receipt.</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: Transaction History Archive (Violet 3D Colored Card) -->
+    <section class="panel-card supplier-card-violet hidden" id="supplierHistorySection">
+      <div class="panel-head supplier-panel-head">
+        <div class="supplier-head-copy">
+          <div class="panel-title-row">
+            <span class="panel-title-icon supplier-icon-violet" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </span>
+            <h2>Transaction History</h2>
+          </div>
+          <span class="panel-hint">Permanent archive of completed Purchase Orders (with Receiving Report numbers) and closed/awarded RFQs. Click any row for full details.</span>
+        </div>
+        <div class="supplier-history-controls">
+          <select id="supplierHistoryFilter" class="supplier-filter-select" aria-label="Filter history type">
+            <option value="all">All Records</option>
+            <option value="po">Completed POs</option>
+            <option value="rfq">Closed RFQs</option>
+          </select>
+          <div class="wh-search-wrap supplier-search-wrap">
+            <svg class="supplier-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="supplierHistorySearch" class="mini-search supplier-search-input" placeholder="Search PO, RF, RR, or Proposal #..." aria-label="Search History" />
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table supplier-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Reference No.</th>
+              <th>RF No. / Details</th>
+              <th>RR / DR Ref</th>
+              <th class="num-col">Amount</th>
+              <th>Final Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="supplierHistoryBody">
+            <tr class="friendly-empty-row">
+              <td colspan="7" class="empty-cell">
+                <div class="supplier-empty-state">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  <strong>No completed transactions yet</strong>
+                  <span>Completed deliveries (with Warehouse RR) and closed RFQs will be archived here automatically.</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: Company Profile & Accreditation (Teal 3D Colored Card) -->
+    <section class="panel-card supplier-card-teal hidden" id="supplierProfileSection">
+      <div class="panel-head supplier-panel-head">
+        <div class="supplier-head-copy">
+          <div class="panel-title-row">
+            <span class="panel-title-icon supplier-icon-teal" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path><path d="M9 9v.01"></path><path d="M9 12v.01"></path><path d="M9 15v.01"></path><path d="M9 18v.01"></path></svg>
+            </span>
+            <h2>Company Profile &amp; Accreditation</h2>
+          </div>
+          <span class="panel-hint">Keep your LEYECO III accredited supplier details, tax/permit registrations, and bank details up to date for BAC &amp; Finance.</span>
+        </div>
+        <span id="supplierAccreditationPill" class="status-pill supplier-status-success">Accredited Supplier</span>
+      </div>
+
+      <form id="supplierProfileForm" class="supplier-profile-form">
+        <div class="supplier-profile-meta-bar">
+          <div>
+            <span class="supplier-meta-label">Account Email</span>
+            <strong id="supplierProfileEmailDisplay">&mdash;</strong>
+          </div>
+          <div>
+            <span class="supplier-meta-label">Supplier Account ID (For BAC Linking)</span>
+            <strong id="supplierProfileUidDisplay" class="tabular-nums">&mdash;</strong>
+          </div>
+          <div>
+            <span class="supplier-meta-label">Last Updated</span>
+            <strong id="supplierProfileUpdatedDisplay">Not saved yet</strong>
+          </div>
+        </div>
+
+        <div class="supplier-profile-grid">
+          <div class="field-group">
+            <label for="supProfBusinessName">Registered Business / Company Name *</label>
+            <input type="text" id="supProfBusinessName" required placeholder="e.g., Leyte Electrical &amp; Hardware Supply" />
+          </div>
+          <div class="field-group">
+            <label for="supProfContactPerson">Authorized Representative / Contact Person *</label>
+            <input type="text" id="supProfContactPerson" required placeholder="Full Name" />
+          </div>
+          <div class="field-group">
+            <label for="supProfContactEmail">Official Business Email *</label>
+            <input type="email" id="supProfContactEmail" required placeholder="sales@company.com" />
+          </div>
+          <div class="field-group">
+            <label for="supProfPhone">Contact / Mobile Number *</label>
+            <input type="text" id="supProfPhone" required placeholder="e.g., 0917-123-4567" />
+          </div>
+          <div class="field-group supplier-span-2">
+            <label for="supProfAddress">Complete Business Address *</label>
+            <input type="text" id="supProfAddress" required placeholder="Street, Barangay, Municipality/City, Province" />
+          </div>
+          <div class="field-group">
+            <label for="supProfTin">TIN / BIR COR Number</label>
+            <input type="text" id="supProfTin" placeholder="e.g., 123-456-789-000" />
+          </div>
+          <div class="field-group">
+            <label for="supProfDtiSec">DTI / SEC Registration Number</label>
+            <input type="text" id="supProfDtiSec" placeholder="DTI or SEC Reg. No." />
+          </div>
+          <div class="field-group">
+            <label for="supProfPermitNo">Mayor's / Business Permit Number</label>
+            <input type="text" id="supProfPermitNo" placeholder="Current Year Permit No." />
+          </div>
+          <div class="field-group">
+            <label for="supProfPhilgeps">PhilGEPS Registration Number</label>
+            <input type="text" id="supProfPhilgeps" placeholder="Optional PhilGEPS Reg. No." />
+          </div>
+          <div class="field-group">
+            <label for="supProfBankName">Bank Name (For Payment Remittance)</label>
+            <input type="text" id="supProfBankName" placeholder="e.g., LandBank / BDO / BPI" />
+          </div>
+          <div class="field-group">
+            <label for="supProfBankAcct">Bank Account Name &amp; Number</label>
+            <input type="text" id="supProfBankAcct" placeholder="Account Name — Account No." />
+          </div>
+          <div class="field-group supplier-span-2">
+            <label for="supProfDocUpload">Accreditation Document / Business Permit (Optional PDF or Image)</label>
+            <label class="supplier-file-picker supplier-file-picker-teal" for="supProfDocUpload">
+              <span class="supplier-file-btn supplier-file-btn-teal">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Upload Permit / BIR
+              </span>
+              <span class="supplier-file-name" id="supProfDocFilename">No file chosen</span>
+              <input type="file" id="supProfDocUpload" class="supplier-file-hidden" accept=".pdf,image/*" />
+            </label>
+            <div id="supProfDocLink" class="panel-hint"></div>
+          </div>
+        </div>
+
+        <div class="supplier-actions-row">
+          <button type="submit" id="supProfSaveBtn" class="primary-3d-btn supplier-confirm-teal-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            <span>Save Company Profile</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- 4D Modal: Supplier PO Conforme Digital Signing (Emerald) -->
+  <div id="supplierConformeModal" class="modal-backdrop supplier-conforme-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="supplierConformeTitle">
+    <div class="modal-dialog supplier-conforme-dialog">
+      <div class="supplier-modal-head">
+        <div class="supplier-subhead-title">
+          <span class="panel-title-icon supplier-icon-emerald" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          </span>
+          <h3 id="supplierConformeTitle">Confirm PO Conforme</h3>
+        </div>
+        <button type="button" id="supplierCloseConformeModalBtn" class="supplier-icon-close" aria-label="Close modal" title="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="supplierConformeForm" class="supplier-conforme-form">
+        <div class="supplier-conforme-grid">
           <div class="field-group">
             <label for="supplierConformeName">Authorized Representative (Printed Name)</label>
             <input type="text" id="supplierConformeName" required placeholder="Full Name" />
@@ -158,24 +505,111 @@
             <input type="date" id="supplierExpectedDelivery" required />
           </div>
         </div>
-        <div class="field-group" style="margin-top:0.65rem;">
+
+        <div class="field-group supplier-sig-field">
           <label for="supplierConformeCanvas">Digital Signature (Required for Conforme)</label>
-          <canvas id="supplierConformeCanvas" width="460" height="120" style="width:100%;max-width:460px;height:120px;background:#fff;border:1.5px dashed var(--border);border-radius:10px;touch-action:none;cursor:crosshair;display:block;"></canvas>
-          <div style="display:flex;gap:0.5rem;margin-top:0.45rem;flex-wrap:wrap;align-items:center;">
-            <button type="button" id="supplierClearConformeSigBtn" class="ghost-3d-btn">Clear Signature</button>
-            <button type="submit" class="primary-3d-btn">Confirm Conforme (Mark For Delivery)</button>
-          </div>
+          <canvas id="supplierConformeCanvas" class="sig-canvas supplier-sig-canvas" width="460" height="130"></canvas>
+          <span class="panel-hint">Sign inside the white box above using your finger or mouse, or leave blank if you have a saved profile signature.</span>
+        </div>
+
+        <div class="supplier-modal-actions">
+          <button type="button" id="supplierClearConformeSigBtn" class="ghost-3d-btn" title="Clear Signature">Clear Signature</button>
+          <button type="button" id="supplierCancelConformeBtn" class="ghost-3d-btn" title="Cancel">Cancel</button>
+          <button type="submit" class="primary-3d-btn supplier-confirm-emerald-btn" title="Confirm Conforme">Confirm Conforme</button>
         </div>
       </form>
-    </section>
-  </main>
+    </div>
+  </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/user_popover.js"></script>
-  <script type="module" src="../../js/supplier/dashboard.js"></script>
+  <!-- 4D Modal: Log Delivery Dispatch / DR & Sales Invoice (Amber) -->
+  <div id="supplierDispatchModal" class="modal-backdrop supplier-conforme-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="supplierDispatchTitle">
+    <div class="modal-dialog supplier-dispatch-dialog">
+      <div class="supplier-modal-head supplier-modal-head-amber">
+        <div class="supplier-subhead-title">
+          <span class="panel-title-icon supplier-icon-amber" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+          </span>
+          <h3 id="supplierDispatchTitle">Log Delivery Dispatch</h3>
+        </div>
+        <button type="button" id="supplierCloseDispatchModalBtn" class="supplier-icon-close" aria-label="Close modal" title="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="supplierDispatchForm" class="supplier-conforme-form">
+        <div class="supplier-conforme-grid">
+          <div class="field-group">
+            <label for="supplierDrNo">Delivery Receipt (DR) No. *</label>
+            <input type="text" id="supplierDrNo" required placeholder="e.g., DR-2026-0142" />
+          </div>
+          <div class="field-group">
+            <label for="supplierInvoiceNo">Sales Invoice (SI) No.</label>
+            <input type="text" id="supplierInvoiceNo" placeholder="e.g., SI-2026-0098" />
+          </div>
+          <div class="field-group">
+            <label for="supplierDispatchDate">Dispatch / Delivery Date *</label>
+            <input type="date" id="supplierDispatchDate" required />
+          </div>
+          <div class="field-group">
+            <label for="supplierCourierInfo">Driver / Courier &amp; Plate No.</label>
+            <input type="text" id="supplierCourierInfo" placeholder="e.g., Juan Cruz / ABC-1234" />
+          </div>
+        </div>
+
+        <div class="field-group supplier-sig-field">
+          <label for="supplierDispatchNotes">Delivery Remarks / Notes</label>
+          <input type="text" id="supplierDispatchNotes" placeholder="e.g., Complete items loaded, ETA 2:00 PM at LEYECO III Warehouse" />
+        </div>
+
+        <div class="field-group supplier-sig-field">
+          <label for="supplierDrFile">Optional DR / Sales Invoice Copy (PDF or Photo)</label>
+          <label class="supplier-file-picker supplier-file-picker-amber" for="supplierDrFile">
+            <span class="supplier-file-btn supplier-file-btn-amber">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Attach DR / SI
+            </span>
+            <span class="supplier-file-name" id="supplierDrFilename">No file chosen</span>
+            <input type="file" id="supplierDrFile" class="supplier-file-hidden" accept=".pdf,image/*" />
+          </label>
+        </div>
+
+        <div class="supplier-modal-actions supplier-modal-actions-amber">
+          <button type="button" id="supplierCancelDispatchBtn" class="ghost-3d-btn" title="Cancel">Cancel</button>
+          <button type="submit" class="primary-3d-btn supplier-confirm-amber-btn" title="Save &amp; Notify Warehouse">Save Dispatch &amp; Notify Warehouse</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4D Modal: Transaction Detail / History Preview (Violet) -->
+  <div id="supplierHistoryModal" class="modal-backdrop supplier-conforme-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="supplierHistoryModalTitle">
+    <div class="modal-dialog supplier-history-dialog">
+      <div class="supplier-modal-head supplier-modal-head-violet">
+        <div class="supplier-subhead-title">
+          <span class="panel-title-icon supplier-icon-violet" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </span>
+          <h3 id="supplierHistoryModalTitle">Transaction Details</h3>
+        </div>
+        <button type="button" id="supplierCloseHistoryModalBtn" class="supplier-icon-close" aria-label="Close modal" title="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div id="supplierHistoryModalBody" class="supplier-history-detail-body"></div>
+
+      <div class="supplier-modal-actions supplier-modal-actions-violet">
+        <button type="button" id="supplierCloseHistoryFooterBtn" class="ghost-3d-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
+  <script src="../../js/firebase-config.js?v=308"></script>
+  <script src="../../js/data-service.js?v=308"></script>
+  <script src="../../js/firebase-driver.js?v=308"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/user_popover.js?v=308"></script>
+  <script type="module" src="../../js/supplier/dashboard.js?v=314"></script>
 </body>
 </html>

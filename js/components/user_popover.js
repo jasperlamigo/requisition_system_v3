@@ -2541,7 +2541,7 @@
       loopBtn.setAttribute('aria-pressed', String(isRepeatOne));
       loopBtn.setAttribute(
         'title',
-        isRepeatOne ? 'Repeat One (Isa lang paulit-ulit)' : 'Play All (Sunod-sunod)'
+        isRepeatOne ? 'Repeat One' : 'Play All (Sequential)'
       );
       loopBtn.setAttribute(
         'aria-label',
@@ -3046,6 +3046,22 @@
     let primaryRole = '';
     let secondaryRole = '';
 
+    const isWeakIdentityName = (val, mail = '') => {
+      const clean = String(val || '').trim();
+      if (!clean || clean.length < 2 || clean.includes('@')) return true;
+      const m = String(mail || '').trim().toLowerCase();
+      const localPart = m.includes('@') ? m.split('@')[0] : '';
+      if (localPart && clean.toLowerCase() === localPart) return true;
+      return [
+        'staff',
+        'staff user',
+        'staff requestor',
+        'user',
+        'requestor',
+        'authorized signatory',
+      ].includes(clean.toLowerCase());
+    };
+
     if (cachedUser) {
       const currentNorm = normalizeRoleAlias(cachedUser.role || '');
       const secNorm = normalizeRoleAlias(cachedUser.secondary_role || cachedUser.secondaryRole || '');
@@ -3073,7 +3089,7 @@
         currentNorm === 'admin' ||
         currentNorm === 'super_admin'
       ) {
-        name = cachedUser.full_name || cachedUser.name || name;
+        name = cachedUser.full_name || cachedUser.fullName || cachedUser.name || name;
         department = cachedUser.department || department;
         email = cachedUser.email || email;
         gender = cachedUser.gender || gender;
@@ -3093,7 +3109,13 @@
       if ((!department || department === 'LEYECO III' || department === 'Requisition System' || department === 'Administration') && sigState.department) {
         department = sigState.department;
       }
-      if (sigState.fullName && (!cachedUser || sigState.email === String(cachedUser.email || '').toLowerCase())) {
+      const sigMatchesEmail = !cachedUser || !sigState.email || sigState.email === String(cachedUser.email || '').toLowerCase();
+      if (
+        sigState.fullName &&
+        sigMatchesEmail &&
+        !isWeakIdentityName(sigState.fullName, sigState.email || email) &&
+        (!cachedUser || isWeakIdentityName(name, email))
+      ) {
         name = sigState.fullName;
       }
     } else if (approverRole && global.LeyecoRequisitionStore?.getProfile) {
@@ -3425,19 +3447,27 @@
     reader.readAsDataURL(file);
   }
 
-  async function logoutUser() {
-    try {
-      await global.LeyecoFirebaseSDK?.signOutFirebase?.();
-    } catch (e) {
-      // ignore firebase signout error
+  async function logoutUser(ev) {
+    const triggerBtn = ev?.currentTarget || document.getElementById('popoverLogoutBtn');
+    if (triggerBtn && triggerBtn.dataset.loggingOut === '1') return;
+    if (triggerBtn) {
+      triggerBtn.dataset.loggingOut = '1';
+      triggerBtn.disabled = true;
+      triggerBtn.style.opacity = '0.7';
     }
-    try {
-      await window.LeyecoData.fetch('auth/logout', {
-        method: 'POST',
-      });
-    } catch (e) {
-      // ignore offline error
-    }
+    const serverLogout = global.LeyecoData?.fetch
+      ? global.LeyecoData
+          .fetch('auth/logout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ skipFirebaseSignOut: true }),
+          })
+          .catch(() => {})
+      : Promise.resolve();
+    const fbLogout = Promise.resolve(global.LeyecoFirebaseSDK?.signOutFirebase?.()).catch(() => {});
+    const cap = new Promise((resolve) => setTimeout(resolve, 1200));
+    await Promise.race([Promise.allSettled([fbLogout, serverLogout]), cap]);
+
     sessionUserCache = null;
     inMemoryAvatarMap = {};
     localStorage.removeItem(CURRENT_USER_KEY);
@@ -3447,6 +3477,7 @@
       sessionStorage.removeItem(SESSION_SIG_GATE_PENDING_KEY);
       sessionStorage.removeItem(SESSION_LOGIN_ID_KEY);
       sessionStorage.removeItem('leyeco_session_login_sig_v1');
+      sessionStorage.removeItem('leyeco_fb_conn_ok_v1');
       global.LeyecoRequisitionStore?.clearSessionLoginSignature?.();
     } catch (e) {
       // ignore
@@ -4608,7 +4639,8 @@
 
     syncSigSecurityStepUI();
     if (previewNameEl) {
-      previewNameEl.textContent = String(sigState.fullName || identity.name || 'STAFF USER').toUpperCase();
+      const printedSigName = String(identity.name || sigState.fullName || 'STAFF USER').trim();
+      previewNameEl.textContent = printedSigName.toUpperCase();
     }
     if (previewRoleEl) {
       previewRoleEl.textContent = 'Signature Over Printed Name';
@@ -4722,27 +4754,30 @@
           bannerEl.classList.remove('hidden', 'success');
           bannerEl.classList.add('error');
         }
-        try {
-          await global.LeyecoFirebaseSDK?.signOutFirebase?.();
-        } catch (_e) {
-          // ignore
-        }
-        try {
-          await global.LeyecoData?.fetch?.('auth/logout', { method: 'POST' });
-        } catch (_e) {
-          // ignore
-        }
+        const fbLogout = Promise.resolve(global.LeyecoFirebaseSDK?.signOutFirebase?.()).catch(() => {});
+        const srvLogout = global.LeyecoData?.fetch
+          ? global.LeyecoData
+              .fetch('auth/logout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ skipFirebaseSignOut: true }),
+              })
+              .catch(() => {})
+          : Promise.resolve();
+        await Promise.race([
+          Promise.allSettled([fbLogout, srvLogout]),
+          new Promise((resolve) => setTimeout(resolve, 1200)),
+        ]);
         try {
           localStorage.removeItem('leyeco_current_user');
           localStorage.removeItem('leyeco_firebase_session_v1');
           sessionStorage.removeItem(SESSION_SIG_VERIFIED_KEY);
           sessionStorage.removeItem(SESSION_SIG_GATE_PENDING_KEY);
+          sessionStorage.removeItem('leyeco_fb_conn_ok_v1');
         } catch (_e) {
           // ignore
         }
-        setTimeout(() => {
-          window.location.href = '../auth/index.html';
-        }, 700);
+        window.location.replace('../auth/index.html');
       });
 
       confirmBtn?.addEventListener('click', async () => {
@@ -4774,7 +4809,7 @@
           if (mode === 'setup' && Store?.registerUserInitialSignature) {
             Store.registerUserInitialSignature({
               email: curState.email || curIdentity.email,
-              fullName: curState.fullName || curIdentity.name,
+              fullName: curIdentity.name || curState.fullName,
               role: curState.role || curIdentity.role,
               department: curState.department || curIdentity.department,
               roleKey: curIdentity.roleKey,
@@ -4983,7 +5018,10 @@
 
           if (Store?.verifySignatureMatch) {
             sigSecurityVerifying = true;
-            if (confirmBtn) confirmBtn.disabled = true;
+            if (confirmBtn) {
+              confirmBtn.disabled = true;
+              confirmBtn.classList.add('is-loading');
+            }
             try {
               const res = await Store.verifySignatureMatch(dataUrl, firstDraft);
               if (!res || !res.matched) {
@@ -5016,7 +5054,10 @@
               return;
             } finally {
               sigSecurityVerifying = false;
-              if (confirmBtn) confirmBtn.disabled = false;
+              if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove('is-loading');
+              }
             }
           }
 
@@ -5025,12 +5066,22 @@
         }
 
         if (mode !== 'setup' && Store?.runWithSignatureMatchCheck) {
+          sigSecurityVerifying = true;
+          if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.classList.add('is-loading');
+          }
           Store.runWithSignatureMatchCheck({
             drawnDataUrl: dataUrl,
             phase: 'login',
             roleKey: curIdentity.roleKey,
             buttonEl: confirmBtn,
             onMismatch: (res) => {
+              sigSecurityVerifying = false;
+              if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove('is-loading');
+              }
               const attempts = (parseInt(modal.dataset.failedAttempts || '0', 10) || 0) + 1;
               modal.dataset.failedAttempts = String(attempts);
               if (bannerEl) {
@@ -5047,6 +5098,11 @@
               }
             },
             onVerified: () => {
+              sigSecurityVerifying = false;
+              if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove('is-loading');
+              }
               modal.dataset.failedAttempts = '0';
               fallbackBoxEl?.classList.add('hidden');
               proceedUnlock(dataUrl, dataUrl);
@@ -5087,20 +5143,104 @@
     return '';
   }
 
-  function obtainActionSignature({ actionLabel = 'submit', roleKey = '' } = {}) {
-    const existing = getSavedOfficialSignature(roleKey);
-    if (existing) {
-      return Promise.resolve(existing);
+  const sigDocLookupCache = new Map();
+  let sigDocLookupInFlight = null;
+
+  async function fetchFastUserSignatureDoc(uid, identity, roleKey = '') {
+    if (!uid) return '';
+    const cached = sigDocLookupCache.get(uid);
+    if (cached && cached.checkedAt && Date.now() - cached.checkedAt < 60000) {
+      return cached.sigUrl || '';
     }
-    return new Promise((resolve) => {
+    if (sigDocLookupInFlight && sigDocLookupInFlight.uid === uid) {
+      return sigDocLookupInFlight.promise;
+    }
+    const promise = (async () => {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 2200) : null;
+      try {
+        const resp = await fetch(`/api/pg/doc/user_signatures/${encodeURIComponent(uid)}`, {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: controller?.signal,
+        });
+        if (!resp.ok) return '';
+        const json = await resp.json().catch(() => null);
+        const d = json?.exists ? json.data : null;
+        const sigUrl = String(
+          d?.specimenSignature || d?.signatureDataUrl || d?.signatureUrl || d?.signature_data_url || ''
+        ).trim();
+        if (sigUrl && sigUrl.startsWith('data:image/')) {
+          const Store = global.LeyecoRequisitionStore;
+          const emailKey = String(d?.email || identity?.email || '').trim().toLowerCase();
+          if (emailKey && Store?.applyCloudState) {
+            Store.applyCloudState({
+              userSignatures: {
+                [emailKey]: {
+                  uid,
+                  email: emailKey,
+                  fullName: d?.fullName || identity?.name || '',
+                  role: d?.role || identity?.role || '',
+                  roleKey: d?.roleKey || roleKey || identity?.roleKey || '',
+                  department: d?.department || identity?.department || '',
+                  specimenSignature: sigUrl,
+                  registeredAt: d?.registeredAt || null,
+                  updatedAt: d?.updatedAt || null,
+                },
+              },
+            });
+          }
+          sigDocLookupCache.set(uid, { sigUrl, checkedAt: Date.now() });
+          return sigUrl;
+        }
+        sigDocLookupCache.set(uid, { sigUrl: '', checkedAt: Date.now() });
+        return '';
+      } catch (_e) {
+        return '';
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (sigDocLookupInFlight && sigDocLookupInFlight.uid === uid) {
+          sigDocLookupInFlight = null;
+        }
+      }
+    })();
+    sigDocLookupInFlight = { uid, promise };
+    return promise;
+  }
+
+  async function obtainActionSignature({ actionLabel = 'submit', roleKey = '' } = {}) {
+    const tryReadLocal = () =>
+      getSavedOfficialSignature(roleKey) ||
+      (roleKey === 'Warehouse Section Head' ? getSavedOfficialSignature('Warehouse Head') : '') ||
+      (roleKey === 'Warehouse Head' ? getSavedOfficialSignature('Warehouse Section Head') : '');
+
+    let existing = tryReadLocal();
+    if (existing) {
+      return existing;
+    }
+
+    const identity = resolveUserIdentity();
+    const uid = String(
+      identity?.uid || global.LeyecoFirebaseSDK?.getAuthUser?.()?.uid || ''
+    ).trim();
+    if (uid) {
+      const remoteSig = await fetchFastUserSignatureDoc(uid, identity, roleKey);
+      if (remoteSig) {
+        return remoteSig;
+      }
+    }
+
+    return await new Promise((resolve) => {
       openSignatureSecurityModal({
         forceSetup: true,
         allowCancel: true,
         actionLabel,
         onVerified: (sigUrl) => {
+          if (uid) sigDocLookupCache.delete(uid);
           const finalSig =
             (typeof sigUrl === 'string' && sigUrl.startsWith('data:image/') ? sigUrl : '') ||
-            getSavedOfficialSignature(roleKey) ||
+            tryReadLocal() ||
             null;
           resolve(finalSig);
         },
@@ -5235,6 +5375,10 @@
     if (topbarAvatar) topbarAvatar.innerHTML = renderAvatarInner(identity, 22);
     if (popoverAvatar) popoverAvatar.innerHTML = renderAvatarInner(identity, 42);
     if (popName) popName.textContent = identity.name;
+    const editProfAvatar = document.getElementById('editProfileAvatarPreview');
+    const editProfName = document.getElementById('editProfileAvatarName');
+    if (editProfAvatar) editProfAvatar.innerHTML = renderAvatarInner(identity, 28);
+    if (editProfName) editProfName.textContent = identity.name;
 
     const rolesStackEl = document.getElementById('popoverRolesStack');
     if (rolesStackEl) {
@@ -5795,6 +5939,25 @@
     return Boolean(targetTail) && curPath.endsWith(targetTail);
   }
 
+  function prefetchPortalHtml(portalUrl) {
+    if (!portalUrl || typeof document === 'undefined') return;
+    try {
+      const normalized = String(portalUrl).trim();
+      if (!normalized) return;
+      const selector = `link[rel="prefetch"][data-role-prefetch="${normalized}"]`;
+      if (document.head && !document.head.querySelector(selector)) {
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = normalized;
+        link.dataset.rolePrefetch = normalized;
+        document.head.appendChild(link);
+      }
+    } catch (_err) {
+      // ignore
+    }
+  }
+
   function bindRoleBadgePortalLink(badgeEl, roleName, portalUrl, isDualRole) {
     if (!badgeEl) return;
     const isCurrent = isCurrentPortalUrl(portalUrl);
@@ -5811,6 +5974,7 @@
         badgeEl.setAttribute('role', 'button');
         badgeEl.setAttribute('tabindex', '0');
         badgeEl.dataset.switchRoleUrl = portalUrl;
+        prefetchPortalHtml(portalUrl);
       }
     } else {
       badgeEl.removeAttribute('title');
@@ -5827,6 +5991,12 @@
         ev.stopPropagation();
         window.location.href = targetUrl;
       };
+      const warm = () => {
+        const targetUrl = badgeEl.dataset.switchRoleUrl;
+        if (targetUrl) prefetchPortalHtml(targetUrl);
+      };
+      badgeEl.addEventListener('pointerenter', warm, { passive: true });
+      badgeEl.addEventListener('focus', warm, { passive: true });
       badgeEl.addEventListener('click', navigate);
       badgeEl.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' || ev.key === ' ') navigate(ev);
@@ -5918,6 +6088,10 @@
 
     if (title.includes('canvass')) {
       return { pagePath: 'bac/canvassing.html', view: 'form', ref };
+    }
+
+    if (isWelcomeLoginNotif(n)) {
+      return null;
     }
 
     if (title.includes('account activated') || (target === 'user' && title.includes('account'))) {
@@ -6054,7 +6228,17 @@
 
   function navigateFromNotification(n) {
     if (!n) return;
-    markNotifReadById(n.id);
+    if (isWelcomeLoginNotif(n)) {
+      const identity = resolveUserIdentity();
+      markWelcomeToastHandledInSession(identity, { dismissed: true });
+      markMatchingWelcomeNotifsRead(identity);
+      document.querySelectorAll('.leyeco-headsup-toast[data-welcome-toast="1"]').forEach((el) => {
+        if (typeof el.__dismissHeadsUp === 'function') el.__dismissHeadsUp();
+        else el.remove();
+      });
+    } else {
+      markNotifReadById(n.id);
+    }
     closeNotifPopoverImmediately();
     closeNotificationHistoryView(true);
     renderTopbarNotifications();
@@ -6518,8 +6702,8 @@
       syncDevicePushButtonUI();
       if (showFeedback) {
         showHeadsUpNotification({
-          title: 'Device Alerts Active',
-          message: 'Notifications will appear at the top of your phone or laptop.',
+          title: 'System Alerts Active',
+          message: 'Real-time notifications are enabled and will appear at the top of your screen.',
           type: 'success',
           notifyDevice: false,
         });
@@ -6531,7 +6715,7 @@
       if (showFeedback) {
         showHeadsUpNotification({
           title: 'Browser Notifications Blocked',
-          message: 'Allow notifications for this site in your browser settings to receive OS alerts.',
+          message: 'Please allow notifications for this site in your browser settings to receive desktop and mobile alerts.',
           type: 'warning',
           notifyDevice: false,
         });
@@ -6543,8 +6727,8 @@
       syncDevicePushButtonUI();
       if (perm === 'granted' && showFeedback) {
         showHeadsUpNotification({
-          title: 'Phone & Laptop Alerts Enabled',
-          message: 'You will now receive top-of-screen alerts just like Messenger.',
+          title: 'Device Alerts Enabled',
+          message: 'You will now receive real-time top-of-screen alerts for approvals and workflow updates.',
           type: 'success',
           notifyDevice: true,
         });
@@ -6582,6 +6766,8 @@
     durationMs = 6500,
     playSound = false,
     notifyDevice = true,
+    onAction = null,
+    onDismiss = null,
   } = {}) {
     const cleanMsg = formatDisplayNotifText(message);
     if (!cleanMsg) return;
@@ -6590,14 +6776,15 @@
     const now = Date.now();
     const contentKey = `${cleanTitle}|${cleanMsg}`;
     const key = String(dedupeKey || contentKey);
+    const dedupeWindowMs = key.startsWith('welcome_login_') ? 600000 : 3000;
     const lastShownByKey = recentHeadsUpKeys.get(key) || 0;
     const lastShownByContent = recentHeadsUpKeys.get(contentKey) || 0;
-    if (now - Math.max(lastShownByKey, lastShownByContent) < 3000) return;
+    if (now - Math.max(lastShownByKey, lastShownByContent) < dedupeWindowMs) return;
     recentHeadsUpKeys.set(key, now);
     recentHeadsUpKeys.set(contentKey, now);
     if (recentHeadsUpKeys.size > 40) {
       for (const [k, ts] of recentHeadsUpKeys.entries()) {
-        if (now - ts > 10000) recentHeadsUpKeys.delete(k);
+        if (now - ts > 600000) recentHeadsUpKeys.delete(k);
       }
     }
 
@@ -6614,13 +6801,16 @@
 
     const card = document.createElement('div');
     card.className = `leyeco-headsup-toast type-${normalizedType}`;
+    if (key.startsWith('welcome_login_') || isWelcomeLoginNotif({ title: cleanTitle })) {
+      card.dataset.welcomeToast = '1';
+    }
     card.setAttribute('role', normalizedType === 'error' ? 'alert' : 'status');
     card.innerHTML = `
       <div class="leyeco-headsup-icon">${getHeadsUpIconSvg(normalizedType)}</div>
       <div class="leyeco-headsup-body">
         <div class="leyeco-headsup-meta">
           <span>Requisition System${ref ? ` · ${escapeHtml(ref)}` : ''}</span>
-          <span>now</span>
+          <span>Just now</span>
         </div>
         <div class="leyeco-headsup-title">${escapeHtml(cleanTitle)}</div>
         <div class="leyeco-headsup-msg">${escapeHtml(cleanMsg)}</div>
@@ -6638,15 +6828,22 @@
       card.classList.add('leaving');
       setTimeout(() => card.remove(), 220);
     };
+    card.__dismissHeadsUp = dismiss;
 
     const closeBtn = card.querySelector('.leyeco-headsup-close');
     closeBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       dismiss();
+      if (typeof onDismiss === 'function') {
+        try { onDismiss(); } catch (_err) { /* ignore */ }
+      }
     });
 
     card.addEventListener('click', () => {
       dismiss();
+      if (typeof onAction === 'function') {
+        try { onAction(); } catch (_err) { /* ignore */ }
+      }
       if (notif) {
         navigateFromNotification(notif);
       }
@@ -6745,11 +6942,81 @@
     return (
       title.startsWith('welcome to requisition system') ||
       title.startsWith('welcome to leyeco') ||
-      title.startsWith('welcome back,')
+      title.startsWith('welcome back')
     );
   }
 
   let lastWelcomeHeadsUpAt = 0;
+
+  function getWelcomeSessionKey(identity) {
+    const cached = readCachedSessionUser();
+    const sessId = String(cached?.loginSessionId || '').trim();
+    const actorKey = String(identity?.uid || cached?.uid || identity?.email || cached?.email || 'anon')
+      .trim()
+      .toLowerCase();
+    return { sessId, actorKey };
+  }
+
+  function getWelcomeStateForSession(identity) {
+    const { sessId, actorKey } = getWelcomeSessionKey(identity);
+    let shownInSession = false;
+    let dismissedAt = 0;
+    try {
+      if (sessId && sessionStorage.getItem(`leyeco_welcome_shown_sess_${sessId}`) === '1') {
+        shownInSession = true;
+      }
+      if (sessionStorage.getItem(`leyeco_welcome_shown_actor_${actorKey}`) === '1') {
+        shownInSession = true;
+      }
+      const rawDismiss =
+        localStorage.getItem(`leyeco_welcome_dismissed_${actorKey}`) ||
+        sessionStorage.getItem(`leyeco_welcome_dismissed_${actorKey}`) ||
+        '0';
+      dismissedAt = Number(rawDismiss) || 0;
+    } catch (_e) {
+      // ignore storage errors
+    }
+    return { shownInSession, dismissedAt };
+  }
+
+  function markWelcomeToastHandledInSession(identity, { shown = false, dismissed = false } = {}) {
+    const { sessId, actorKey } = getWelcomeSessionKey(identity);
+    try {
+      if (shown) {
+        if (sessId) sessionStorage.setItem(`leyeco_welcome_shown_sess_${sessId}`, '1');
+        sessionStorage.setItem(`leyeco_welcome_shown_actor_${actorKey}`, '1');
+      }
+      if (dismissed) {
+        if (sessId) sessionStorage.setItem(`leyeco_welcome_shown_sess_${sessId}`, '1');
+        sessionStorage.setItem(`leyeco_welcome_shown_actor_${actorKey}`, '1');
+        const tsStr = String(Date.now());
+        sessionStorage.setItem(`leyeco_welcome_dismissed_${actorKey}`, tsStr);
+        localStorage.setItem(`leyeco_welcome_dismissed_${actorKey}`, tsStr);
+      }
+    } catch (_e) {
+      // ignore storage errors
+    }
+  }
+
+  function extractNotifMillis(n) {
+    if (!n) return 0;
+    const rawId = Number(n.id);
+    if (Number.isFinite(rawId) && rawId > 1e14) {
+      return Math.floor(rawId / 1000);
+    }
+    if (Number.isFinite(rawId) && rawId > 1e11) {
+      return rawId;
+    }
+    const parsed = Date.parse(n.timestamp || '');
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  function markMatchingWelcomeNotifsRead(identity) {
+    const roleKey = identity?.roleKey || 'staff';
+    const items = getPortalNotifications(roleKey).filter((n) => !n.read && isWelcomeLoginNotif(n));
+    items.forEach((n) => markNotifReadById(n.id));
+    return items.length > 0;
+  }
 
   function consumePendingWelcomeToast() {
     let raw = '';
@@ -6768,17 +7035,33 @@
       const idEmail = String(identity?.email || '').trim().toLowerCase();
       const payloadEmail = String(payload.email || '').trim().toLowerCase();
       if (idEmail && payloadEmail && idEmail !== payloadEmail) return;
+      const wState = getWelcomeStateForSession(identity);
+      if (wState.shownInSession) return;
+      if (wState.dismissedAt && payload.createdAt && Number(payload.createdAt) <= wState.dismissedAt + 5000) {
+        return;
+      }
       lastWelcomeHeadsUpAt = Date.now();
+      markWelcomeToastHandledInSession(identity, { shown: true });
+      const matchedNotif =
+        getPortalNotifications(identity.roleKey).find((n) => !n.read && isWelcomeLoginNotif(n)) || null;
+      const handleDismissOrClick = () => {
+        markWelcomeToastHandledInSession(identity, { dismissed: true });
+        markMatchingWelcomeNotifsRead(identity);
+        renderTopbarNotifications();
+      };
       triggerNotifBellEffect('alert');
       showHeadsUpNotification({
         title: payload.title || 'Welcome to Requisition System!',
         message: payload.message,
         type: payload.type || 'info',
         ref: payload.ref || payloadEmail,
+        notif: matchedNotif,
         dedupeKey: `welcome_login_${payloadEmail || payload.uid || 'user'}`,
         durationMs: 8500,
         playSound: false,
         notifyDevice: true,
+        onAction: handleDismissOrClick,
+        onDismiss: handleDismissOrClick,
       });
     } catch (_e) {
       // ignore invalid welcome toast payload
@@ -6791,29 +7074,45 @@
     const badgeEl = document.getElementById('notifCountBadge');
     if (!listEl || !badgeEl) return;
 
-    const allForRole = getPortalNotifications(identity.roleKey);
-    const unreadItems = allForRole.filter((n) => !n.read);
+    const wState = getWelcomeStateForSession(identity);
+    let allForRole = getPortalNotifications(identity.roleKey);
+    if (wState.dismissedAt) {
+      let autoMarkedAny = false;
+      allForRole.forEach((n) => {
+        if (!n.read && isWelcomeLoginNotif(n)) {
+          const nMs = extractNotifMillis(n);
+          if (!nMs || nMs <= wState.dismissedAt + 120000) {
+            markNotifReadById(n.id);
+            autoMarkedAny = true;
+          }
+        }
+      });
+      if (autoMarkedAny) {
+        allForRole = getPortalNotifications(identity.roleKey);
+      }
+    }
 
-    const currentUnreadIds = new Set(
-      unreadItems.map((n) => String(n.id ?? `${n.title || ''}|${n.timestamp || ''}`))
-    );
+    const unreadItems = allForRole.filter((n) => !n.read);
     const persistedSeenIds = loadSeenNotifIds(identity);
     const brandNewUnreadItems = [];
 
     if (!hasInitializedNotifTracking) {
       // On initial page load / first non-empty cloud hydration, seed existing unread IDs silently (no bell spam),
-      // EXCEPT a fresh first-login/welcome-back greeting that hasn't been displayed yet.
+      // EXCEPT a fresh first-login/welcome-back greeting that hasn't been displayed or dismissed yet in this session.
       unreadItems.forEach((n) => {
         const idKey = String(n.id ?? `${n.title || ''}|${n.timestamp || ''}`);
         if (
           isWelcomeLoginNotif(n) &&
           !persistedSeenIds.has(idKey) &&
+          !wState.shownInSession &&
+          !wState.dismissedAt &&
           Date.now() - lastWelcomeHeadsUpAt > 15000
         ) {
-          const tsMs = Number(n.id) || Date.parse(n.timestamp || '') || 0;
-          if (!tsMs || Date.now() - tsMs < 180000) {
+          const tsMs = extractNotifMillis(n);
+          if (tsMs && Date.now() - tsMs < 180000) {
             brandNewUnreadItems.push(n);
             lastWelcomeHeadsUpAt = Date.now();
+            markWelcomeToastHandledInSession(identity, { shown: true });
           }
         }
         knownUnreadNotifIds.add(idKey);
@@ -6827,12 +7126,17 @@
       unreadItems.forEach((n) => {
         const idKey = String(n.id ?? `${n.title || ''}|${n.timestamp || ''}`);
         if (!knownUnreadNotifIds.has(idKey) && !persistedSeenIds.has(idKey)) {
+          const isWelc = isWelcomeLoginNotif(n);
           const alreadyPoppedWelcome =
-            isWelcomeLoginNotif(n) && Date.now() - lastWelcomeHeadsUpAt < 15000;
+            isWelc &&
+            (wState.shownInSession ||
+              wState.dismissedAt > 0 ||
+              Date.now() - lastWelcomeHeadsUpAt < 600000);
           if (!isQuietSelfActivationNotif(n) && !alreadyPoppedWelcome) {
             brandNewUnreadItems.push(n);
-            if (isWelcomeLoginNotif(n)) {
+            if (isWelc) {
               lastWelcomeHeadsUpAt = Date.now();
+              markWelcomeToastHandledInSession(identity, { shown: true });
             }
           }
         }
@@ -6848,15 +7152,27 @@
     if (brandNewUnreadItems.length > 0) {
       triggerNotifBellEffect('alert');
       brandNewUnreadItems.slice(0, 1).forEach((n) => {
+        const isWelc = isWelcomeLoginNotif(n);
+        const onWelcomeDismiss = isWelc
+          ? () => {
+              markWelcomeToastHandledInSession(identity, { dismissed: true });
+              markMatchingWelcomeNotifsRead(identity);
+              renderTopbarNotifications();
+            }
+          : null;
         showHeadsUpNotification({
           title: n.title || 'New Notification',
           message: n.message || '',
           type: n.type || 'info',
           ref: n.ref || '',
           notif: n,
-          dedupeKey: `notif_${n.id || ''}`,
+          dedupeKey: isWelc
+            ? `welcome_login_${String(n.ref || identity.email || 'user').trim().toLowerCase()}`
+            : `notif_${n.id || ''}`,
           playSound: false,
           notifyDevice: true,
+          onAction: onWelcomeDismiss,
+          onDismiss: onWelcomeDismiss,
         });
       });
     }
@@ -7178,6 +7494,21 @@
               </svg>
             </button>
             <div class="popover-profile-burger-card" id="popoverProfileMenuCard" role="menu" aria-label="Profile Manage Options">
+              <button
+                type="button"
+                class="popover-burger-item"
+                id="popoverEditProfileBtn"
+                title="Edit Profile"
+                aria-label="Edit Profile"
+              >
+                <span class="popover-burger-icon is-profile" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                <span>Edit Profile</span>
+              </button>
               <button
                 type="button"
                 class="popover-burger-item"
@@ -7743,6 +8074,7 @@
         { id: 'globalDeleteAccModal', closeSel: '#cancelDeleteAccBtn' },
         { id: 'globalShowSigModal', closeSel: '#closeShowSigModalBtn' },
         { id: 'globalSigChangeModal', closeSel: '#closeSigChangeModalBtn' },
+        { id: 'globalEditProfileModal', closeSel: '#closeEditProfileBtn' },
         { id: 'globalSettingsModal', closeSel: null },
       ];
       for (const cfg of globalModals) {
@@ -7867,7 +8199,13 @@
       if (!nextDept) return;
       const sdk = global.LeyecoFirebaseSDK;
       if (!sdk || typeof sdk.updateOwnProfile !== 'function') {
-        showNotifToast('Profile update is unavailable right now. Please refresh.');
+        showHeadsUpNotification({
+          title: 'Action Required',
+          message: 'Profile update service is currently unavailable. Please refresh the page.',
+          type: 'error',
+          playSound: false,
+          notifyDevice: false,
+        });
         return;
       }
       saveDeptBtn.disabled = true;
@@ -7875,7 +8213,13 @@
       try {
         const ok = await sdk.updateOwnProfile({ department: nextDept });
         if (!ok) {
-          showNotifToast('Could not update department. Please try again.');
+          showHeadsUpNotification({
+            title: 'Action Required',
+            message: 'Unable to update your department. Please try again.',
+            type: 'error',
+            playSound: false,
+            notifyDevice: false,
+          });
           return;
         }
         if (sessionUserCache && typeof sessionUserCache === 'object') {
@@ -7892,13 +8236,310 @@
         } catch (_e) {
           // ignore
         }
-        showNotifToast(`Department updated to ${nextDept}.`);
+        showHeadsUpNotification({
+          title: 'Department Updated',
+          message: `Your department has been updated to ${nextDept}.`,
+          type: 'success',
+          playSound: false,
+          notifyDevice: false,
+        });
       } catch (_err) {
-        showNotifToast('Unable to save department change right now.');
+        showHeadsUpNotification({
+          title: 'Action Required',
+          message: 'Unable to save department changes at this time. Please try again.',
+          type: 'error',
+          playSound: false,
+          notifyDevice: false,
+        });
       } finally {
         saveDeptBtn.disabled = false;
         saveDeptBtn.textContent = 'Save';
       }
+    });
+
+    // Edit Profile Modal (Name, Department, Gender, Photo)
+    function ensureEditProfileModal() {
+      let modal = document.getElementById('globalEditProfileModal');
+      if (modal) return modal;
+      const host = document.createElement('div');
+      host.innerHTML = `
+        <div id="globalEditProfileModal" class="global-settings-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editProfileModalTitle">
+          <div class="edit-profile-dialog">
+            <div class="edit-profile-head">
+              <h3 id="editProfileModalTitle">Edit Profile</h3>
+              <button type="button" id="closeEditProfileBtn" class="btn-modal-close-corner" aria-label="Close" title="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <div id="editProfileFeedback" class="alert-banner hidden"></div>
+
+            <div class="edit-profile-avatar-row">
+              <div class="edit-profile-avatar-preview" id="editProfileAvatarPreview"></div>
+              <div class="edit-profile-avatar-meta">
+                <strong id="editProfileAvatarName">User</strong>
+                <button type="button" id="editProfileChangePhotoBtn" class="edit-profile-photo-btn">Change Photo</button>
+              </div>
+            </div>
+
+            <form id="editProfileForm" class="edit-profile-form">
+              <div class="edit-profile-field">
+                <label for="editProfileFullName">Full Name</label>
+                <input type="text" id="editProfileFullName" maxlength="120" required placeholder="Enter your full name" autocomplete="name" />
+              </div>
+
+              <div class="edit-profile-field">
+                <label for="editProfileEmail">Email</label>
+                <input type="email" id="editProfileEmail" readonly />
+              </div>
+
+              <div class="edit-profile-field">
+                <label for="editProfileDept">Department</label>
+                <select id="editProfileDept" required>
+                  <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+                  <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+                  <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+                  <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
+                </select>
+              </div>
+
+              <div class="edit-profile-field">
+                <span class="edit-profile-lbl">Gender</span>
+                <div class="edit-profile-gender-row" role="radiogroup" aria-label="Gender">
+                  <label class="edit-profile-gender-opt">
+                    <input type="radio" name="editProfileGender" value="male" />
+                    <span>Male</span>
+                  </label>
+                  <label class="edit-profile-gender-opt">
+                    <input type="radio" name="editProfileGender" value="female" />
+                    <span>Female</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="edit-profile-field">
+                <span class="edit-profile-lbl">Assigned Role</span>
+                <div class="edit-profile-role-line" id="editProfileRoleLine"></div>
+              </div>
+
+              <div class="edit-profile-actions">
+                <button type="button" id="cancelEditProfileBtn" class="edit-profile-cancel-btn">Cancel</button>
+                <button type="submit" id="saveEditProfileBtn" class="edit-profile-save-btn">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      modal = host.firstElementChild;
+      document.body.appendChild(modal);
+
+      const closeModal = () => {
+        modal.classList.add('hidden');
+      };
+      modal.querySelector('#closeEditProfileBtn')?.addEventListener('click', closeModal);
+      modal.querySelector('#cancelEditProfileBtn')?.addEventListener('click', closeModal);
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closeModal();
+      });
+      modal.querySelector('#editProfileChangePhotoBtn')?.addEventListener('click', () => {
+        document.getElementById('avatarFileInput')?.click();
+      });
+
+      const form = modal.querySelector('#editProfileForm');
+      const feedbackEl = modal.querySelector('#editProfileFeedback');
+      const saveBtn = modal.querySelector('#saveEditProfileBtn');
+      const nameInput = modal.querySelector('#editProfileFullName');
+      const deptSelect = modal.querySelector('#editProfileDept');
+
+      const showFeedback = (msg, isError = true) => {
+        if (!feedbackEl) return;
+        feedbackEl.textContent = msg;
+        feedbackEl.classList.remove('hidden', 'success', 'error');
+        feedbackEl.classList.add(isError ? 'error' : 'success');
+      };
+
+      form?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (feedbackEl) feedbackEl.classList.add('hidden');
+        const nextName = String(nameInput?.value || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        const nextDept = String(deptSelect?.value || '').trim().slice(0, 120);
+        const selectedGender = modal.querySelector('input[name="editProfileGender"]:checked')?.value;
+        const nextGender = selectedGender === 'female' ? 'female' : 'male';
+
+        if (nextName.length < 2) {
+          showFeedback('Please enter a valid full name (at least 2 characters).', true);
+          nameInput?.focus();
+          return;
+        }
+        if (!nextDept) {
+          showFeedback('Please select a department.', true);
+          deptSelect?.focus();
+          return;
+        }
+
+        if (saveBtn) {
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving...';
+        }
+        try {
+          let savedOk = false;
+          let errorMsg = '';
+
+          if (window.LeyecoData?.fetch) {
+            try {
+              const res = await window.LeyecoData.fetch('auth/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'update_profile',
+                  full_name: nextName,
+                  department: nextDept,
+                  gender: nextGender,
+                }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok && data?.success) {
+                savedOk = true;
+              } else if (data?.error) {
+                errorMsg = String(data.error);
+              }
+            } catch (_e) {
+              // fallback to SDK below
+            }
+          }
+
+          const sdk = global.LeyecoFirebaseSDK;
+          if (sdk && typeof sdk.updateOwnProfile === 'function') {
+            try {
+              const sdkOk = await sdk.updateOwnProfile({
+                fullName: nextName,
+                department: nextDept,
+                gender: nextGender,
+              });
+              if (sdkOk) savedOk = true;
+            } catch (_e) {
+              // ignore if primary save already succeeded
+            }
+          }
+
+          if (!savedOk) {
+            showFeedback(errorMsg || 'Unable to save your profile changes. Please try again.', true);
+            return;
+          }
+
+          if (sessionUserCache && typeof sessionUserCache === 'object') {
+            sessionUserCache.full_name = nextName;
+            sessionUserCache.fullName = nextName;
+            sessionUserCache.name = nextName;
+            sessionUserCache.department = nextDept;
+            sessionUserCache.gender = nextGender;
+          }
+          if (document.body?.dataset) {
+            document.body.dataset.userName = nextName;
+            document.body.dataset.userDept = nextDept;
+            document.body.dataset.userGender = nextGender;
+          }
+          refreshTopbarIdentity();
+          try {
+            window.dispatchEvent(
+              new CustomEvent('leyeco:user-profile-updated', {
+                detail: { fullName: nextName, department: nextDept, gender: nextGender },
+              })
+            );
+            window.dispatchEvent(
+              new CustomEvent('leyeco:user-updated', {
+                detail: { fullName: nextName, department: nextDept, gender: nextGender },
+              })
+            );
+          } catch (_e) {
+            // ignore
+          }
+          closeModal();
+          showHeadsUpNotification({
+            title: 'Profile Updated',
+            message: `Your profile details have been saved, ${nextName}.`,
+            type: 'success',
+            playSound: false,
+            notifyDevice: false,
+          });
+        } catch (_err) {
+          showFeedback('Unable to save profile changes at this time. Please try again.', true);
+        } finally {
+          if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Changes';
+          }
+        }
+      });
+
+      return modal;
+    }
+
+    function openEditProfileModal() {
+      const modal = ensureEditProfileModal();
+      const curId = resolveUserIdentity();
+      const feedbackEl = modal.querySelector('#editProfileFeedback');
+      feedbackEl?.classList.add('hidden');
+
+      const previewEl = modal.querySelector('#editProfileAvatarPreview');
+      if (previewEl) {
+        previewEl.innerHTML = renderAvatarInner(curId, 28);
+      }
+      const avatarNameEl = modal.querySelector('#editProfileAvatarName');
+      if (avatarNameEl) avatarNameEl.textContent = curId.name || 'User';
+
+      const nameInput = modal.querySelector('#editProfileFullName');
+      if (nameInput) nameInput.value = curId.name || '';
+
+      const emailInput = modal.querySelector('#editProfileEmail');
+      if (emailInput) emailInput.value = curId.email || '';
+
+      const deptSelect = modal.querySelector('#editProfileDept');
+      const curDept = String(curId.department || '').trim();
+      if (deptSelect && curDept) {
+        const hasMatch = Array.from(deptSelect.options).some((o) => o.value === curDept);
+        if (!hasMatch) {
+          const opt = document.createElement('option');
+          opt.value = curDept;
+          opt.textContent = curDept;
+          deptSelect.appendChild(opt);
+        }
+        deptSelect.value = curDept;
+      }
+
+      const curGender = String(curId.gender || 'male').toLowerCase() === 'female' ? 'female' : 'male';
+      modal.querySelectorAll('input[name="editProfileGender"]').forEach((radio) => {
+        radio.checked = radio.value === curGender;
+      });
+
+      const roleLine = modal.querySelector('#editProfileRoleLine');
+      if (roleLine) {
+        roleLine.innerHTML = '';
+        const primaryBadge = document.createElement('span');
+        primaryBadge.className = 'popover-role-badge';
+        primaryBadge.textContent = formatDisplayRole(curId.primaryRole || curId.role);
+        roleLine.appendChild(primaryBadge);
+        if (curId.secondaryRole) {
+          const secBadge = document.createElement('span');
+          secBadge.className = 'popover-role-badge popover-role-badge-secondary';
+          secBadge.textContent = formatDisplayRole(curId.secondaryRole);
+          roleLine.appendChild(secBadge);
+        }
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => nameInput?.focus(), 40);
+    }
+
+    document.getElementById('popoverEditProfileBtn')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeProfMenu();
+      closeUserPopoverImmediately(true);
+      openEditProfileModal();
     });
 
     document.getElementById('popoverAddRoleBtn')?.addEventListener('click', (ev) => {
@@ -8103,6 +8744,277 @@
       return null;
     }
   }
+
+  /* ========================================================================
+   * Universal 4D Row Detail Modal & Clickable Rows (All Cards & All Portals)
+   * ======================================================================== */
+  function escapeRdHtml(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function formatCellDetailText(td) {
+    if (!td) return '';
+    const clone = td.cloneNode(true);
+    clone.querySelectorAll('script, style, svg, button, input, select, textarea, .budget-bar-track').forEach((n) => n.remove());
+    clone.querySelectorAll('br').forEach((br) => br.replaceWith(document.createTextNode('\n')));
+    clone.querySelectorAll('div, p, li').forEach((el) => {
+      el.insertBefore(document.createTextNode('\n'), el.firstChild);
+    });
+    return String(clone.textContent || '')
+      .split('\n')
+      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  function ensureRowDetailModalDom() {
+    let backdrop = document.getElementById('leyecoUniversalRowDetailModal');
+    if (backdrop) return backdrop;
+    backdrop = document.createElement('div');
+    backdrop.id = 'leyecoUniversalRowDetailModal';
+    backdrop.className = 'uni-rd-backdrop hidden';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'uniRdTitle');
+    backdrop.innerHTML = `
+      <div class="uni-rd-dialog" id="uniRdDialog">
+        <div class="uni-rd-head">
+          <div class="uni-rd-head-left">
+            <span class="uni-rd-head-icon" id="uniRdIcon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            </span>
+            <div class="uni-rd-head-text">
+              <div class="uni-rd-eyebrow" id="uniRdEyebrow">Record Details</div>
+              <h3 class="uni-rd-title" id="uniRdTitle">Details</h3>
+              <div class="uni-rd-subtitle hidden" id="uniRdSubtitle"></div>
+            </div>
+          </div>
+          <button type="button" class="uni-rd-close" id="uniRdCloseBtn" aria-label="Close" title="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+        <div class="uni-rd-body" id="uniRdBody"></div>
+        <div class="uni-rd-foot" id="uniRdFoot"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeRowDetailModal();
+    });
+    backdrop.querySelector('#uniRdCloseBtn')?.addEventListener('click', closeRowDetailModal);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !backdrop.classList.contains('hidden')) {
+        closeRowDetailModal();
+      }
+    });
+    return backdrop;
+  }
+
+  function closeRowDetailModal() {
+    const backdrop = document.getElementById('leyecoUniversalRowDetailModal');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
+  function openRowDetailModal(opts = {}) {
+    const backdrop = ensureRowDetailModalDom();
+    const dialog = backdrop.querySelector('#uniRdDialog');
+    const eyebrowEl = backdrop.querySelector('#uniRdEyebrow');
+    const titleEl = backdrop.querySelector('#uniRdTitle');
+    const subtitleEl = backdrop.querySelector('#uniRdSubtitle');
+    const iconEl = backdrop.querySelector('#uniRdIcon');
+    const bodyEl = backdrop.querySelector('#uniRdBody');
+    const footEl = backdrop.querySelector('#uniRdFoot');
+
+    if (dialog) {
+      dialog.style.setProperty('--rd-accent-rgb', String(opts.accentRgb || '13, 148, 136').trim());
+    }
+    if (eyebrowEl) eyebrowEl.textContent = opts.eyebrow || 'Record Details';
+    if (titleEl) titleEl.textContent = opts.title || 'Details';
+    if (subtitleEl) {
+      if (opts.subtitle) {
+        subtitleEl.textContent = opts.subtitle;
+        subtitleEl.classList.remove('hidden');
+      } else {
+        subtitleEl.textContent = '';
+        subtitleEl.classList.add('hidden');
+      }
+    }
+    if (iconEl && opts.iconSvg) {
+      iconEl.innerHTML = opts.iconSvg;
+    } else if (iconEl) {
+      iconEl.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+    }
+
+    const parts = [];
+    if (Array.isArray(opts.metrics) && opts.metrics.length) {
+      parts.push(
+        `<div class="uni-rd-metrics">${opts.metrics
+          .map(
+            (m) => `<div class="uni-rd-metric ${m.tone ? `is-${escapeRdHtml(m.tone)}` : ''}">
+              <div class="uni-rd-metric-k">${escapeRdHtml(m.label || '')}</div>
+              <div class="uni-rd-metric-v">${escapeRdHtml(m.value ?? '—')}</div>
+            </div>`
+          )
+          .join('')}</div>`
+      );
+    }
+
+    if (opts.progress && typeof opts.progress.percent === 'number') {
+      const rawPct = opts.progress.percent;
+      const barPct = Math.max(0, Math.min(100, rawPct));
+      const fillCls = opts.progress.tone === 'over' ? 'is-over' : opts.progress.tone === 'warn' ? 'is-warn' : '';
+      parts.push(
+        `<div class="uni-rd-progress-wrap">
+          <div class="uni-rd-progress-meta">
+            <span>${escapeRdHtml(opts.progress.label || 'Utilization')}</span>
+            <span>${escapeRdHtml(opts.progress.rightText || `${rawPct}%`)}</span>
+          </div>
+          <div class="uni-rd-progress-track">
+            <div class="uni-rd-progress-fill ${fillCls}" style="width:${barPct}%;"></div>
+          </div>
+        </div>`
+      );
+    }
+
+    if (Array.isArray(opts.fields) && opts.fields.length) {
+      parts.push(
+        `<div class="uni-rd-grid">${opts.fields
+          .map(
+            (f) => `<div class="uni-rd-field${f.full ? ' is-full' : ''}">
+              <div class="uni-rd-field-k">${escapeRdHtml(f.label || '')}</div>
+              <div class="uni-rd-field-v">${escapeRdHtml(f.value ?? '—')}</div>
+            </div>`
+          )
+          .join('')}</div>`
+      );
+    }
+
+    if (opts.extraHtml) {
+      parts.push(String(opts.extraHtml));
+    }
+
+    if (bodyEl) bodyEl.innerHTML = parts.join('');
+
+    if (footEl) {
+      footEl.innerHTML = '';
+      const actions = Array.isArray(opts.actions) ? opts.actions : [];
+      actions.forEach((act) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `uni-rd-btn${act.primary ? ' is-primary' : ''}`;
+        btn.innerHTML = `${act.iconSvg ? act.iconSvg : ''}<span>${escapeRdHtml(act.label || 'Action')}</span>`;
+        btn.addEventListener('click', () => {
+          if (act.closeBefore !== false) closeRowDetailModal();
+          if (typeof act.onClick === 'function') act.onClick();
+        });
+        footEl.appendChild(btn);
+      });
+      footEl.classList.toggle('hidden', actions.length === 0);
+    }
+
+    backdrop.classList.remove('hidden');
+  }
+
+  function initUniversalClickableRows() {
+    if (document.body?.dataset?.universalRowDetailBound) return;
+    if (document.body) document.body.dataset.universalRowDetailBound = '1';
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('button, a, input, select, textarea, label, [role="button"], .audit-clickable-badge, .no-row-detail')) {
+        return;
+      }
+      const tr = target.closest('.panel-card table.data-table:not(.items-table) tbody tr');
+      if (!tr) return;
+      if (
+        tr.classList.contains('smart-click-row') ||
+        tr.classList.contains('friendly-empty-row') ||
+        tr.classList.contains('login-history-hold-row') ||
+        tr.classList.contains('gov-dept-row') ||
+        tr.classList.contains('gov-log-row') ||
+        tr.dataset.rowDetailCustom === '1' ||
+        tr.dataset.noRowDetail === '1' ||
+        tr.hasAttribute('data-comp-id') ||
+        tr.hasAttribute('data-finding-id') ||
+        tr.hasAttribute('data-managed-row-index') ||
+        tr.hasAttribute('data-pending-row-index') ||
+        tr.hasAttribute('data-sighist-row-index') ||
+        tr.hasAttribute('data-lh-row-index') ||
+        tr.hasAttribute('data-req-row-index') ||
+        tr.hasAttribute('data-dept-idx') ||
+        tr.hasAttribute('data-sec-id')
+      ) {
+        return;
+      }
+      const cells = Array.from(tr.children).filter((el) => el.tagName === 'TD');
+      if (!cells.length) return;
+      if (cells.length === 1 && (cells[0].classList.contains('empty-cell') || cells[0].hasAttribute('colspan'))) {
+        return;
+      }
+
+      const table = tr.closest('table');
+      const headers = table
+        ? Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent.replace(/\s+/g, ' ').trim())
+        : [];
+      const card = tr.closest('.panel-card');
+      const cardHeading = card?.querySelector('.panel-head h2, .panel-head h3, h2, h3')?.textContent?.trim() || 'Record Details';
+      let accentRgb = '13, 148, 136';
+      if (card) {
+        const rawAccent = getComputedStyle(card).getPropertyValue('--card-accent-rgb').trim();
+        if (rawAccent && /^\d+\s*,\s*\d+\s*,\s*\d+$/.test(rawAccent)) {
+          accentRgb = rawAccent;
+        }
+      }
+
+      const fields = [];
+      let titleText = '';
+      let subtitleText = '';
+      cells.forEach((td, idx) => {
+        const label = headers[idx] || `Column ${idx + 1}`;
+        const labelLower = label.toLowerCase();
+        if (labelLower === 'action' || labelLower === 'actions') return;
+        const val = formatCellDetailText(td);
+        if (!val && idx === cells.length - 1) return;
+        if (!titleText && val) {
+          const lines = val.split('\n');
+          titleText = lines[0];
+          if (lines.length > 1) subtitleText = lines.slice(1).join(' • ');
+        }
+        fields.push({
+          label,
+          value: val || '—',
+          full: val.length > 68 || val.includes('\n'),
+        });
+      });
+
+      if (!fields.length) return;
+      openRowDetailModal({
+        eyebrow: cardHeading,
+        title: titleText || cardHeading,
+        subtitle: subtitleText,
+        accentRgb,
+        fields,
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUniversalClickableRows);
+  } else {
+    initUniversalClickableRows();
+  }
+
+  global.LeyecoRowDetailModal = {
+    open: openRowDetailModal,
+    close: closeRowDetailModal,
+  };
 
   global.LeyecoUserPopover = {
     getCurrentUser: () => readCachedSessionUser(),

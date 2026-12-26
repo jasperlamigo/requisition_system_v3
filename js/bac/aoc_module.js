@@ -5,7 +5,7 @@
  * ========================================================================== */
 
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -19,6 +19,7 @@ import {
   where,
   onSnapshot,
   serverTimestamp,
+  onEffectiveAuthStateChanged,
 } from '/js/pg-firestore-client.js';
 
 const escapeHtml = (v) =>
@@ -102,7 +103,7 @@ if (rootSection) {
     auth = getAuth(app);
     db = cfg.firestoreDatabaseId ? getFirestore(app, cfg.firestoreDatabaseId) : getFirestore(app);
 
-    onAuthStateChanged(auth, async (user) => {
+    onEffectiveAuthStateChanged(auth, async (user) => {
       if (!user) return;
       currentUser = user;
       const uSnap = await getDoc(doc(db, 'users', user.uid)).catch(() => null);
@@ -531,7 +532,10 @@ if (rootSection) {
       .filter(Boolean);
   }
 
+  let isAocBusy = false;
+
   aocSaveAwardsBtn?.addEventListener('click', async () => {
+    if (isAocBusy || aocSaveAwardsBtn.disabled) return;
     const aoc = aocs.find((a) => a.id === activeAocId);
     if (!aoc || !db) return;
     const note = (aocJustificationInput?.value || '').trim();
@@ -545,32 +549,88 @@ if (rootSection) {
       notify('Select at least one winning supplier item offer.', true);
       return;
     }
-    await updateDoc(doc(db, 'aocs', aoc.id), {
-      itemAwards,
-      justificationNote: note,
-      updatedAt: serverTimestamp(),
-    });
-    notify(`Saved ${itemAwards.length} item award(s) to AOC ${aoc.abstractNo}.`);
+    isAocBusy = true;
+    aocSaveAwardsBtn.disabled = true;
+    aocSaveAwardsBtn.classList.add('is-loading');
+    try {
+      await updateDoc(doc(db, 'aocs', aoc.id), {
+        itemAwards,
+        justificationNote: note,
+        updatedAt: serverTimestamp(),
+      });
+      notify(`Saved ${itemAwards.length} item award(s) to AOC ${aoc.abstractNo}.`);
+    } catch (err) {
+      notify(err?.message || 'Unable to save item awards.', true);
+    } finally {
+      isAocBusy = false;
+      aocSaveAwardsBtn.disabled = false;
+      aocSaveAwardsBtn.classList.remove('is-loading');
+    }
   });
 
-  async function requireSavedSignature() {
+  async function requireSavedSignature(roleKeyHint = '') {
     if (!currentUser || !db) throw new Error('Not signed in.');
-    const uSnap = await getDoc(doc(db, 'users', currentUser.uid));
-    const u = uSnap.exists() ? uSnap.data() : {};
-    const sig = u.signature_data_url || u.signatureUrl || u.signature || '';
+    let sig =
+      (typeof window.LeyecoUserPopover?.getSavedOfficialSignature === 'function'
+        ? window.LeyecoUserPopover.getSavedOfficialSignature(roleKeyHint)
+        : '') ||
+      window.LeyecoRequisitionStore?.getCurrentUserSignatureState?.(roleKeyHint)?.specimenSignature ||
+      '';
+    const popUser =
+      typeof window.LeyecoUserPopover?.getCurrentUser === 'function'
+        ? window.LeyecoUserPopover.getCurrentUser()
+        : null;
+    let resolvedName = String(
+      popUser?.full_name ||
+        popUser?.fullName ||
+        window.LeyecoRequisitionStore?.getCurrentUserSignatureState?.(roleKeyHint)?.fullName ||
+        currentUser.displayName ||
+        currentUser.email ||
+        'Authorized Signatory'
+    ).trim();
+    let resolvedRole = roleKeyHint || 'BAC Signatory';
+
     if (!sig) {
-      throw new Error('Mandatory Signature Gate: Please draw/register your digital signature in your Profile before signing the AOC.');
+      const [uSnap, sigSnap] = await Promise.all([
+        getDoc(doc(db, 'users', currentUser.uid)).catch(() => null),
+        getDoc(doc(db, 'user_signatures', currentUser.uid)).catch(() => null),
+      ]);
+      const u = uSnap?.exists() ? uSnap.data() : {};
+      const sigDoc = sigSnap?.exists() ? sigSnap.data() : {};
+      sig =
+        sigDoc.specimenSignature ||
+        sigDoc.signatureDataUrl ||
+        u.signature_data_url ||
+        u.signatureUrl ||
+        u.signature ||
+        '';
+      resolvedName =
+        popUser?.full_name || popUser?.fullName || u.full_name || u.fullName || sigDoc.fullName || u.displayName || u.name || resolvedName;
+      resolvedRole = u.role || resolvedRole;
+    }
+    if (!sig && typeof window.LeyecoUserPopover?.obtainActionSignature === 'function') {
+      const res = await window.LeyecoUserPopover
+        .obtainActionSignature({
+          actionLabel: `sign Abstract of Canvass`,
+          roleKey: roleKeyHint || resolvedRole,
+        })
+        .catch(() => null);
+      sig = typeof res === 'string' ? res : res?.dataUrl || res?.url || '';
+    }
+    if (!sig) {
+      throw new Error('Mandatory Signature Gate: Please draw/register your digital signature before signing the AOC.');
     }
     return {
       uid: currentUser.uid,
-      name: u.fullName || u.displayName || u.name || currentUser.email || 'Authorized Signatory',
-      role: u.role || 'BAC Signatory',
+      name: resolvedName,
+      role: resolvedRole,
       signatureDataUrl: sig,
       signedAt: new Date().toLocaleString('en-PH'),
     };
   }
 
-  async function signSlot(slotKey, nextStatus, defaultRoleLabel) {
+  async function signSlot(slotKey, nextStatus, defaultRoleLabel, triggerBtn = null) {
+    if (isAocBusy || triggerBtn?.disabled) return;
     const aoc = aocs.find((a) => a.id === activeAocId);
     if (!aoc || !db) return;
     const note = (aocJustificationInput?.value || '').trim();
@@ -579,8 +639,13 @@ if (rootSection) {
       aocJustificationInput?.focus();
       return;
     }
+    isAocBusy = true;
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.classList.add('is-loading');
+    }
     try {
-      const sigObj = await requireSavedSignature();
+      const sigObj = await requireSavedSignature(defaultRoleLabel);
       sigObj.role = defaultRoleLabel;
       const itemAwards = buildItemAwardsArray(aoc);
       const nextSigs = { ...(aoc.signatories || {}), [slotKey]: sigObj };
@@ -606,7 +671,7 @@ if (rootSection) {
             ? 'General Manager'
             : 'BAC Secretary';
 
-      await addDoc(collection(db, 'notifications'), {
+      addDoc(collection(db, 'notifications'), {
         numericId: Date.now(),
         targetRole,
         title: `AOC ${nextStatus}: ${aoc.abstractNo || aoc.id}`,
@@ -620,17 +685,25 @@ if (rootSection) {
       notify(`AOC signed (${nextStatus}).`);
     } catch (err) {
       notify(err.message || 'Unable to sign AOC.', true);
+    } finally {
+      isAocBusy = false;
+      if (triggerBtn) {
+        triggerBtn.classList.remove('is-loading');
+      }
+      const liveAoc = aocs.find((a) => a.id === activeAocId);
+      if (liveAoc) renderWorkspace(liveAoc);
+      else if (triggerBtn) triggerBtn.disabled = false;
     }
   }
 
   aocSignPreparedBtn?.addEventListener('click', () =>
-    signSlot('preparedBy', 'Pending BAC Concurrence', 'BAC Secretary')
+    signSlot('preparedBy', 'Pending BAC Concurrence', 'BAC Secretary', aocSignPreparedBtn)
   );
   aocSignConcurBtn?.addEventListener('click', () =>
-    signSlot('concurredBy', 'Pending GM Approval', 'BAC Member / Chair')
+    signSlot('concurredBy', 'Pending GM Approval', 'BAC Member / Chair', aocSignConcurBtn)
   );
   aocSignApproveBtn?.addEventListener('click', () =>
-    signSlot('approvedBy', 'AOC Approved / For PO', 'General Manager')
+    signSlot('approvedBy', 'AOC Approved / For PO', 'General Manager', aocSignApproveBtn)
   );
 
   // STAGE 5 BRIDGE: Generate one PO-YYYY-XXXX per unique winningSupplierId in itemAwards
@@ -743,7 +816,18 @@ if (rootSection) {
     notify(`Generated ${createdPoNos.length} Purchase Order(s): ${createdPoNos.join(', ')}`);
   });
 
-  aocPrintBtn?.addEventListener('click', () => window.print());
+  aocPrintBtn?.addEventListener('click', () => {
+    if (window.LeyecoRequisitionStore?.triggerSmartPrint) {
+      window.LeyecoRequisitionStore.triggerSmartPrint({
+        targetSelector: '#aocWorkspaceCard',
+        modalMode: false,
+        orientation: 'landscape',
+        fileName: 'AOC-Matrix.pdf',
+      });
+    } else {
+      window.print();
+    }
+  });
 
   // Tab toggle wiring on canvassing.html
   document.addEventListener('click', (e) => {
@@ -758,7 +842,8 @@ if (rootSection) {
       document.getElementById('bacRfqCanvassView')?.classList.add('hidden');
       document.getElementById('bacFormView')?.classList.add('hidden');
       document.getElementById('bacListView')?.classList.add('hidden');
-      document.getElementById('viewApprover')?.classList.add('hidden');
+      document.getElementById('viewAwaiting')?.classList.add('hidden');
+      document.getElementById('reviewCard')?.classList.add('hidden');
       document.getElementById('viewApproverHistory')?.classList.add('hidden');
       document.getElementById('viewCreateRequisition')?.classList.add('hidden');
       document.getElementById('viewMyTracker')?.classList.add('hidden');

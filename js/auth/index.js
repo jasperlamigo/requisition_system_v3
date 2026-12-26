@@ -142,72 +142,8 @@ document.getElementById("mobileBackToLoginBtn")?.addEventListener("click", () =>
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-// Dedicated Pending Admin Approval Notice Screen Controller
-(function initPendingApprovalScreen() {
-  const cardEl = document.getElementById("authDualCard") || document.querySelector(".auth-card");
-  const panelEl = document.getElementById("pendingApprovalPanel");
-  const nameEl = document.getElementById("pendingDetailName");
-  const emailEl = document.getElementById("pendingDetailEmail");
-  const deptEl = document.getElementById("pendingDetailDept");
-  const roleEl = document.getElementById("pendingDetailRole");
-  const statusEl = document.getElementById("pendingDetailStatus");
-  const subtitleEl = document.getElementById("pendingApprovalSubtitle");
-  const backBtn = document.getElementById("pendingBackToLoginBtn");
-  const recheckBtn = document.getElementById("pendingRecheckGoogleBtn");
-
-  function show(info = {}) {
-    if (!panelEl || !cardEl) return false;
-    const fullName = String(info.fullName || info.full_name || "Registered User").trim() || "Registered User";
-    const email = String(info.email || "").trim() || "—";
-    const dept = String(info.department || "").trim() || "Pending Assignment";
-    const rolesList = Array.isArray(info.roles) && info.roles.length
-      ? info.roles.map((r) => String(r || "").trim()).filter(Boolean)
-      : [String(info.role || "").trim(), String(info.secondaryRole || info.secondary_role || "").trim()].filter(Boolean);
-    const roleText = rolesList.length ? rolesList.join(" / ") : "Pending Admin Assignment";
-    const statusText = String(info.status || "Pending Approval").trim() || "Pending Approval";
-
-    if (nameEl) nameEl.textContent = fullName;
-    if (emailEl) emailEl.textContent = email;
-    if (deptEl) deptEl.textContent = dept;
-    if (roleEl) roleEl.textContent = roleText;
-    if (statusEl) statusEl.textContent = statusText;
-    if (subtitleEl) {
-      subtitleEl.textContent = info.customSubtitle ||
-        "Your account is registered and currently waiting for the System Administrator to review and activate your access.";
-    }
-
-    cardEl.classList.remove("mobile-show-register");
-    document.body?.classList.remove("auth-register-view");
-    cardEl.classList.add("show-pending-approval");
-    panelEl.classList.remove("hidden");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    return true;
-  }
-
-  function hide() {
-    if (!panelEl || !cardEl) return;
-    cardEl.classList.remove("show-pending-approval");
-    panelEl.classList.add("hidden");
-  }
-
-  if (backBtn && backBtn.tagName === "BUTTON") {
-    backBtn.addEventListener("click", () => {
-      hide();
-      cardEl?.classList.remove("mobile-show-register");
-      document.body?.classList.remove("auth-register-view");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  }
-
-  if (recheckBtn) {
-    recheckBtn.addEventListener("click", () => {
-      const gBtn = document.getElementById("googleSignInBtn");
-      if (gBtn) gBtn.click();
-    });
-  }
-
-  window.LeyecoPendingApprovalScreen = { show, hide };
-})();
+// Pending approval screen removed — accounts activate immediately for direct dashboard entry.
+window.LeyecoPendingApprovalScreen = { show: () => false, hide: () => {} };
 
 const authMessage = document.getElementById("authMessage");
 
@@ -554,15 +490,6 @@ if (loginForm) {
           );
           return;
         }
-        if (data?.pendingApproval) {
-          const shown = window.LeyecoPendingApprovalScreen?.show?.(
-            Object.assign({ email }, data.pendingUser || {}, { status: "Pending Approval" })
-          );
-          if (!shown) {
-            showAuthMessage(data.error || "Account status: Pending Approval.", true);
-          }
-          return;
-        }
         showAuthMessage(data.error || "Invalid email or password.", true);
         return;
       }
@@ -648,22 +575,10 @@ function handleGoogleSignInOutcome(res) {
     return;
   }
   if (res?.pendingApproval || res?.alreadyPending) {
-    hideAuthMessage();
-    const shown = window.LeyecoPendingApprovalScreen?.show?.({
-      fullName: res.fullName || res.displayName || "",
-      email: res.email || "",
-      department: res.department || "",
-      role: res.role || "",
-      secondaryRole: res.secondaryRole || "",
-      roles: Array.isArray(res.roles) ? res.roles : undefined,
-      status: res.status || "Pending Approval",
-    });
-    if (!shown) {
-      showAuthMessage(
-        res.error || "Account status: Pending Approval. Please wait for the Administrator to activate your account.",
-        false
-      );
-    }
+    showAuthMessage(
+      res.error || "Unable to access this account. Please contact the Administrator.",
+      true
+    );
     return;
   }
   if (res?.notRegistered) {
@@ -674,10 +589,7 @@ function handleGoogleSignInOutcome(res) {
     );
     const regNameEl = document.getElementById("regName");
     const regEmailEl = document.getElementById("regEmail");
-    if (regNameEl && res.displayName && !regNameEl.value.trim()) {
-      regNameEl.value = res.displayName;
-      regNameEl.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    // Keep #regName strictly controlled by what the user types — never auto-fill from the Google/email display name.
     if (regEmailEl && res.email) {
       regEmailEl.value = res.email;
       regEmailEl.dispatchEvent(new Event("input", { bubbles: true }));
@@ -688,7 +600,7 @@ function handleGoogleSignInOutcome(res) {
           detail: {
             uid: res.uid || "",
             email: res.email,
-            displayName: res.displayName || "",
+            displayName: "",
             photoURL: res.photoURL || "",
           },
         })

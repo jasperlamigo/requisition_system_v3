@@ -120,8 +120,17 @@
 
 .fm-coop-sub {
   font-size: 0.72rem;
-  color: #475569;
-  margin-top: 0.12rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #1e293b;
+  margin-top: 0.08rem;
+}
+
+.fm-coop-tagline {
+  font-size: 0.68rem;
+  font-style: italic;
+  color: #334155;
+  margin-top: 0.06rem;
 }
 
 .fm-doc-title {
@@ -538,21 +547,23 @@
   }
 
   /* Reset only active printable wrappers & ancestors */
-  .app-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .req-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .admin-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
+  .app-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden)),
+  .req-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden)),
+  .admin-layout:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden)),
   .main-content,
-  .view-section:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .panel-card:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .tab-section:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .fm-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .fm-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper) > .fm-modal-dialog,
-  .sig-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper),
-  .sig-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper) > .sig-modal-card,
+  .view-section:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden)),
+  #viewAuditReports:not(.hidden),
+  .panel-card:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper),
+  .tab-section:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper),
+  .fm-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper),
+  .fm-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper) > .fm-modal-dialog,
+  .sig-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper),
+  .sig-modal-backdrop:not(.hidden):has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper) > .sig-modal-card,
   .fm-review-wrapper,
   #adminFmModalFormContainer,
   #fmModalFormContainer,
   #fmPreviewContainer,
+  #auditFormPreviewBody,
   #fmReviewContainer,
   #submittedFormContainer,
   .fm-pur-05-scroll {
@@ -577,24 +588,24 @@
   }
 
   /* Explicitly hide all background layouts & non-form sections when printing */
-  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .req-layout,
-  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .app-layout,
-  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .admin-layout,
-  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .req-layout,
-  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .app-layout,
-  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)) > .admin-layout,
+  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)) > .req-layout,
+  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)) > .app-layout,
+  body:has(.fm-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)) > .admin-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)) > .req-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)) > .app-layout,
+  body:has(.sig-modal-backdrop:not(.hidden) :is(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)) > .admin-layout,
   body.printing-fm-modal > .req-layout,
   body.printing-fm-modal > .app-layout,
   body.printing-fm-modal > .admin-layout,
   body.printing-fm-modal .tab-bar-shell,
-  .req-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .app-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .admin-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .view-section:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .panel-card:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .tab-section:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .fm-modal-backdrop:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
-  .sig-modal-backdrop:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper)),
+  .req-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden))),
+  .app-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden))),
+  .admin-layout:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper, #viewAuditReports:not(.hidden))),
+  .view-section:not(#viewAuditReports:not(.hidden)):not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)),
+  .panel-card:not(#viewAuditReports:not(.hidden)):not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)),
+  .tab-section:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)),
+  .fm-modal-backdrop:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)),
+  .sig-modal-backdrop:not(:has(.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .aoc-card:not(.hidden), .wh-print-paper)),
   .hidden,
   .view-section.hidden,
   .panel-card.hidden,
@@ -730,3 +741,102 @@
     font-size: 0.64rem !important;
   }
 }
+
+/* Smart Print Fallback Modal (Light & Dark + Responsive 360px - 1440px+) */
+#leyecoSmartPrintModal {
+  z-index: 99995;
+}
+
+.smart-print-dialog {
+  max-width: 860px;
+  width: min(96vw, 860px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+}
+
+.smart-print-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.smart-print-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  color: var(--text, #0f172a);
+}
+
+.smart-print-title-wrap svg {
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.smart-print-title {
+  font-size: 0.96rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smart-print-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.smart-print-link-btn {
+  text-decoration: none;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.smart-print-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted, #475569);
+  line-height: 1.45;
+}
+
+.smart-print-frame {
+  width: 100%;
+  height: min(72vh, 640px);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .smart-print-dialog {
+    padding: 0.8rem 0.85rem;
+    width: 96vw;
+  }
+
+  .smart-print-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .smart-print-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .smart-print-frame {
+    height: 62vh;
+  }
+}
+

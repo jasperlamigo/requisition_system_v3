@@ -35,6 +35,12 @@ export interface LegacyAccountsDb {
   updatedAt: string;
 }
 
+export async function deleteSessionByIdPg(sid: string): Promise<void> {
+  const cleanSid = String(sid || '').trim();
+  if (!cleanSid) return;
+  await db.delete(sessions).where(eq(sessions.sid, cleanSid));
+}
+
 export interface LegacyWorkflowDb {
   requisitions: Record<string, any>[];
   aocs: Record<string, any>[];

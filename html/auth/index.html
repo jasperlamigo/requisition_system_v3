@@ -13,9 +13,9 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Requisition System — Sign In</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/style.css" />
-  <link rel="stylesheet" href="../../css/auth/index.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=307" />
+  <link rel="stylesheet" href="../../css/style.css?v=279" />
+  <link rel="stylesheet" href="../../css/auth/index.css?v=279" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
@@ -46,20 +46,39 @@
         <form id="loginForm">
           <div class="input-group">
             <label for="loginEmail">Email</label>
-            <input type="email" id="loginEmail" name="email" autocomplete="username" placeholder="name@gmail.com" required />
+            <div class="auth-input-wrap">
+              <span class="auth-field-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+              </span>
+              <input type="email" id="loginEmail" name="email" autocomplete="username" placeholder="name@gmail.com" required />
+            </div>
           </div>
 
           <div class="input-group">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-              <label for="loginPassword" style="margin-bottom:0;">Password</label>
-              <a href="./forgot_pass.html" id="forgotPasswordLink" style="font-size:0.8rem; font-weight:600; color:var(--primary); text-decoration:none;">
-                Forgot Password
+            <div class="auth-label-split">
+              <label for="loginPassword">Password</label>
+              <a href="./forgot_pass.html" id="forgotPasswordLink" class="auth-forgot-link">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="7.5" cy="15.5" r="4.5"></circle>
+                  <path d="m21 2-9.6 9.6"></path>
+                  <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+                </svg>
+                <span>Forgot Password</span>
               </a>
             </div>
-            <div class="password-box">
+            <div class="password-box auth-input-wrap">
+              <span class="auth-field-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
               <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
               <button type="button" class="toggle-pass" id="togglePass" data-target="loginPassword" aria-label="Show password">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
@@ -67,7 +86,14 @@
             </div>
           </div>
 
-          <button type="submit" class="primary-btn auth-lightning-btn"><span class="auth-btn-label">Sign In</span></button>
+          <button type="submit" class="primary-btn auth-lightning-btn auth-btn-with-icon">
+            <svg class="auth-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            <span class="auth-btn-label">Sign In</span>
+          </button>
 
           <button type="button" id="googleSignInBtn" class="ghost-3d-btn google-auth-btn">
             <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
@@ -80,26 +106,88 @@
           </button>
 
           <div class="mobile-only-switch">
-            <button type="button" id="mobileShowRegisterBtn" class="mobile-switch-btn">Create Account</button>
+            <button type="button" id="mobileShowRegisterBtn" class="mobile-switch-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <line x1="19" y1="8" x2="19" y2="14"></line>
+                <line x1="22" y1="11" x2="16" y2="11"></line>
+              </svg>
+              <span>Create Account</span>
+            </button>
           </div>
         </form>
       </div>
 
-      <!-- Right Panel: Create Account (Side-by-side on Desktop, toggled on Mobile) -->
+      <!-- Right Panel: Create Account (Same Card Size, toggled on click) -->
       <div class="auth-form-area auth-panel-register">
-        <div class="form-header">
-          <h2>Create Account</h2>
+        <div class="form-header reg-form-header">
+          <h2 class="auth-title-with-icon">
+            <span class="auth-title-badge" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <line x1="19" y1="8" x2="19" y2="14"></line>
+                <line x1="22" y1="11" x2="16" y2="11"></line>
+              </svg>
+            </span>
+            <span>Create Account</span>
+          </h2>
         </div>
 
         <form id="createAccForm">
-          <div class="input-group">
-            <label for="regName">Full Name</label>
-            <input type="text" id="regName" name="name" autocomplete="name" placeholder="Juan Dela Cruz" required />
+          <div class="input-row reg-name-gender-row">
+            <div class="input-group">
+              <label for="regName">Full Name</label>
+              <div class="auth-input-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                <input type="text" id="regName" name="name" autocomplete="name" placeholder="Juan Dela Cruz" required />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="regGender">Gender</label>
+              <div class="auth-input-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                </span>
+                <select id="regGender" name="sex" autocomplete="sex" required>
+                  <option value="">Select</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+            </div>
           </div>
 
-          <div class="input-row">
-            <div class="input-group">
-              <label for="regDepartment">Department</label>
+          <div class="input-group">
+            <label for="regDepartment">Department</label>
+            <div class="auth-input-wrap">
+              <span class="auth-field-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                  <path d="M9 22v-4h6v4"></path>
+                  <path d="M8 6h.01"></path>
+                  <path d="M16 6h.01"></path>
+                  <path d="M12 6h.01"></path>
+                  <path d="M12 10h.01"></path>
+                  <path d="M12 14h.01"></path>
+                  <path d="M16 10h.01"></path>
+                  <path d="M16 14h.01"></path>
+                  <path d="M8 10h.01"></path>
+                  <path d="M8 14h.01"></path>
+                </svg>
+              </span>
               <select id="regDepartment" name="department" autocomplete="organization" required>
                 <option value="">Select Department</option>
                 <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
@@ -108,53 +196,58 @@
                 <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
               </select>
             </div>
-
-            <div class="input-group">
-              <label for="regGender">Gender</label>
-              <select id="regGender" name="sex" autocomplete="sex" required>
-                <option value="">Select Gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-              </select>
-            </div>
           </div>
 
           <div class="input-group reg-multi-role-group">
             <label for="regRole">Role(s) <small style="font-weight:500;color:var(--text-muted);">(Select 1 or more)</small></label>
             <div class="reg-multi-role-bar">
-              <select id="regRole" name="role" required>
-                <option value="">Select Primary Role</option>
-                <option value="Requestor">Requestor</option>
-                <option value="Department Head">Department Head</option>
-                <option value="Warehouse Head">Warehouse Head</option>
-                <option value="Budget Officer">Budget Officer</option>
-                <option value="Internal Auditor">Internal Auditor</option>
-                <option value="General Manager">General Manager</option>
-                <option value="BAC Member">BAC Member</option>
-                <option value="BAC Vice-Chairperson">BAC Vice-Chairperson</option>
-                <option value="BAC Chairperson">BAC Chairperson</option>
-                <option value="BAC Secretary">BAC Secretary</option>
-                <option value="Supplier">Supplier (External)</option>
-                <option value="Admin" data-admin-role-option="true">Admin</option>
-              </select>
+              <div class="auth-input-wrap reg-role-select-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </span>
+                <select id="regRole" name="role" required>
+                  <option value="">Select Primary Role</option>
+                  <option value="Requestor">Requestor</option>
+                  <option value="Department Head">Department Head</option>
+                  <option value="Warehouse Head">Warehouse Head</option>
+                  <option value="Budget Officer">Budget Officer</option>
+                  <option value="Internal Auditor">Internal Auditor</option>
+                  <option value="General Manager">General Manager</option>
+                  <option value="BAC Member">BAC Member</option>
+                  <option value="BAC Vice-Chairperson">BAC Vice-Chairperson</option>
+                  <option value="BAC Chairperson">BAC Chairperson</option>
+                  <option value="BAC Secretary">BAC Secretary</option>
+                  <option value="Supplier">Supplier (External)</option>
+                  <option value="Admin" data-admin-role-option="true">Admin</option>
+                </select>
+              </div>
               <button type="button" id="regAddRoleBtn" class="reg-role-add-btn" title="Add another role" aria-label="Add another role">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               </button>
             </div>
             <div id="regExtraRolePicker" class="reg-extra-role-picker hidden">
-              <select id="regSecondaryRole" aria-label="Choose additional role">
-                <option value="">Select additional role...</option>
-                <option value="Requestor">Requestor</option>
-                <option value="Department Head">Department Head</option>
-                <option value="Warehouse Head">Warehouse Head</option>
-                <option value="Budget Officer">Budget Officer</option>
-                <option value="Internal Auditor">Internal Auditor</option>
-                <option value="General Manager">General Manager</option>
-                <option value="BAC Member">BAC Member</option>
-                <option value="BAC Vice-Chairperson">BAC Vice-Chairperson</option>
-                <option value="BAC Chairperson">BAC Chairperson</option>
-                <option value="BAC Secretary">BAC Secretary</option>
-              </select>
+              <div class="auth-input-wrap reg-role-select-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </span>
+                <select id="regSecondaryRole" aria-label="Choose additional role">
+                  <option value="">Select additional role...</option>
+                  <option value="Requestor">Requestor</option>
+                  <option value="Department Head">Department Head</option>
+                  <option value="Warehouse Head">Warehouse Head</option>
+                  <option value="Budget Officer">Budget Officer</option>
+                  <option value="Internal Auditor">Internal Auditor</option>
+                  <option value="General Manager">General Manager</option>
+                  <option value="BAC Member">BAC Member</option>
+                  <option value="BAC Vice-Chairperson">BAC Vice-Chairperson</option>
+                  <option value="BAC Chairperson">BAC Chairperson</option>
+                  <option value="BAC Secretary">BAC Secretary</option>
+                </select>
+              </div>
               <div class="reg-role-picker-actions">
                 <button type="button" id="regConfirmAddRoleBtn" class="reg-role-confirm-btn" title="Confirm adding role" aria-label="Confirm adding role">Add</button>
                 <button type="button" id="regCancelAddRoleBtn" class="reg-role-cancel-btn" title="Cancel" aria-label="Cancel">&#10005;</button>
@@ -165,48 +258,45 @@
 
           <div class="input-group reg-email-group">
             <div class="reg-email-label-row">
-              <label for="regEmail">Real Email Address</label>
-              <span id="regEmailVerifiedBadge" class="reg-verified-tag hidden" aria-live="polite">&#10003; Verified</span>
+              <label for="regEmail">Email Address</label>
+              <span id="regEmailVerifiedBadge" class="reg-verified-tag hidden" aria-live="polite">&#10003; Google Connected</span>
             </div>
-            <div class="reg-email-row">
+            <div class="auth-input-wrap">
+              <span class="auth-field-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+              </span>
               <input type="email" id="regEmail" name="email" placeholder="juan@gmail.com" autocomplete="email" required />
-              <button type="button" id="regSendCodeBtn" class="reg-verify-btn">Send Code</button>
             </div>
             <div class="reg-google-verify-row">
               <button type="button" id="regGoogleVerifyBtn" class="ghost-3d-btn reg-google-verify-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                   <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
                   <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
                   <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
                 </svg>
-                <span>Verify with Google</span>
+                <span>Use Google Account (Optional)</span>
               </button>
-            </div>
-            <div id="regEmailVerifyBox" class="reg-verify-box hidden">
-              <div class="reg-code-row">
-                <input
-                  type="text"
-                  id="regEmailCode"
-                  inputmode="numeric"
-                  pattern="[0-9]{6}"
-                  maxlength="6"
-                  autocomplete="one-time-code"
-                  placeholder="Enter 6-digit code"
-                />
-                <button type="button" id="regVerifyCodeBtn" class="reg-verify-btn reg-verify-confirm-btn">Verify</button>
-              </div>
             </div>
             <small id="regEmailVerifyStatus" class="reg-verify-status hidden" aria-live="polite"></small>
           </div>
 
-          <div class="input-row" id="regPasswordRow">
+          <div class="input-row reg-password-pair-row" id="regPasswordRow">
             <div class="input-group">
-              <label for="regPassword">Password <span id="regPasswordOptTag" class="reg-pass-opt-tag hidden">(Optional: Link Password)</span></label>
-              <div class="password-box">
+              <label for="regPassword">Password <span id="regPasswordOptTag" class="reg-pass-opt-tag hidden">(Optional)</span></label>
+              <div class="password-box auth-input-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                </span>
                 <input type="password" id="regPassword" name="new-password" autocomplete="new-password" placeholder="Create password" required />
                 <button type="button" class="toggle-pass" data-target="regPassword" aria-label="Show password">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
                   </svg>
@@ -216,10 +306,16 @@
 
             <div class="input-group">
               <label for="regConfirmPassword">Confirm Password <span id="regConfirmPassOptTag" class="reg-pass-opt-tag hidden">(Optional)</span></label>
-              <div class="password-box">
+              <div class="password-box auth-input-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="m9 12 2 2 4-4"></path>
+                  </svg>
+                </span>
                 <input type="password" id="regConfirmPassword" name="confirm-password" autocomplete="new-password" placeholder="Confirm password" required />
                 <button type="button" class="toggle-pass" data-target="regConfirmPassword" aria-label="Show password">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
                   </svg>
@@ -231,64 +327,27 @@
             Google account verified — Password is optional. Leave blank to sign in with Google, or enter one to also link email/password sign-in.
           </small>
 
-          <button type="submit" class="primary-btn auth-lightning-btn"><span class="auth-btn-label">Register</span></button>
+          <button type="submit" class="primary-btn auth-lightning-btn auth-btn-with-icon">
+            <svg class="auth-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <polyline points="16 11 18 13 22 9"></polyline>
+            </svg>
+            <span class="auth-btn-label">Register</span>
+          </button>
 
           <div class="mobile-only-switch">
-            <button type="button" id="mobileBackToLoginBtn" class="mobile-switch-btn">Back to Sign In</button>
+            <button type="button" id="mobileBackToLoginBtn" class="mobile-switch-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Back to Sign In</span>
+            </button>
           </div>
         </form>
       </div>
 
-      <!-- Dedicated Pending Admin Approval Notice Screen (Replaces Auth Panels when Pending) -->
-      <div id="pendingApprovalPanel" class="auth-form-area pending-approval-panel hidden" role="region" aria-labelledby="pendingApprovalTitle">
-        <div class="pending-approval-emblem" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
-        </div>
-        <div class="pending-approval-badge">Pending Admin Approval</div>
-        <h2 id="pendingApprovalTitle" class="pending-approval-title">Account Awaiting Approval</h2>
-        <p id="pendingApprovalSubtitle" class="pending-approval-subtitle">
-          Your account is already registered and is waiting for the System Administrator to verify and activate your access.
-        </p>
-
-        <div class="pending-approval-details" id="pendingApprovalDetails">
-          <div class="pending-detail-row">
-            <span class="pending-detail-label">Account Name</span>
-            <strong id="pendingDetailName">—</strong>
-          </div>
-          <div class="pending-detail-row">
-            <span class="pending-detail-label">Email</span>
-            <strong id="pendingDetailEmail">—</strong>
-          </div>
-          <div class="pending-detail-row">
-            <span class="pending-detail-label">Department</span>
-            <strong id="pendingDetailDept">—</strong>
-          </div>
-          <div class="pending-detail-row">
-            <span class="pending-detail-label">Requested Role</span>
-            <strong id="pendingDetailRole">—</strong>
-          </div>
-          <div class="pending-detail-row">
-            <span class="pending-detail-label">Status</span>
-            <strong id="pendingDetailStatus" class="pending-status-text">Pending Approval</strong>
-          </div>
-        </div>
-
-        <p class="pending-approval-note">
-          Once the Administrator activates your account, simply return to Sign In and use <strong>Continue with Google</strong> or your linked credentials.
-        </p>
-
-        <div class="pending-approval-actions">
-          <button type="button" id="pendingRecheckGoogleBtn" class="primary-btn pending-recheck-btn">
-            <span>Check Status with Google</span>
-          </button>
-          <button type="button" id="pendingBackToLoginBtn" class="ghost-3d-btn pending-back-btn">
-            Back to Sign In
-          </button>
-        </div>
-      </div>
     </section>
   </main>
 
@@ -296,14 +355,14 @@
   <div id="authMessage" class="auth-message hidden" role="status" aria-live="polite"></div>
   <div id="regAuthMessage" class="auth-message hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/google-config.js"></script>
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/shared/auth_crypto.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/auth/index.js"></script>
-  <script src="../../js/auth/create_acc.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=315"></script>
+  <script src="../../js/google-config.js?v=279"></script>
+  <script src="../../js/firebase-config.js?v=279"></script>
+  <script src="../../js/shared/auth_crypto.js?v=279"></script>
+  <script src="../../js/data-service.js?v=279"></script>
+  <script src="../../js/firebase-driver.js?v=279"></script>
+  <script src="../../js/auth/index.js?v=315"></script>
+  <script src="../../js/auth/create_acc.js?v=315"></script>
+  <script src="../../js/shared/pwa_install.js?v=279"></script>
 </body>
 </html>

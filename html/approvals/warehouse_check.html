@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,11 +13,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Warehouse Inventory Check — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/approvals/queue.css" />
-  <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css?v=279" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css?v=279" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css?v=298" />
 </head>
 <body data-approver-role="Warehouse Section Head">
   <div class="bg-orb orb-1"></div>
@@ -47,18 +47,10 @@
           <span class="pill-count" id="menuAwaitingCount">0</span>
         </button>
 
-        <button type="button" class="menu-option-card req-top-tab" data-view="approver-returned">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-            <strong>Returned to You</strong>
-          </span>
-          <span class="pill-count warn" id="menuReturnedToYouCount">0</span>
-        </button>
-
         <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
           <span class="top-tab-label">
             <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
-            <strong>Approver History</strong>
+            <strong>Warehouse History</strong>
           </span>
           <span class="pill-count" id="menuApproverHistoryCount">0</span>
         </button>
@@ -69,6 +61,14 @@
             <strong>PO Receiving</strong>
           </span>
           <span class="pill-count" id="menuPoReceivingCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="warehouse-inventory">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+            <strong>Inventory</strong>
+          </span>
+          <span class="pill-count" id="menuInventoryCount">0</span>
         </button>
 
         <button type="button" class="menu-option-card req-top-tab" data-view="create">
@@ -125,7 +125,10 @@
       <section id="viewAwaiting" class="panel-card view-section">
         <div class="panel-head">
           <div>
-            <h2>Needs Your Signature</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+              <h2>Needs Your Signature</h2>
+            </div>
           </div>
           <input
             type="text"
@@ -153,9 +156,10 @@
 
       <!-- INSPECT & SIGN SINGLE VIEW -->
       <section class="panel-card view-section hidden" id="reviewCard">
-        <div class="panel-head" style="justify-content: flex-end;">
+        <div class="panel-head">
           <div class="review-head-actions">
             <button type="button" id="printReviewFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+            <button type="button" id="closeReviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
           </div>
         </div>
 
@@ -233,12 +237,14 @@
         </div>
       </section>
 
-      <!-- VIEW 2: APPROVER HISTORY (STAFF SUBMISSIONS & DECISIONS) -->
+      <!-- VIEW 2: WAREHOUSE HISTORY (APPROVED & REJECTED DECISIONS) -->
       <section id="viewApproverHistory" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Approver History</h2>
-            <span class="panel-hint">Staff requests awaiting stock verification, checked &amp; signed, or returned by Warehouse Head</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg></span>
+              <h2>Warehouse History</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
             <input
@@ -248,10 +254,9 @@
               placeholder="Search RF control no., requestor, dept..."
             />
             <select id="approverHistoryFilter" class="mini-search" style="min-width:190px;">
-              <option value="all">All Approver Activity</option>
+              <option value="all">All Decisions</option>
               <option value="approved">Approved &amp; Signed</option>
               <option value="returned">Disapproved &amp; Returned</option>
-              <option value="pending">Awaiting Review</option>
             </select>
           </div>
         </div>
@@ -276,7 +281,10 @@
       <section id="viewPoReceiving" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Purchase Order Receiving</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg></span>
+              <h2>Purchase Order Receiving</h2>
+            </div>
           </div>
           <input
             type="text"
@@ -301,10 +309,16 @@
         </div>
       </section>
 
+      <!-- VIEW: WAREHOUSE INVENTORY (STOCKROOM MANAGEMENT & AUTO-CHECK) -->
+      <section id="viewWarehouseInventory" class="panel-card view-section hidden"></section>
+
       <section id="viewCreateRequisition" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Create Requisition Form</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+              <h2>Create Requisition Form</h2>
+            </div>
           </div>
         </div>
 
@@ -419,7 +433,10 @@
       <section id="viewMyTracker" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2 id="myTrackerTitle">Requisition History</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+              <h2 id="myTrackerTitle">Requisition History</h2>
+            </div>
             <span class="panel-hint" id="myTrackerHint">Complete history of requisitions submitted using your account</span>
           </div>
           <div class="panel-head-controls">
@@ -609,6 +626,7 @@
         <button type="button" class="appr-back-to-queue-btn appr-back-icon-btn" data-close-modal="fmPreviewModal" aria-label="Back to Queue" title="Back to Queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
         <div class="fm-modal-actions">
           <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="closeFmPreviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
 
@@ -626,34 +644,34 @@
       <div style="padding: 16px;">
         <div id="poDeliveryBanner" class="alert-banner hidden"></div>
         <p id="poDeliverySummary" style="margin: 0 0 12px; font-size: 0.9rem;"></p>
+        <div id="poDeliveryItemsWrap" style="margin-bottom: 12px;"></div>
         <label for="poDeliveryRemarks" style="display:block; font-weight:600; margin-bottom:6px;">Delivery Remarks</label>
         <textarea
           id="poDeliveryRemarks"
-          rows="3"
+          rows="2"
           class="mini-search"
           style="width:100%; margin-bottom:14px;"
           placeholder="Condition of items, delivery receipt ref, or backorder notes..."
         ></textarea>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
           <button type="button" id="cancelPoDeliveryBtn" class="ghost-btn">Cancel</button>
-          <button type="button" id="confirmPoDeliveryBtn" class="primary-btn">Save to Cloud Firestore</button>
+          <button type="button" id="confirmPoDeliveryBtn" class="primary-btn">Save &amp; Add to Inventory</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/req_tracker_modal.js"></script>
-  <script src="../../js/components/user_popover.js"></script>
-  <script src="../../js/approvals/role_approver.js"></script>
-  <script type="module" src="../../js/approvals/warehouse_receiving.js"></script>
-  <script type="module" src="../../js/approvals/smart_inventory.js"></script>
-  <script type="module" src="../../js/shared/sla_monitor.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
+  <script src="../../js/firebase-config.js?v=279"></script>
+  <script src="../../js/data-service.js?v=279"></script>
+  <script src="../../js/firebase-driver.js?v=279"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/req_tracker_modal.js?v=303"></script>
+  <script src="../../js/components/user_popover.js?v=279"></script>
+  <script src="../../js/approvals/role_approver.js?v=320"></script>
+  <script type="module" src="../../js/approvals/smart_inventory.js?v=320"></script>
+  <script type="module" src="../../js/shared/sla_monitor.js?v=279"></script>
+  <script src="../../js/shared/pwa_install.js?v=279"></script>
 </body>
 </html>

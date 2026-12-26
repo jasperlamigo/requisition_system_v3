@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,9 +13,9 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Admin Dashboard — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/admin/dashboard.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/admin/dashboard.css?v=288" />
 </head>
 <body data-user-name="System Administrator" data-user-role="Admin" data-user-dept="Administration">
   <div class="bg-orb orb-1"></div>
@@ -78,6 +78,26 @@
                 </div>
               </button>
 
+              <button type="button" class="menu-option-card req-top-tab" data-view="departments-rules">
+                <div class="menu-option-top">
+                  <span class="top-tab-label">
+                    <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 17.5h7"></path><path d="M17.5 14v7"></path></svg>
+                    <strong>Departments &amp; Rules</strong>
+                  </span>
+                  <span class="pill-count gov-teal" id="menuDeptsCount">4</span>
+                </div>
+              </button>
+
+              <button type="button" class="menu-option-card req-top-tab" data-view="security-logs">
+                <div class="menu-option-top">
+                  <span class="top-tab-label">
+                    <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+                    <strong>Security Logs</strong>
+                  </span>
+                  <span class="pill-count info" id="menuSecurityLogsCount">0</span>
+                </div>
+              </button>
+
       </div>
 
       <div id="adminMessage" class="alert-banner hidden"></div>
@@ -86,7 +106,10 @@
       <section id="pendingUsersView" class="panel-card tab-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Staff Registered</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg></span>
+              <h2>Staff Registered</h2>
+            </div>
             <span class="panel-hint hidden"></span>
           </div>
           <div class="panel-head-controls">
@@ -126,7 +149,10 @@
       <section id="activeUsersView" class="panel-card tab-section">
         <div class="panel-head">
           <div class="history-pane-title-row">
-            <h2>Users Directory</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+              <h2>Users Directory</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
             <input
@@ -135,6 +161,14 @@
               class="mini-search"
               placeholder="Search name, email, role, or dept..."
             />
+            <button
+              type="button"
+              id="toggleAdminUserVisibilityBtn"
+              class="history-eye-toggle-btn"
+              title="Show Admin account"
+              aria-label="Show Admin account"
+              aria-pressed="false"
+            ></button>
           </div>
         </div>
         <div class="org-filter-bar" data-org-filter="managed" aria-label="Filter Users by Department and Role"></div>
@@ -165,8 +199,10 @@
       <section id="sigRequestsView" class="panel-card tab-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Signatures Request</h2>
-
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" r="2"></circle></svg></span>
+              <h2>Signatures Request</h2>
+            </div>
           </div>
         </div>
         <div class="org-filter-bar" data-org-filter="sigRequests" aria-label="Filter Signature Requests by Department and Role"></div>
@@ -178,7 +214,10 @@
       <section id="roleRequestsView" class="panel-card tab-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Additional Role Requests</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg></span>
+              <h2>Additional Role Requests</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
             <input
@@ -213,6 +252,160 @@
         </div>
       </section>
 
+      <!-- VIEW 4C: DEPARTMENTS & SYSTEM RULES -->
+      <section id="departmentsRulesView" class="panel-card tab-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 17.5h7"></path><path d="M17.5 14v7"></path></svg></span>
+              <h2>Departments &amp; System Rules</h2>
+            </div>
+          </div>
+          <div class="panel-head-controls gov-head-actions">
+            <button type="button" id="refreshGovernanceBtn" class="gov-icon-btn" aria-label="Refresh Departments and Rules" title="Refresh">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            </button>
+            <button type="button" id="govAddDeptBtn" class="gov-icon-btn tone-teal" aria-label="Add Department" title="Add Department">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap gov-dept-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Department / Office</th>
+                <th>Active Staff</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminDepartmentsBody">
+              <tr><td colspan="5" class="empty-cell">Loading departments...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="gov-rules-block">
+          <div class="gov-rules-head">
+            <div>
+              <h3>Approval Limits &amp; System Controls</h3>
+            </div>
+          </div>
+          <form id="adminSystemRulesForm" class="gov-rules-grid">
+            <div class="gov-rule-field">
+              <label for="ruleBacMinQuotes">BAC Min. RFQ Suppliers</label>
+              <input id="ruleBacMinQuotes" type="number" min="1" max="10" step="1" value="3" required />
+              <small>Minimum supplier quotations required before AOC award</small>
+            </div>
+            <div class="gov-rule-field">
+              <label for="ruleHighValuePo">High-Value PO Audit Threshold (₱)</label>
+              <input id="ruleHighValuePo" type="number" min="0" step="100" value="50000" required />
+              <small>Preview: <strong id="ruleHighValuePoPreview">₱50,000.00</strong></small>
+            </div>
+            <div class="gov-rule-field">
+              <label for="ruleLargeRealignment">Large Realignment Alert (₱)</label>
+              <input id="ruleLargeRealignment" type="number" min="0" step="100" value="100000" required />
+              <small>Preview: <strong id="ruleLargeRealignPreview">₱100,000.00</strong></small>
+            </div>
+            <div class="gov-rule-field">
+              <label for="ruleBottleneckDays">Pending Bottleneck Alert (Days)</label>
+              <input id="ruleBottleneckDays" type="number" min="1" max="60" step="1" value="3" required />
+              <small>Days waiting before flagging a delayed RF/PO</small>
+            </div>
+            <div class="gov-rule-field">
+              <label for="ruleFundsMode">Insufficient Funds Guard</label>
+              <select id="ruleFundsMode">
+                <option value="block">Strict Block (Require Realignment)</option>
+                <option value="warn">Warn Only (Allow Review)</option>
+              </select>
+              <small>Action when Budget Available Balance is insufficient</small>
+            </div>
+            <div class="gov-rule-field">
+              <label for="rulePolicyRef">Policy / Board Resolution Reference</label>
+              <input id="rulePolicyRef" type="text" maxlength="160" placeholder="e.g. Board Res. No. 2026-014" />
+              <small>Reference printed in audit logs on rule updates</small>
+            </div>
+            <div class="gov-rule-field gov-rule-span-2 gov-rule-toggle-row">
+              <label class="gov-switch-label" for="ruleAutoAuditEnabled">
+                <input id="ruleAutoAuditEnabled" type="checkbox" checked />
+                <span>Enable Automated Rule-Based Audit Checks (missing CAF, &lt;3 quotes, missing RR, split purchases)</span>
+              </label>
+              <button type="submit" class="gov-save-rules-btn" aria-label="Save System Rules" title="Save System Rules">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span>Save Rules</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 4D: SECURITY & ACTIVITY LOGS (READ-ONLY) -->
+      <section id="securityLogsView" class="panel-card tab-section hidden">
+        <div class="panel-head gov-sec-head">
+          <div class="gov-sec-title-col">
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+              <h2>Security &amp; Activity Logs</h2>
+            </div>
+          </div>
+          <div class="gov-search-wrap">
+            <svg class="gov-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="securityLogsSearch" class="mini-search gov-search-input" placeholder="Search actor, action, target, or details..." />
+          </div>
+          <button type="button" id="refreshSecurityLogsBtn" class="gov-icon-btn tone-sky gov-sec-refresh-btn" aria-label="Refresh Security Logs" title="Refresh Security Logs">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          </button>
+        </div>
+
+        <div class="gov-kpi-strip">
+          <div class="gov-kpi-card">
+            <span>Total Events</span>
+            <strong id="secKpiTotal">0</strong>
+          </div>
+          <div class="gov-kpi-card">
+            <span>Sign-Ins</span>
+            <strong id="secKpiLogins">0</strong>
+          </div>
+          <div class="gov-kpi-card">
+            <span>Admin &amp; Policy Changes</span>
+            <strong id="secKpiConfig">0</strong>
+          </div>
+          <div class="gov-kpi-card is-alert">
+            <span>Security Alerts</span>
+            <strong id="secKpiAlerts">0</strong>
+          </div>
+        </div>
+
+        <div class="gov-cat-strip" role="group" aria-label="Filter Security Logs by Category">
+          <button type="button" class="gov-cat-pill active" data-sec-cat="all" aria-pressed="true">All</button>
+          <button type="button" class="gov-cat-pill" data-sec-cat="logins" aria-pressed="false">Logins</button>
+          <button type="button" class="gov-cat-pill" data-sec-cat="users" aria-pressed="false">Users &amp; Roles</button>
+          <button type="button" class="gov-cat-pill" data-sec-cat="signatures" aria-pressed="false">Signatures</button>
+          <button type="button" class="gov-cat-pill" data-sec-cat="config" aria-pressed="false">System Rules</button>
+          <button type="button" class="gov-cat-pill is-alert" data-sec-cat="alerts" aria-pressed="false">Alerts</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Category</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="securityLogsBody">
+              <tr><td colspan="5" class="empty-cell">Loading security logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
 
 
       <!-- VIEW 5: UNIFIED HISTORY (Left Tab: Login, Right Tab: Signatures) -->
@@ -237,7 +430,10 @@
         <div id="historySignaturePane" class="history-tab-pane" role="tabpanel" aria-labelledby="historyTabSigBtn">
           <div class="panel-head">
             <div>
-              <h2>Signatures</h2>
+              <div class="panel-title-row">
+                <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg></span>
+                <h2>Signatures</h2>
+              </div>
             </div>
             <input
               type="text"
@@ -275,19 +471,20 @@
         <button type="button" class="ghost-3d-btn admin-back-btn" data-close-modal="fmPreviewModal" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
         <div class="fm-modal-actions">
           <button type="button" id="adminPrintFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="adminCloseFmModalBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
       <div id="adminFmModalFormContainer"></div>
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
   <script src="../../js/firebase-config.js"></script>
   <script src="../../js/data-service.js"></script>
   <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/user_popover.js"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/user_popover.js?v=282"></script>
   <div id="adminSigConfirmModal" class="fm-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminSigConfirmTitle">
     <div class="fm-modal-dialog" style="max-width:440px;padding:1.4rem;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.7rem;">
@@ -302,8 +499,9 @@
     </div>
   </div>
 
-  <script src="../../js/admin/dashboard.js"></script>
-  <script type="module" src="../../js/admin/admin_config_audit.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <script src="../../js/admin/dashboard.js?v=320"></script>
+  <script type="module" src="../../js/admin/admin_config_audit.js?v=280"></script>
+  <script src="../../js/admin/admin_governance.js?v=283"></script>
+  <script src="../../js/shared/pwa_install.js?v=280"></script>
 </body>
 </html>

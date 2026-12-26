@@ -5,7 +5,7 @@
  * ========================================================================== */
 
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -14,6 +14,7 @@ import {
   getDocs,
   setDoc,
   serverTimestamp,
+  onEffectiveAuthStateChanged,
 } from '/js/pg-firestore-client.js';
 
 const escapeHtml = (v) =>
@@ -207,7 +208,7 @@ async function init() {
   const app = getApps().length ? getApps()[0] : initializeApp(cfg);
   auth = getAuth(app);
   db = cfg.firestoreDatabaseId ? getFirestore(app, cfg.firestoreDatabaseId) : getFirestore(app);
-  onAuthStateChanged(auth, (user) => {
+  onEffectiveAuthStateChanged(auth, (user) => {
     currentUser = user || null;
   });
 }

@@ -191,15 +191,21 @@
 
   function renderRequisitionSelector(reqs) {
     if (!bacReqSelect) return;
-    bacReqCountBadge.textContent = reqs.length;
+    const activeReqs = (Array.isArray(reqs) ? reqs : []).filter(
+      (r) => r && !Store.isReturnedOrDisapprovedReq?.(r) && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
+    );
+    bacReqCountBadge.textContent = activeReqs.length;
 
-    if (!reqs.length) {
+    if (!activeReqs.length) {
       bacReqSelect.innerHTML = '<option value="">No requisitions found</option>';
       return;
     }
 
-    const currentVal = selectedReqNo || reqs[0].rf_control_no;
-    bacReqSelect.innerHTML = reqs
+    const currentVal =
+      activeReqs.some((r) => String(r.rf_control_no) === String(selectedReqNo))
+        ? selectedReqNo
+        : activeReqs[0].rf_control_no;
+    bacReqSelect.innerHTML = activeReqs
       .map((r) => {
         const merged = Store.buildMergedBacAbstract(r);
         const absLabel = merged?.abstractNo ? ` [${merged.abstractNo}]` : '';
@@ -262,7 +268,10 @@
     if (!bacReqTableBody) return;
     const q = (bacListSearch?.value || '').trim().toLowerCase();
 
-    const filtered = reqs.filter((r) => {
+    const activeReqs = (Array.isArray(reqs) ? reqs : []).filter(
+      (r) => r && !Store.isReturnedOrDisapprovedReq?.(r) && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
+    );
+    const filtered = activeReqs.filter((r) => {
       if (!q) return true;
       const merged = Store.buildMergedBacAbstract(r);
       return `${r.rf_control_no} ${r.requestor} ${r.department} ${r.purpose} ${r.current_stage} ${r.status} ${merged?.abstractNo || ''} ${merged?.canvassProposalNo || ''} ${merged?.fundSource || ''}`
@@ -298,6 +307,8 @@
         const estTotal = Store.computeRequisitionTotal(r);
         const amountDisplay = awardedTotal > 0 ? awardedTotal : estTotal;
         const amountLabel = awardedTotal > 0 ? 'Awarded' : 'Est.';
+        const aging = Store.computePendingAging ? Store.computePendingAging(r) : { rowClass: '' };
+        const agingMetaHtml = Store.buildAgingMetaHtml ? Store.buildAgingMetaHtml(r) : '';
         const badgeCls =
           r.status === 'Approved' || r.status === 'Completed'
             ? 'success'
@@ -306,7 +317,7 @@
               : 'warn';
 
         return `
-          <tr class="smart-click-row" data-open-bac-row="${escapeHtml(r.rf_control_no)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(r.rf_control_no)}">
+          <tr class="smart-click-row${aging.rowClass ? ` ${aging.rowClass}` : ''}" data-open-bac-row="${escapeHtml(r.rf_control_no)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(r.rf_control_no)}">
             <td>
               <strong>${escapeHtml(r.rf_control_no)}</strong>
               <div><small style="color:var(--text-muted);">${escapeHtml(r.date || '')}</small></div>
@@ -318,6 +329,7 @@
             <td>
               <span class="stage-pill">${escapeHtml(r.current_stage || '')}</span>
               <div><span class="role-pill-badge ${badgeCls}" style="margin-top:0.2rem;">${escapeHtml(r.status)}</span></div>
+              ${agingMetaHtml}
             </td>
             <td>
               <strong>${absDisplay}</strong>
@@ -371,7 +383,7 @@
 
     const userSlots = getUserBacSlotKeys();
     const activeReqs = (Array.isArray(reqs) ? reqs : []).filter(
-      (r) => r && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
+      (r) => r && !Store.isReturnedOrDisapprovedReq?.(r) && !['Cancelled', 'Returned', 'Disapproved'].includes(r.status)
     );
 
     const needsMySig = [];
@@ -509,14 +521,14 @@
       return Object.assign({}, popUser, {
         uid: fbUser?.uid || popUser.uid || '',
         email: fbUser?.email || popUser.email || '',
-        full_name: popUser.full_name || popUser.name || fbUser?.displayName || '',
+        full_name: popUser.full_name || popUser.fullName || popUser.name || fbUser?.displayName || '',
       });
     }
     if (fbUser && (fbUser.uid || fbUser.email || fbUser.displayName)) {
       return {
         uid: fbUser.uid || '',
         email: fbUser.email || '',
-        full_name: fbUser.displayName || document.body?.dataset?.userName || '',
+        full_name: fbUser.full_name || fbUser.fullName || fbUser.displayName || document.body?.dataset?.userName || '',
         role: document.body?.dataset?.userRole || 'BAC Member',
         department: document.body?.dataset?.userDept || 'BAC',
       };
@@ -551,6 +563,7 @@
 
   function classifyOwnBucket(req) {
     if (!req) return 'pending';
+    if (Store.isReturnedOrDisapprovedReq?.(req)) return 'returned';
     if (req.status === 'Approved' || req.status === 'Completed') return 'approved';
     if (req.status === 'Returned' || req.status === 'Disapproved' || req.status === 'Cancelled') {
       return 'returned';
@@ -1207,8 +1220,17 @@
 
   printBacBtn?.addEventListener('click', () => {
     scheduleBacInlineSave(true);
-    document.body.classList.remove('printing-fm-modal');
-    window.print();
+    if (Store.triggerSmartPrint) {
+      Store.triggerSmartPrint({
+        targetSelector: '#bacFormPreviewContainer .bac-form-sheet',
+        modalMode: false,
+        orientation: 'landscape',
+        fileName: `BAC-Abstract-${selectedReqNo || 'Sheet'}.pdf`,
+      });
+    } else {
+      document.body.classList.remove('printing-fm-modal');
+      window.print();
+    }
   });
 
   // Self-service Requisition Form events
@@ -1329,20 +1351,22 @@
 
     const submitBtn = approverReqForm?.querySelector?.('[type="submit"]') || null;
     if (submitBtn?.disabled) return;
-
-    const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
-      ? await window.LeyecoUserPopover.obtainActionSignature({
-          actionLabel: 'submit Requisition Form',
-          roleKey: u.role || 'BAC Secretary',
-        })
-      : Store.getCurrentUserSignatureState?.(u.role || 'BAC Secretary')?.specimenSignature || '';
-
-    if (!signatureDataUrl) {
-      return;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.classList.add('is-loading');
     }
 
-    if (submitBtn) submitBtn.disabled = true;
     try {
+      const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
+        ? await window.LeyecoUserPopover.obtainActionSignature({
+            actionLabel: 'submit Requisition Form',
+            roleKey: u.role || 'BAC Secretary',
+          })
+        : Store.getCurrentUserSignatureState?.(u.role || 'BAC Secretary')?.specimenSignature || '';
+
+      if (!signatureDataUrl) {
+        return;
+      }
       if (editingOwnReqId && (Store.resubmitRequisitionAsync || Store.resubmitRequisition)) {
         const updated = await (Store.resubmitRequisitionAsync
           ? Store.resubmitRequisitionAsync({
@@ -1422,7 +1446,10 @@
     } catch (err) {
       showBanner(approverReqBanner, err?.message || 'Failed to save requisition to Cloud Firestore. Please try again.', true);
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('is-loading');
+      }
     }
   });
 
@@ -1559,15 +1586,24 @@
   bindSafeBackdropClose(fmPreviewModal, closeFmModal);
 
   printFmPreviewBtn?.addEventListener('click', () => {
-    document.body.classList.add('printing-fm-modal');
-    window.addEventListener(
-      'afterprint',
-      () => {
-        document.body.classList.remove('printing-fm-modal');
-      },
-      { once: true }
-    );
-    window.print();
+    if (Store.triggerSmartPrint) {
+      Store.triggerSmartPrint({
+        targetSelector: '#fmPreviewContainer .fm-pur-05-sheet',
+        modalMode: true,
+        orientation: 'portrait',
+        fileName: `FM-PUR-05-${selectedReqNo || 'Preview'}.pdf`,
+      });
+    } else {
+      document.body.classList.add('printing-fm-modal');
+      window.addEventListener(
+        'afterprint',
+        () => {
+          document.body.classList.remove('printing-fm-modal');
+        },
+        { once: true }
+      );
+      window.print();
+    }
   });
 
   // BAC Committee Signatory Slots & Live Signature Pads (Inline Card + Modal)
@@ -1657,7 +1693,7 @@
     const existing = merged?.signatories?.[key];
     const u = resolveCurrentUserObj();
     const sigState = Store.getCurrentUserSignatureState?.();
-    const signedInName = String(sigState?.fullName || u.full_name || u.name || '').trim();
+    const signedInName = String(u.full_name || u.fullName || u.name || sigState?.fullName || '').trim();
     const resolvedName =
       ownSlots.includes(key) && signedInName
         ? signedInName
@@ -1767,7 +1803,7 @@
   }
 
   submitBacInlineSignBtn?.addEventListener('click', async () => {
-    if (isSigningAbstract) return;
+    if (isSigningAbstract || submitBacInlineSignBtn.disabled) return;
     hideBanner(bacInlineSigBanner);
     const req = getSelectedRequisition();
     if (!req) return;
@@ -1779,18 +1815,34 @@
       );
       return;
     }
-    const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
-      ? await window.LeyecoUserPopover.obtainActionSignature({
-          actionLabel: 'sign the BAC Abstract',
-        })
-      : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    isSigningAbstract = true;
+    submitBacInlineSignBtn.disabled = true;
+    submitBacInlineSignBtn.classList.add('is-loading');
+    let signatureDataUrl = '';
+    try {
+      signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
+        ? await window.LeyecoUserPopover.obtainActionSignature({
+            actionLabel: 'sign the BAC Abstract',
+          })
+        : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    } finally {
+      isSigningAbstract = false;
+      if (!signatureDataUrl) {
+        submitBacInlineSignBtn.disabled = false;
+        submitBacInlineSignBtn.classList.remove('is-loading');
+      }
+    }
     if (!signatureDataUrl) return;
-    await signBacAbstractWithSignature(
-      getDefaultSlotKeyForCurrentUser(),
-      signatureDataUrl,
-      bacInlineSigBanner,
-      submitBacInlineSignBtn
-    );
+    try {
+      await signBacAbstractWithSignature(
+        getDefaultSlotKeyForCurrentUser(),
+        signatureDataUrl,
+        bacInlineSigBanner,
+        submitBacInlineSignBtn
+      );
+    } finally {
+      submitBacInlineSignBtn.classList.remove('is-loading');
+    }
   });
 
   function populateSignSlotOptions(preferredKey) {
@@ -1846,7 +1898,7 @@
   }
 
   async function openBacSignModal(preferredKey) {
-    if (isSigningAbstract) return;
+    if (isSigningAbstract || openBacSignBtn?.disabled) return;
     const req = getSelectedRequisition();
     if (!req) return;
     if (Store.isSelfApprovalBlocked?.(req)) {
@@ -1863,13 +1915,31 @@
         ? preferredKey
         : getDefaultSlotKeyForCurrentUser();
 
-    const signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
-      ? await window.LeyecoUserPopover.obtainActionSignature({
-          actionLabel: 'sign the BAC Abstract',
-        })
-      : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    isSigningAbstract = true;
+    if (openBacSignBtn) {
+      openBacSignBtn.disabled = true;
+      openBacSignBtn.classList.add('is-loading');
+    }
+    let signatureDataUrl = '';
+    try {
+      signatureDataUrl = window.LeyecoUserPopover?.obtainActionSignature
+        ? await window.LeyecoUserPopover.obtainActionSignature({
+            actionLabel: 'sign the BAC Abstract',
+          })
+        : Store.getCurrentUserSignatureState?.()?.specimenSignature || '';
+    } finally {
+      isSigningAbstract = false;
+      if (!signatureDataUrl && openBacSignBtn) {
+        openBacSignBtn.disabled = false;
+        openBacSignBtn.classList.remove('is-loading');
+      }
+    }
     if (!signatureDataUrl) return;
-    await signBacAbstractWithSignature(targetSlotKey, signatureDataUrl, bacMessage, openBacSignBtn);
+    try {
+      await signBacAbstractWithSignature(targetSlotKey, signatureDataUrl, bacMessage, openBacSignBtn);
+    } finally {
+      if (openBacSignBtn) openBacSignBtn.classList.remove('is-loading');
+    }
   }
 
   openBacSignBtn?.addEventListener('click', () => openBacSignModal());
@@ -1907,6 +1977,7 @@
 
     isSigningAbstract = true;
     confirmLiveSigBtn.disabled = true;
+    confirmLiveSigBtn.classList.add('is-loading');
     try {
       if (
         Store.canRunSignatureMatchNow?.({ phase: 'action' }) &&
@@ -1950,6 +2021,7 @@
     } finally {
       isSigningAbstract = false;
       confirmLiveSigBtn.disabled = false;
+      confirmLiveSigBtn.classList.remove('is-loading');
     }
   });
 

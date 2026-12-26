@@ -7,7 +7,7 @@
  */
 
 import { getApps } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 
 function randomId(len = 20) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -126,37 +126,114 @@ async function pgFetch(url, init = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Real-time Event Listener Hub (SSE /api/db/events + local mutation bus)
+// Query / Doc Deduplication Cache & Real-time Event Listener Hub
 // ---------------------------------------------------------------------------
 const snapshotListeners = new Set();
 let sharedEventSource = null;
 let sseReconnectTimer = null;
+let visibilityBound = false;
 
-function notifyMatchingListeners(changedCol = '') {
+const inFlightQueries = new Map();
+const recentQueryCache = new Map(); // key -> { col, ts, rawJson, docs }
+const inFlightDocs = new Map();
+const recentDocCache = new Map(); // key -> { col, ts, rawJson, exists, data }
+const lastCollectionNotifiedAt = new Map(); // col -> ts (dedupes pg_changed + workflow_changed)
+const QUERY_CACHE_TTL_MS = 850;
+
+function invalidateCollectionCache(col = '') {
+  if (!col) {
+    recentQueryCache.clear();
+    recentDocCache.clear();
+    return;
+  }
+  for (const [k, entry] of recentQueryCache.entries()) {
+    if (entry.col === col) recentQueryCache.delete(k);
+  }
+  for (const [k, entry] of recentDocCache.entries()) {
+    if (entry.col === col) recentDocCache.delete(k);
+  }
+}
+
+function notifyMatchingListeners(changedCol = '', { fromLocal = false } = {}) {
+  const colKey = String(changedCol || '').trim();
+  const now = Date.now();
+  // Coalesce duplicate SSE events (e.g. pg_changed + workflow_changed emitted 2ms apart for the same col)
+  if (!fromLocal && colKey) {
+    const prevAt = lastCollectionNotifiedAt.get(colKey) || 0;
+    if (now - prevAt < 420) {
+      return;
+    }
+  }
+  if (colKey) {
+    lastCollectionNotifiedAt.set(colKey, now);
+  }
+  invalidateCollectionCache(colKey);
+
+  const isHidden = typeof document !== 'undefined' && document.hidden === true;
   for (const listener of Array.from(snapshotListeners)) {
-    if (!changedCol || !listener.col || listener.col === changedCol) {
-      listener.trigger();
+    if (!colKey || !listener.col || listener.col === colKey) {
+      if (isHidden && !fromLocal) {
+        listener.dirtyWhileHidden = true;
+      } else {
+        listener.dirtyWhileHidden = false;
+        listener.trigger();
+      }
     }
   }
 }
 
+function ensureVisibilityResume() {
+  if (visibilityBound || typeof document === 'undefined') return;
+  visibilityBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    for (const listener of Array.from(snapshotListeners)) {
+      if (listener.dirtyWhileHidden) {
+        listener.dirtyWhileHidden = false;
+        listener.trigger();
+      }
+    }
+  });
+}
+
 function ensureSharedSse() {
+  ensureVisibilityResume();
   if (typeof EventSource === 'undefined' || sharedEventSource) return;
   try {
     sharedEventSource = new EventSource('/api/db/events');
-    const handleEvt = (ev) => {
+    const handleColEvt = (ev) => {
       let col = '';
+      let reason = '';
       try {
         const parsed = JSON.parse(ev.data || '{}');
-        col = String(parsed.col || '');
+        col = String(parsed.col || '').trim();
+        reason = String(parsed.reason || '').trim();
       } catch {
         col = '';
       }
+      if (!col && reason === 'user_login') {
+        // User login does not mutate active procurement tables on other sessions
+        return;
+      }
+      if (!col && reason) {
+        if (reason.includes('requisition')) col = 'requisitions';
+        else if (reason.includes('sig_request')) col = 'signature_change_requests';
+        else if (reason.includes('sig_history')) col = 'signature_history';
+      }
       notifyMatchingListeners(col);
     };
-    sharedEventSource.addEventListener('pg_changed', handleEvt);
-    sharedEventSource.addEventListener('workflow_changed', () => notifyMatchingListeners(''));
-    sharedEventSource.addEventListener('users_changed', () => notifyMatchingListeners('users'));
+    sharedEventSource.addEventListener('pg_changed', handleColEvt);
+    sharedEventSource.addEventListener('workflow_changed', handleColEvt);
+    sharedEventSource.addEventListener('users_changed', (ev) => {
+      let col = 'users';
+      try {
+        const parsed = JSON.parse(ev.data || '{}');
+        if (parsed.col) col = String(parsed.col).trim();
+      } catch {
+        col = 'users';
+      }
+      notifyMatchingListeners(col);
+    });
     sharedEventSource.onerror = () => {
       try {
         sharedEventSource?.close();
@@ -177,7 +254,7 @@ function ensureSharedSse() {
 }
 
 function emitLocalMutation(col) {
-  notifyMatchingListeners(col);
+  notifyMatchingListeners(col, { fromLocal: true });
   try {
     window.dispatchEvent(new CustomEvent('leyeco:pg-mutated', { detail: { col } }));
   } catch {
@@ -354,31 +431,105 @@ function resolveArrayUnions(payload, existingData) {
   return out;
 }
 
-export async function getDoc(docRef) {
-  const q = docRef.subPath ? `?subPath=${encodeURIComponent(docRef.subPath)}` : '';
-  const res = await pgFetch(`/api/pg/doc/${encodeURIComponent(docRef.col)}/${encodeURIComponent(docRef.id)}${q}`, {
-    method: 'GET',
+function buildDocCacheKey(docRef) {
+  return `${docRef.col}|${docRef.id}|${docRef.subPath || ''}`;
+}
+
+function buildQueryCacheKey(qObj) {
+  return JSON.stringify({
+    col: qObj.colRef.col,
+    subPath: qObj.colRef.subPath || '',
+    filters: qObj.filters || [],
+    orderBy: qObj.orderBy || [],
+    limitCount: qObj.limitCount || 0,
   });
-  return makeDocSnapshot(docRef, res.exists, res.data);
+}
+
+async function fetchDocRawDeduped(docRef, { bypassCache = false } = {}) {
+  const key = buildDocCacheKey(docRef);
+  if (!bypassCache) {
+    const cached = recentDocCache.get(key);
+    if (cached && Date.now() - cached.ts < QUERY_CACHE_TTL_MS) {
+      return cached;
+    }
+  }
+  if (inFlightDocs.has(key)) {
+    return inFlightDocs.get(key);
+  }
+  const q = docRef.subPath ? `?subPath=${encodeURIComponent(docRef.subPath)}` : '';
+  const promise = pgFetch(`/api/pg/doc/${encodeURIComponent(docRef.col)}/${encodeURIComponent(docRef.id)}${q}`, {
+    method: 'GET',
+  })
+    .then((res) => {
+      const exists = Boolean(res?.exists);
+      const data = res?.data;
+      let rawJson = '';
+      try {
+        rawJson = JSON.stringify({ exists, data });
+      } catch {
+        rawJson = String(Date.now());
+      }
+      const entry = { col: docRef.col, ts: Date.now(), exists, data, rawJson };
+      recentDocCache.set(key, entry);
+      if (recentDocCache.size > 160) recentDocCache.clear();
+      return entry;
+    })
+    .finally(() => {
+      inFlightDocs.delete(key);
+    });
+  inFlightDocs.set(key, promise);
+  return promise;
+}
+
+async function fetchQueryRawDeduped(qObj, { bypassCache = false } = {}) {
+  const key = buildQueryCacheKey(qObj);
+  if (!bypassCache) {
+    const cached = recentQueryCache.get(key);
+    if (cached && Date.now() - cached.ts < QUERY_CACHE_TTL_MS) {
+      return cached;
+    }
+  }
+  if (inFlightQueries.has(key)) {
+    return inFlightQueries.get(key);
+  }
+  const promise = pgFetch('/api/pg/query', {
+    method: 'POST',
+    body: key,
+  })
+    .then((res) => {
+      const docs = Array.isArray(res?.docs) ? res.docs : [];
+      let rawJson = '';
+      try {
+        rawJson = JSON.stringify(docs);
+      } catch {
+        rawJson = String(Date.now());
+      }
+      const entry = { col: qObj.colRef.col, ts: Date.now(), docs, rawJson };
+      recentQueryCache.set(key, entry);
+      if (recentQueryCache.size > 120) recentQueryCache.clear();
+      return entry;
+    })
+    .finally(() => {
+      inFlightQueries.delete(key);
+    });
+  inFlightQueries.set(key, promise);
+  return promise;
+}
+
+export async function getDoc(docRef) {
+  const entry = await fetchDocRawDeduped(docRef);
+  return makeDocSnapshot(docRef, entry.exists, entry.data);
 }
 
 export async function getDocFromServer(docRef) {
-  return getDoc(docRef);
+  const entry = await fetchDocRawDeduped(docRef, { bypassCache: true });
+  return makeDocSnapshot(docRef, entry.exists, entry.data);
 }
 
 export async function getDocs(target) {
   const qObj = target.__type === 'query' ? target : query(target);
-  const res = await pgFetch('/api/pg/query', {
-    method: 'POST',
-    body: JSON.stringify({
-      col: qObj.colRef.col,
-      subPath: qObj.colRef.subPath || '',
-      filters: qObj.filters || [],
-      orderBy: qObj.orderBy || [],
-      limitCount: qObj.limitCount || 0,
-    }),
-  });
-  return makeQuerySnapshot(qObj.colRef, res.docs || []);
+  const entry = await fetchQueryRawDeduped(qObj);
+  return makeQuerySnapshot(qObj.colRef, entry.docs);
 }
 
 export async function setDoc(docRef, data, opts = {}) {
@@ -443,6 +594,7 @@ export function onSnapshot(target, onNext, onError) {
   let active = true;
   let inFlight = false;
   let pendingTrigger = false;
+  let lastRawFingerprint = null;
   const targetCol = target.__type === 'doc'
     ? target.col
     : target.__type === 'query'
@@ -457,7 +609,21 @@ export function onSnapshot(target, onNext, onError) {
     }
     inFlight = true;
     try {
-      const snap = target.__type === 'doc' ? await getDoc(target) : await getDocs(target);
+      let snap;
+      let fingerprint = '';
+      if (target.__type === 'doc') {
+        const entry = await fetchDocRawDeduped(target);
+        fingerprint = entry.rawJson;
+        if (fingerprint === lastRawFingerprint) return;
+        snap = makeDocSnapshot(target, entry.exists, entry.data);
+      } else {
+        const qObj = target.__type === 'query' ? target : query(target);
+        const entry = await fetchQueryRawDeduped(qObj);
+        fingerprint = entry.rawJson;
+        if (fingerprint === lastRawFingerprint) return;
+        snap = makeQuerySnapshot(qObj.colRef, entry.docs);
+      }
+      lastRawFingerprint = fingerprint;
       if (active && typeof onNext === 'function') {
         onNext(snap);
       }
@@ -469,7 +635,7 @@ export function onSnapshot(target, onNext, onError) {
       inFlight = false;
       if (active && pendingTrigger) {
         pendingTrigger = false;
-        setTimeout(runFetch, 120);
+        setTimeout(runFetch, 180);
       }
     }
   };
@@ -477,10 +643,11 @@ export function onSnapshot(target, onNext, onError) {
   let debounceTimer = null;
   const entry = {
     col: targetCol,
+    dirtyWhileHidden: false,
     trigger: () => {
       if (!active) return;
       if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(runFetch, 150);
+      debounceTimer = setTimeout(runFetch, 220);
     },
   };
 
@@ -567,4 +734,103 @@ export async function uploadBytes(storageRefObj, file) {
 export async function getDownloadURL(storageRefObj) {
   if (storageRefObj?.__uploadedUrl) return storageRefObj.__uploadedUrl;
   throw new Error('File URL unavailable');
+}
+
+// ---------------------------------------------------------------------------
+// Unified Auth Session Resolver (Firebase Auth + Server Email/Password Cookie)
+// ---------------------------------------------------------------------------
+let cachedServerActor = null;
+let cachedServerActorAt = 0;
+let serverSessionInFlight = null;
+
+export function clearCachedServerSession() {
+  cachedServerActor = null;
+  cachedServerActorAt = 0;
+  serverSessionInFlight = null;
+}
+
+function buildServerSessionActor(u) {
+  if (!u || typeof u !== 'object') return null;
+  const email = String(u.email || '').trim().toLowerCase();
+  const uid = String(u.uid || (u.id ? `local_${u.id}` : '')).trim();
+  const status = String(u.status || '').trim().toLowerCase();
+  if (!email || !uid || status !== 'active') return null;
+  const candidateName = String(u.full_name || u.fullName || u.name || u.displayName || '').trim();
+  const displayName = candidateName || email.split('@')[0] || 'Staff';
+  const roles = Array.isArray(u.roles) && u.roles.length
+    ? u.roles.map((r) => String(r || '').trim()).filter(Boolean)
+    : [u.role, u.secondary_role].map((r) => String(r || '').trim()).filter(Boolean);
+  return {
+    uid,
+    email,
+    displayName,
+    full_name: candidateName || displayName,
+    fullName: candidateName || displayName,
+    name: candidateName || displayName,
+    emailVerified: u.email_verified !== false,
+    isAnonymous: false,
+    isServerSession: true,
+    role: String(u.role || roles[0] || '').trim(),
+    secondaryRole: String(u.secondary_role || roles[1] || '').trim(),
+    roles,
+    status: 'active',
+    providerData: [{ providerId: 'password', displayName, email, photoURL: u.avatar_url || null }],
+    getIdToken: async () => '',
+    getIdTokenResult: async () => ({
+      claims: { email_verified: true },
+      signInProvider: 'password',
+    }),
+  };
+}
+
+export async function resolveEffectiveAuthUser(auth, { forceRefresh = false } = {}) {
+  const fbUser = auth?.currentUser || null;
+  if (fbUser && fbUser.emailVerified) {
+    return fbUser;
+  }
+  if (!forceRefresh && cachedServerActor && Date.now() - cachedServerActorAt < 15000) {
+    return cachedServerActor;
+  }
+  if (serverSessionInFlight && !forceRefresh) {
+    return await serverSessionInFlight;
+  }
+  const run = (async () => {
+    try {
+      const resp = await fetch('/api/db/auth/session', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!resp.ok) {
+        cachedServerActor = null;
+        cachedServerActorAt = Date.now();
+        return null;
+      }
+      const data = await resp.json().catch(() => null);
+      const actor = data?.authenticated && data?.user ? buildServerSessionActor(data.user) : null;
+      cachedServerActor = actor;
+      cachedServerActorAt = Date.now();
+      return actor;
+    } catch {
+      return cachedServerActor || null;
+    } finally {
+      if (serverSessionInFlight === run) {
+        serverSessionInFlight = null;
+      }
+    }
+  })();
+  serverSessionInFlight = run;
+  return await run;
+}
+
+export function onEffectiveAuthStateChanged(auth, callback) {
+  if (!auth || typeof callback !== 'function') return () => {};
+  return onAuthStateChanged(auth, async (fbUser) => {
+    if (fbUser) {
+      callback(fbUser);
+      return;
+    }
+    const serverActor = await resolveEffectiveAuthUser(auth);
+    callback(serverActor || null);
+  });
 }

@@ -1228,6 +1228,10 @@ function openPendingUserInfoModal(u) {
         <strong class="lh-detail-val">${escapeHtml(regDate)}</strong>
       </div>
       <div class="lh-detail-item lh-detail-span-2">
+        <label class="lh-detail-label" for="pendingModalFullName">Full Name</label>
+        <input id="pendingModalFullName" type="text" class="admin-decision-input" maxlength="120" value="${escapeHtml(liveUser.full_name || '')}" placeholder="Enter staff full name" />
+      </div>
+      <div class="lh-detail-item lh-detail-span-2">
         <span class="lh-detail-label">Department</span>
         <select id="pendingModalDepartment" class="role-select pending-modal-role-select" title="Department">
           ${departmentOptionsHtml(currentDept)}
@@ -1290,6 +1294,7 @@ function openPendingUserInfoModal(u) {
   backdrop.appendChild(card);
   document.body.appendChild(backdrop);
 
+  const modalNameEl = card.querySelector('#pendingModalFullName');
   const modalDeptEl = card.querySelector('#pendingModalDepartment');
   const modalRoleEl = card.querySelector('#pendingModalPrimaryRole');
   const modalSecRoleEl = card.querySelector('#pendingModalSecondaryRole');
@@ -1320,9 +1325,15 @@ function openPendingUserInfoModal(u) {
   card.querySelector('#pendingInfoCloseBtn')?.addEventListener('click', closeModal);
   const saveInfoBtn = card.querySelector('#pendingInfoSaveBtn');
   saveInfoBtn?.addEventListener('click', async () => {
+    const chosenName = String(modalNameEl?.value || '').replace(/\s+/g, ' ').trim();
     const chosenRole = String(modalRoleEl?.value || '').trim();
     const chosenSec = sanitizeSecondaryRoleForPrimary(chosenRole, modalSecRoleEl?.value || '');
     const chosenDept = String(modalDeptEl?.value || '').trim();
+    if (chosenName.length < 2) {
+      showBanner('Please enter a valid full name (at least 2 characters).', true);
+      modalNameEl?.focus();
+      return;
+    }
     if (!chosenRole) {
       showBanner('Please select a system role before saving.', true);
       modalRoleEl?.focus();
@@ -1336,6 +1347,7 @@ function openPendingUserInfoModal(u) {
     saveInfoBtn.style.opacity = '0.5';
     try {
       const ok = await updateUserRole(latest.id, {
+        full_name: chosenName,
         role: chosenRole,
         secondaryRole: chosenSec,
         department: chosenDept || undefined,
@@ -1350,19 +1362,30 @@ function openPendingUserInfoModal(u) {
     }
   });
   card.querySelector('#pendingInfoApproveBtn')?.addEventListener('click', () => {
+    const chosenName = String(modalNameEl?.value || '').replace(/\s+/g, ' ').trim();
     const chosenRole = String(modalRoleEl?.value || '').trim();
     const chosenSec = sanitizeSecondaryRoleForPrimary(chosenRole, modalSecRoleEl?.value || '');
     const chosenDept = String(modalDeptEl?.value || '').trim();
     if (roleSel) roleSel.value = chosenRole;
     if (secRoleSel) secRoleSel.value = chosenSec;
     if (deptSel && chosenDept) deptSel.value = chosenDept;
+    if (chosenName.length < 2) {
+      showBanner('Please enter a valid full name (at least 2 characters).', true);
+      modalNameEl?.focus();
+      return;
+    }
     if (!chosenRole) {
       showBanner('Please select a system role before approving and activating this account.', true);
       modalRoleEl?.focus();
       return;
     }
     closeModal();
-    approveUser(liveUser.id, { role: chosenRole, secondaryRole: chosenSec, department: chosenDept || undefined });
+    approveUser(liveUser.id, {
+      full_name: chosenName,
+      role: chosenRole,
+      secondaryRole: chosenSec,
+      department: chosenDept || undefined,
+    });
   });
   card.querySelector('#pendingInfoToggleStatusBtn')?.addEventListener('click', () => {
     const latest = findLiveUserFromDataset(backdrop) || liveUser;
@@ -1475,6 +1498,10 @@ function openManagedUserInfoModal(u) {
         </div>
       </div>` : ''}
       <div class="lh-detail-item lh-detail-span-2">
+        <label class="lh-detail-label" for="managedModalFullName">Full Name</label>
+        <input id="managedModalFullName" type="text" class="admin-decision-input" maxlength="120" value="${escapeHtml(liveUser.full_name || '')}" placeholder="Enter staff full name" />
+      </div>
+      <div class="lh-detail-item lh-detail-span-2">
         <span class="lh-detail-label">Department</span>
         <select id="managedModalDepartment" class="role-select pending-modal-role-select" title="Department">
           ${departmentOptionsHtml(currentDept)}
@@ -1512,6 +1539,7 @@ function openManagedUserInfoModal(u) {
   backdrop.appendChild(card);
   document.body.appendChild(backdrop);
 
+  const managedNameEl = card.querySelector('#managedModalFullName');
   const managedDeptEl = card.querySelector('#managedModalDepartment');
   managedDeptEl?.addEventListener('change', () => {
     managedDeptEl.dataset.dirty = '1';
@@ -1526,7 +1554,13 @@ function openManagedUserInfoModal(u) {
   card.querySelector('#managedInfoCloseBtn')?.addEventListener('click', closeModal);
   const managedSaveBtn = card.querySelector('#managedInfoSaveBtn');
   managedSaveBtn?.addEventListener('click', async () => {
+    const nextName = String(managedNameEl?.value || '').replace(/\s+/g, ' ').trim();
     const nextDept = String(managedDeptEl?.value || '').trim();
+    if (nextName.length < 2) {
+      showBanner('Please enter a valid full name (at least 2 characters).', true);
+      managedNameEl?.focus();
+      return;
+    }
     if (!nextDept) {
       showBanner('Please select a department before saving.', true);
       managedDeptEl?.focus();
@@ -1537,7 +1571,7 @@ function openManagedUserInfoModal(u) {
     managedSaveBtn.disabled = true;
     managedSaveBtn.style.opacity = '0.5';
     try {
-      const ok = await updateUserRole(latest.id, { department: nextDept });
+      const ok = await updateUserRole(latest.id, { full_name: nextName, department: nextDept });
       if (ok) {
         if (managedDeptEl) managedDeptEl.dataset.dirty = '0';
         closeModal();
@@ -1956,7 +1990,7 @@ function renderTables() {
           ? `<div class="row-select-wrap"><span class="row-select-check" aria-hidden="true">${isSelected ? CHECKMARK_MINI_SVG : ''}</span>${staffInner}</div>`
           : `<strong>${escapeHtml(u.full_name)}</strong><small>${escapeHtml(u.email)}</small>`;
         return `
-          <tr class="login-history-hold-row${isSelected ? ' is-selected' : ''}" data-managed-row-index="${idx}" data-id="${u.id}" title="${managedSelectMode ? 'Tap to select or unselect' : 'Tap to view details, signature & department • Hold for more options'}">
+          <tr class="login-history-hold-row${isSelected ? ' is-selected' : ''}" data-row-detail-custom="1" data-managed-row-index="${idx}" data-id="${u.id}" title="${managedSelectMode ? 'Tap to select or unselect' : 'Tap to view details, signature & department • Hold for more options'}">
             <td class="user-meta">${firstCellHtml}</td>
             <td>
               <select class="role-select dept-select" data-dept-select="${u.id}" title="Department">
@@ -2053,6 +2087,7 @@ async function loadUsers({ force = false } = {}) {
     allUsers = cachedLive;
     lastUsersSnapshot = JSON.stringify(allUsers);
     renderTables();
+    window.LeyecoAdminGovernance?.refreshDeptCounts?.();
     syncPendingCloudUsers(allUsers);
     if (!force && sdk?.isLiveSyncActive?.()) {
       return;
@@ -2091,6 +2126,7 @@ async function loadUsers({ force = false } = {}) {
       allUsers = data.users || [];
       lastUsersSnapshot = JSON.stringify(allUsers);
       renderTables();
+      window.LeyecoAdminGovernance?.refreshDeptCounts?.();
       syncPendingCloudUsers(allUsers);
       syncPendingCloudSigReviews();
       return;
@@ -2148,6 +2184,7 @@ async function approveUser(userId, overrides = null) {
   const { role, secondaryRole, roles } = collectUserRolesFromRow(userId, targetUser, overrides);
   const deptSel = document.querySelector(`[data-dept-select="${userId}"]`);
   const department = String(overrides?.department ?? deptSel?.value ?? targetUser?.department ?? '').trim();
+  const nextFullName = String(overrides?.full_name ?? overrides?.fullName ?? '').replace(/\s+/g, ' ').trim();
   if (!role) {
     showBanner('Please select a system role before approving and activating this account.', true);
     return;
@@ -2158,13 +2195,21 @@ async function approveUser(userId, overrides = null) {
       user_id: userId,
       email: targetUser?.email || '',
       uid: targetUser?.uid || '',
+      ...(nextFullName.length >= 2 ? { full_name: nextFullName } : {}),
       role,
       secondary_role: secondaryRole,
       roles,
       department: department || undefined,
       status: 'active',
     },
-    { role, secondary_role: secondaryRole, roles, department, status: 'active' },
+    {
+      ...(nextFullName.length >= 2 ? { full_name: nextFullName, fullName: nextFullName } : {}),
+      role,
+      secondary_role: secondaryRole,
+      roles,
+      department,
+      status: 'active',
+    },
     `Account activated and assigned role: ${roles.join(' + ')}.`,
     'Unable to approve account.'
   );
@@ -2272,6 +2317,7 @@ async function updateUserRole(userId, overrides = null) {
   const { role, secondaryRole, roles } = collectUserRolesFromRow(userId, targetUser, overrides);
   const deptSel = document.querySelector(`[data-dept-select="${userId}"]`);
   const department = String(overrides?.department ?? deptSel?.value ?? targetUser?.department ?? '').trim();
+  const nextFullName = String(overrides?.full_name ?? overrides?.fullName ?? '').replace(/\s+/g, ' ').trim();
   if (!role) {
     showBanner('Please select a role before saving.', true);
     return false;
@@ -2282,13 +2328,20 @@ async function updateUserRole(userId, overrides = null) {
       user_id: userId,
       email: targetUser?.email || '',
       uid: targetUser?.uid || '',
+      ...(nextFullName.length >= 2 ? { full_name: nextFullName } : {}),
       role,
       secondary_role: secondaryRole,
       roles,
       department: department || undefined,
     },
-    { role, secondary_role: secondaryRole, roles, department },
-    `Updated ${targetUser?.full_name || 'user'} (${roles.join(' + ')}${department ? ` • ${department}` : ''}).`,
+    {
+      ...(nextFullName.length >= 2 ? { full_name: nextFullName, fullName: nextFullName } : {}),
+      role,
+      secondary_role: secondaryRole,
+      roles,
+      department,
+    },
+    `Updated ${nextFullName || targetUser?.full_name || 'user'} (${roles.join(' + ')}${department ? ` • ${department}` : ''}).`,
     'Unable to save user update.'
   );
   if (ok) {
@@ -3623,6 +3676,16 @@ const ADMIN_VIEW_META = {
     title: 'Role Requests',
     sub: 'Approve or disapprove requests from active staff to add extra roles.',
   },
+  'departments-rules': {
+    eyebrow: 'Administrator Access • Office Policy',
+    title: 'Departments & Rules',
+    sub: 'Manage office directories, approval thresholds, and internal control settings.',
+  },
+  'security-logs': {
+    eyebrow: 'Administrator Access • Security Audit',
+    title: 'Security & Activity Logs',
+    sub: 'Read-only record of logins, role edits, signatures, and policy changes.',
+  },
   history: {
     eyebrow: 'Administrator Access • History',
     title: 'History',
@@ -3636,6 +3699,8 @@ const ADMIN_VIEWS = {
   requisitions: requisitionPipelineSection,
   'sig-requests': sigRequestsView,
   'role-requests': roleRequestsView,
+  'departments-rules': document.getElementById('departmentsRulesView'),
+  'security-logs': document.getElementById('securityLogsView'),
   history: historyView,
 };
 
@@ -4435,7 +4500,10 @@ function openPipelineInfoModal(reqItem) {
   const badgeCls =
     statusText === 'Approved' || statusText === 'Completed'
       ? 'status-active'
-      : statusText === 'Returned' || statusText === 'Disapproved' || statusText === 'Cancelled'
+      : Store?.isReturnedOrDisapprovedReq?.(reqItem) ||
+          statusText === 'Returned' ||
+          statusText === 'Disapproved' ||
+          statusText === 'Cancelled'
         ? 'status-deactivated'
         : 'status-pending';
 
@@ -4781,21 +4849,29 @@ function renderAdminPipeline() {
       const badgeClass =
         r.status === 'Approved' || r.status === 'Completed'
           ? 'status-active'
-          : r.status === 'Returned' || r.status === 'Disapproved' || r.status === 'Cancelled'
+          : Store?.isReturnedOrDisapprovedReq?.(r) ||
+              r.status === 'Returned' ||
+              r.status === 'Disapproved' ||
+              r.status === 'Cancelled'
             ? 'status-deactivated'
             : 'status-pending';
       const rowKey = getPipelineRowKey(r);
       const isSelected = reqSelectMode && rowKey && selectedReqKeys.has(rowKey);
+      const aging = Store.computePendingAging ? Store.computePendingAging(r) : { rowClass: '' };
+      const agingMetaHtml = Store.buildAgingMetaHtml ? Store.buildAgingMetaHtml(r) : '';
       const ctrlHtml = `<div><strong>${escapeHtml(r.rf_control_no)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(r.date)}</small></div>`;
       const firstCellHtml = reqSelectMode
         ? `<div class="row-select-wrap"><span class="row-select-check" aria-hidden="true">${isSelected ? CHECKMARK_MINI_SVG : ''}</span>${ctrlHtml}</div>`
         : `<strong>${escapeHtml(r.rf_control_no)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(r.date)}</small>`;
       return `
-        <tr class="login-history-hold-row${isSelected ? ' is-selected' : ''}" data-req-row-index="${idx}" title="${reqSelectMode ? 'Tap to select or unselect' : 'Hold to view details, select, or delete'}">
+        <tr class="login-history-hold-row${isSelected ? ' is-selected' : ''}${aging.rowClass ? ` ${aging.rowClass}` : ''}" data-req-row-index="${idx}" title="${reqSelectMode ? 'Tap to select or unselect' : 'Hold to view details, select, or delete'}">
           <td>${firstCellHtml}</td>
           <td class="user-meta"><strong>${escapeHtml(r.requestor)}</strong><small>${escapeHtml(formatAdminDisplayDepartment(r.department))}</small></td>
           <td>${escapeHtml(r.purpose)}</td>
-          <td>${escapeHtml(formatAdminDisplayRole(r.current_stage))}</td>
+          <td>
+            <div>${escapeHtml(formatAdminDisplayRole(r.current_stage))}</div>
+            ${agingMetaHtml}
+          </td>
           <td>
             <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:nowrap;">
               <span class="status-badge ${badgeClass}">${escapeHtml(r.status)}</span>
@@ -4868,6 +4944,17 @@ adminFmFormModal?.addEventListener('click', (e) => {
 });
 
 adminPrintFmBtn?.addEventListener('click', () => {
+  const StoreHelper = window.LeyecoRequisitionStore;
+  const req = adminActiveFmReqId && StoreHelper?.getRequisitionById ? StoreHelper.getRequisitionById(adminActiveFmReqId) : null;
+  const ctrl = req?.rf_control_no || 'RF';
+  if (typeof StoreHelper?.triggerSmartPrint === 'function') {
+    StoreHelper.triggerSmartPrint({
+      modalMode: true,
+      targetSelector: '#adminFmModalFormContainer .fm-pur-05-sheet',
+      fileName: `Requisition-${ctrl}`,
+    });
+    return;
+  }
   document.body.classList.add('printing-fm-modal');
   window.addEventListener(
     'afterprint',
@@ -4956,6 +5043,10 @@ function switchAdminView(viewKey) {
     renderSignatureRegistry();
   } else if (resolvedView === 'role-requests') {
     loadRoleRequests();
+  } else if (resolvedView === 'departments-rules') {
+    window.LeyecoAdminGovernance?.loadDepartmentsAndRules?.();
+  } else if (resolvedView === 'security-logs') {
+    window.LeyecoAdminGovernance?.loadSecurityLogs?.();
   } else {
     renderTables();
   }
@@ -5814,6 +5905,7 @@ document.addEventListener('visibilitychange', () => {
     connectAdminLiveEvents();
   }
 });
+window.LeyecoAdminUsersRef = () => allUsers;
 updateSignatureRegistryStats();
 syncPendingCloudSigReviews();
 renderAdminPipeline();

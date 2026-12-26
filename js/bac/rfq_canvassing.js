@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -13,6 +13,7 @@ import {
   orderBy,
   onSnapshot,
   serverTimestamp,
+  onEffectiveAuthStateChanged,
 } from '/js/pg-firestore-client.js';
 
 const escapeHtml = (v) =>
@@ -66,7 +67,7 @@ if (rootSection) {
     auth = getAuth(app);
     db = cfg.firestoreDatabaseId ? getFirestore(app, cfg.firestoreDatabaseId) : getFirestore(app);
 
-    onAuthStateChanged(auth, (user) => {
+    onEffectiveAuthStateChanged(auth, (user) => {
       if (!user) return;
       currentUser = user;
       onSnapshot(collection(db, 'suppliers'), (snap) => {
@@ -215,12 +216,28 @@ if (rootSection) {
       .join('');
   }
 
+  const rfqNoInput = document.getElementById('bacRfqNo');
+  const rfqFundSourceInput = document.getElementById('bacRfqFundSource');
+  const syncRfqFundFromRequisition = () => {
+    const rfVal = (rfqNoInput?.value || '').trim();
+    if (!rfVal || !rfqFundSourceInput) return;
+    const matchedReq = (window.LeyecoRequisitionStore?.getRequisitions?.() || []).find(
+      (r) => String(r.rf_control_no || '').trim().toLowerCase() === rfVal.toLowerCase()
+    );
+    const reqFund = String(matchedReq?.source_of_fund || matchedReq?.fundSource || '').trim();
+    if (reqFund) {
+      rfqFundSourceInput.value = reqFund;
+    }
+  };
+  rfqNoInput?.addEventListener('change', syncRfqFundFromRequisition);
+  rfqNoInput?.addEventListener('input', syncRfqFundFromRequisition);
+
   publishForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!db || !currentUser) return;
     const rfNo = document.getElementById('bacRfqNo')?.value.trim() || '';
     const proposalNo = document.getElementById('bacRfqProposalNo')?.value.trim() || '';
-    const fundSource = document.getElementById('bacRfqFundSource')?.value.trim() || 'General Fund';
+    const rawFundInput = document.getElementById('bacRfqFundSource')?.value.trim() || '';
     const venue = document.getElementById('bacRfqVenue')?.value.trim() || 'Main Office';
     const openingDate = document.getElementById('bacRfqOpeningDate')?.value || '';
     const deadline = document.getElementById('bacRfqDeadline')?.value || '';
@@ -232,8 +249,13 @@ if (rootSection) {
     }
 
     const req = (window.LeyecoRequisitionStore?.getRequisitions?.() || []).find(
-      (r) => String(r.rf_control_no || '').trim() === rfNo
+      (r) => String(r.rf_control_no || '').trim().toLowerCase() === rfNo.toLowerCase()
     );
+    const reqFundSource = String(req?.source_of_fund || req?.fundSource || '').trim();
+    const fundSource =
+      rawFundInput && rawFundInput.toLowerCase() !== 'general fund'
+        ? rawFundInput
+        : reqFundSource || rawFundInput || 'General Fund (OPEX)';
     const itemSnapshot = (req?.items || []).map((it) => ({
       qty: Number(it.qty || 1),
       unit: it.unit || '',
@@ -431,6 +453,9 @@ if (rootSection) {
       document.getElementById('canvassListView')?.classList.add('hidden');
       document.getElementById('canvassHistoryView')?.classList.add('hidden');
       document.getElementById('bacAocModuleView')?.classList.add('hidden');
+      document.getElementById('viewCreateRequisition')?.classList.add('hidden');
+      document.getElementById('viewMyTracker')?.classList.add('hidden');
+      document.getElementById('viewLiveTracker')?.classList.add('hidden');
       document.querySelectorAll('.req-top-tab[data-view]').forEach((b) => b.classList.toggle('active', b === tab));
     }
   });
@@ -438,11 +463,17 @@ if (rootSection) {
   document.getElementById('bacPrintRfqBtn')?.addEventListener('click', () => {
     const rfq = rfqs.find((r) => r.id === activeRfqId);
     if (!rfq) { notify('Select an RFQ first to print.', true); return; }
-    const w = window.open('', '_blank', 'width=820,height=680');
-    if (!w) return;
     const rows = (rfq.itemSnapshot || []).map((it, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(it.qty)}</td><td>${escapeHtml(it.unit)}</td><td>${escapeHtml(it.description)}</td></tr>`).join('');
-    w.document.write(`<!doctype html><html><head><title>RFQ ${escapeHtml(rfq.canvassProposalNo || rfq.rfNo)}</title><style>body{font-family:sans-serif;max-width:740px;margin:24px auto;padding:16px;color:#0f172a}h2,p.meta{text-align:center;margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th,td{border:1px solid #334155;padding:6px 8px;text-align:left}@media print{@page{margin:12mm}}</style></head><body><h2>REQUISITION SYSTEM</h2><p class="meta"><strong>REQUEST FOR QUOTATION (RFQ)</strong></p><p class="meta">CP #: ${escapeHtml(rfq.canvassProposalNo || '—')} | RF No.: ${escapeHtml(rfq.rfNo || '—')} | Fund: ${escapeHtml(rfq.fundSource || 'General Fund')}</p><p class="meta">Venue: ${escapeHtml(rfq.venue || 'Main Office')} | Opening: ${escapeHtml(rfq.openingDate || '—')} | Deadline: ${escapeHtml(rfq.deadline || '—')}</p><table><thead><tr><th>#</th><th>Qty</th><th>Unit</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print();<\/script></body></html>`);
-    w.document.close();
+    const customHtml = `<!doctype html><html><head><title>RFQ ${escapeHtml(rfq.canvassProposalNo || rfq.rfNo)}</title><style>body{font-family:sans-serif;max-width:740px;margin:24px auto;padding:16px;color:#0f172a}h2,p.meta{text-align:center;margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th,td{border:1px solid #334155;padding:6px 8px;text-align:left}@media print{@page{margin:12mm}}</style></head><body><h2>REQUISITION SYSTEM</h2><p class="meta"><strong>REQUEST FOR QUOTATION (RFQ)</strong></p><p class="meta">CP #: ${escapeHtml(rfq.canvassProposalNo || '—')} | RF No.: ${escapeHtml(rfq.rfNo || '—')} | Fund: ${escapeHtml(rfq.fundSource || 'General Fund')}</p><p class="meta">Venue: ${escapeHtml(rfq.venue || 'Main Office')} | Opening: ${escapeHtml(rfq.openingDate || '—')} | Deadline: ${escapeHtml(rfq.deadline || '—')}</p><table><thead><tr><th>#</th><th>Qty</th><th>Unit</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    if (window.LeyecoRequisitionStore?.triggerSmartPrint) {
+      window.LeyecoRequisitionStore.triggerSmartPrint({
+        customHtml,
+        orientation: 'portrait',
+        fileName: `RFQ-${rfq.canvassProposalNo || rfq.rfNo || 'Form'}.pdf`,
+      });
+    } else {
+      notify('Print helper is still loading. Please try again.', true);
+    }
   });
 
   // Explicit Back modal buttons

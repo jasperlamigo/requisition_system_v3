@@ -1242,8 +1242,7 @@ body {
 
   .bento-steps,
   .social-grid,
-  .input-row,
-  #createAccForm .input-row {
+  .input-row {
     grid-template-columns: 1fr;
     column-gap: 0;
   }
@@ -1791,4 +1790,372 @@ body:has(#authDualCard.mobile-show-register) #leyecoIosInstallBanner {
   border-radius: 12px;
   font-weight: 700;
   font-size: 0.88rem;
+}
+
+/* Unified Card Sizing, Paired Rows, Uniform Inputs/Buttons/Icons & Auth Field Icons */
+.auth-form-area {
+  padding: 1.85rem 2.1rem;
+}
+
+.auth-title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.auth-title-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 150, 105, 0.14);
+  border: 1px solid rgba(5, 150, 105, 0.28);
+  color: #059669;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .auth-title-badge {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.34);
+  color: #34d399;
+}
+
+.reg-form-header h2 {
+  margin-bottom: 1rem;
+  font-size: 1.38rem;
+}
+
+.auth-label-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.32rem;
+}
+
+.auth-label-split label {
+  margin-bottom: 0 !important;
+}
+
+.auth-forgot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.auth-forgot-link:hover {
+  text-decoration: underline;
+}
+
+.auth-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.auth-field-icon {
+  position: absolute;
+  left: 0.72rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+  transition: color 0.18s ease;
+}
+
+.auth-input-wrap:focus-within .auth-field-icon {
+  color: var(--primary);
+}
+
+.auth-form-area .input-group label,
+#createAccForm .input-group label,
+#createAccForm .reg-email-label-row {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+  line-height: 1.25;
+}
+
+.auth-form-area .input-group input,
+.auth-form-area .input-group select,
+#createAccForm .input-group input,
+#createAccForm .input-group select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 0.78rem;
+  font-size: 0.82rem !important;
+  line-height: 1.25;
+  border-radius: 10px !important;
+  box-sizing: border-box;
+}
+
+.auth-form-area .auth-input-wrap > input,
+#createAccForm .auth-input-wrap > input {
+  padding-left: 2.15rem !important;
+}
+
+.auth-form-area .auth-input-wrap > select,
+#createAccForm .auth-input-wrap > select {
+  padding-left: 2.15rem !important;
+  padding-right: 1.6rem !important;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.auth-form-area .password-box.auth-input-wrap > input,
+#createAccForm .password-box.auth-input-wrap > input {
+  padding-left: 2.15rem !important;
+  padding-right: 2.25rem !important;
+}
+
+.auth-form-area .toggle-pass {
+  right: 0.45rem;
+  width: 26px;
+  height: 26px;
+}
+
+.auth-form-area .toggle-pass svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Uniform Button Height, Font, Radius & Icon Size Matching Inputs */
+.auth-form-area button.primary-btn.auth-lightning-btn,
+[data-theme="dark"] .auth-form-area button.primary-btn.auth-lightning-btn,
+.auth-form-area button.ghost-3d-btn.google-auth-btn,
+.auth-form-area button.reg-google-verify-btn,
+#createAccForm button.reg-google-verify-btn,
+#createAccForm .reg-email-row button.reg-verify-btn,
+#createAccForm .reg-code-row button.reg-verify-btn,
+#createAccForm button.reg-role-confirm-btn,
+#createAccForm button.reg-role-cancel-btn,
+#createAccForm button.reg-role-add-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  font-size: 0.82rem !important;
+  border-radius: 10px !important;
+  line-height: 1.2;
+}
+
+.auth-form-area button.primary-btn.auth-lightning-btn,
+[data-theme="dark"] .auth-form-area button.primary-btn.auth-lightning-btn,
+.auth-form-area button.ghost-3d-btn.google-auth-btn,
+.auth-form-area button.reg-google-verify-btn {
+  padding: 0 0.9rem !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+}
+
+#loginForm button.primary-btn.auth-lightning-btn,
+[data-theme="dark"] #loginForm button.primary-btn.auth-lightning-btn {
+  display: inline-flex;
+  margin-top: 1.15rem;
+}
+
+.auth-form-area button.ghost-3d-btn.google-auth-btn {
+  margin-top: 0.7rem;
+}
+
+#createAccForm {
+  gap: 0.72rem;
+}
+
+#createAccForm .input-row,
+#createAccForm .input-row.reg-name-gender-row,
+#createAccForm .input-row.reg-password-pair-row {
+  display: grid;
+  column-gap: 0.65rem;
+  row-gap: 0.72rem;
+  align-items: end;
+}
+
+#createAccForm .input-row.reg-name-gender-row {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+
+#createAccForm .input-row.reg-password-pair-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.reg-role-select-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#createAccForm button.reg-role-add-btn {
+  border-radius: 0 !important;
+}
+
+#createAccForm button.primary-btn.auth-lightning-btn {
+  margin-top: 0.3rem;
+}
+
+.auth-btn-icon,
+.auth-form-area button.ghost-3d-btn.google-auth-btn svg,
+.auth-form-area button.reg-google-verify-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.mobile-switch-btn,
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.mobile-switch-btn svg,
+.auth-back-link svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .auth-form-area {
+    padding: 1.15rem 1rem;
+  }
+
+  .reg-form-header h2 {
+    font-size: 1.18rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .auth-title-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .auth-title-badge svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .auth-form-area .input-group label,
+  #createAccForm .input-group label,
+  #createAccForm .reg-email-label-row {
+    font-size: 0.73rem;
+    margin-bottom: 0.22rem;
+  }
+
+  .auth-forgot-link {
+    font-size: 0.73rem;
+  }
+
+  .auth-field-icon {
+    left: 0.62rem;
+    width: 14px;
+    height: 14px;
+  }
+
+  .auth-field-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .auth-form-area .input-group input,
+  .auth-form-area .input-group select,
+  #createAccForm .input-group input,
+  #createAccForm .input-group select {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 0.78rem !important;
+    border-radius: 9px !important;
+  }
+
+  .auth-form-area .auth-input-wrap > input,
+  #createAccForm .auth-input-wrap > input {
+    padding-left: 1.95rem !important;
+    padding-right: 0.6rem !important;
+  }
+
+  .auth-form-area .auth-input-wrap > select,
+  #createAccForm .auth-input-wrap > select {
+    padding-left: 1.95rem !important;
+    padding-right: 1.35rem !important;
+  }
+
+  .auth-form-area .password-box.auth-input-wrap > input,
+  #createAccForm .password-box.auth-input-wrap > input {
+    padding-left: 1.95rem !important;
+    padding-right: 2rem !important;
+  }
+
+  .auth-form-area .toggle-pass {
+    right: 0.35rem;
+    width: 24px;
+    height: 24px;
+  }
+
+  .auth-form-area .toggle-pass svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .auth-form-area button.primary-btn.auth-lightning-btn,
+  [data-theme="dark"] .auth-form-area button.primary-btn.auth-lightning-btn,
+  .auth-form-area button.ghost-3d-btn.google-auth-btn,
+  .auth-form-area button.reg-google-verify-btn,
+  #createAccForm button.reg-google-verify-btn,
+  #createAccForm .reg-email-row button.reg-verify-btn,
+  #createAccForm .reg-code-row button.reg-verify-btn,
+  #createAccForm button.reg-role-confirm-btn,
+  #createAccForm button.reg-role-cancel-btn,
+  #createAccForm button.reg-role-add-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 0.78rem !important;
+    border-radius: 9px !important;
+  }
+
+  .auth-btn-icon,
+  .auth-form-area button.ghost-3d-btn.google-auth-btn svg,
+  .auth-form-area button.reg-google-verify-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  #createAccForm {
+    gap: 0.62rem;
+  }
+
+  #createAccForm .input-row,
+  #createAccForm .input-row.reg-name-gender-row,
+  #createAccForm .input-row.reg-password-pair-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 0.48rem;
+    row-gap: 0.62rem;
+  }
+
+  #createAccForm .input-row.reg-name-gender-row {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .mobile-switch-btn,
+  .auth-back-link {
+    font-size: 0.78rem;
+  }
 }

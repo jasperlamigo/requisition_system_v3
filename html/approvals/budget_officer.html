@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,11 +13,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Budget Officer Approval Portal — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/approvals/queue.css" />
-  <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css?v=279" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css?v=279" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css?v=298" />
 </head>
 <body data-approver-role="Budget Officer">
   <div class="bg-orb orb-1"></div>
@@ -47,18 +47,10 @@
           <span class="pill-count" id="menuAwaitingCount">0</span>
         </button>
 
-        <button type="button" class="menu-option-card req-top-tab" data-view="approver-returned">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-            <strong>Returned to You</strong>
-          </span>
-          <span class="pill-count warn" id="menuReturnedToYouCount">0</span>
-        </button>
-
         <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
           <span class="top-tab-label">
             <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
-            <strong>Approver History</strong>
+            <strong>Budget History</strong>
           </span>
           <span class="pill-count" id="menuApproverHistoryCount">0</span>
         </button>
@@ -69,6 +61,22 @@
             <strong>PO Funds Availability</strong>
           </span>
           <span class="pill-count warn" id="poSignQueueBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="budget-allocations">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            <strong>Department Budgets</strong>
+          </span>
+          <span class="pill-count" id="menuBudgetLinesCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="budget-ledger">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path><path d="M8 7h8"></path><path d="M8 11h6"></path></svg>
+            <strong>Budget Ledger</strong>
+          </span>
+          <span class="pill-count" id="menuBudgetLedgerCount">0</span>
         </button>
 
         <button type="button" class="menu-option-card req-top-tab" data-view="create">
@@ -125,14 +133,20 @@
       <section id="viewAwaiting" class="panel-card view-section">
         <div class="panel-head">
           <div>
-            <h2>Needs Your Signature</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+              <h2>Needs Your Signature</h2>
+            </div>
           </div>
-          <input
-            type="text"
-            id="queueSearch"
-            class="mini-search"
-            placeholder="Search control no., requestor, dept, or purpose..."
-          />
+          <div class="wh-search-wrap budget-head-search">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input
+              type="text"
+              id="queueSearch"
+              class="mini-search wh-search-input"
+              placeholder="Search control no., requestor, dept, or purpose..."
+            />
+          </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -153,17 +167,23 @@
 
       <!-- INSPECT & SIGN SINGLE VIEW -->
       <section class="panel-card view-section hidden" id="reviewCard">
-        <div class="panel-head" style="justify-content: flex-end;">
+        <div class="panel-head">
           <div class="review-head-actions">
             <button type="button" id="printReviewFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+            <button type="button" id="closeReviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
           </div>
         </div>
 
         <div id="fmReviewContainer" class="fm-review-wrapper"></div>
 
+        <div id="budgetReviewFundsCallout" class="budget-check-callout hidden"></div>
+
         <div id="decisionControls" class="decision-controls-row">
           <div class="field-group decision-remarks-field">
-            <label for="decisionComment">Remarks</label>
+            <label for="decisionComment" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <span>Remarks</span>
+            </label>
             <textarea
               id="decisionComment"
               rows="1"
@@ -205,56 +225,218 @@
       <section id="poSigningQueueSection" data-po-sign-stage="budget" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>PO Funds Availability Queue</h2>
-            <span class="panel-hint">Purchase Orders awaiting Budget Officer signature (default: Abraham Mendiola Abarca, Jr.).</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg></span>
+              <h2>PO Funds Availability</h2>
+            </div>
           </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>PO No. / RF</th><th>Supplier &amp; Fund</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting Funds Availability.</td></tr></tbody>
+            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting funds availability right now.</td></tr></tbody>
           </table>
         </div>
       </section>
 
-      <div id="poSignDetailModal" class="fm-modal-backdrop hidden no-print" role="dialog" aria-modal="true">
-        <div class="fm-modal-dialog" style="max-width:720px;padding:1.35rem;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.85rem;">
-            <h3 id="poSignModalTitle" style="margin:0;">Review &amp; Sign Purchase Order</h3>
-            <button type="button" id="poSignBackBtn" class="ghost-3d-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;font-weight:700;">&larr; Back to Queue</button>
+      <!-- VIEW: DEPARTMENT BUDGETS & REALIGNMENT -->
+      <section id="viewBudgetAllocations" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg></span>
+              <h2>Department Budgets</h2>
+            </div>
           </div>
-          <div id="poSignModalBody"></div>
-          <div class="field-group" style="margin-top:0.85rem;">
-            <label for="poSignRemarksInput">Remarks (required when returning/rejecting)</label>
-            <input type="text" id="poSignRemarksInput" placeholder="Optional note for approval, required reason for return..." />
-          </div>
-          <div style="display:flex;justify-content:flex-end;gap:0.55rem;margin-top:0.9rem;flex-wrap:wrap;">
-            <button type="button" id="poSignReturnBtn" class="danger-3d-btn">Return / Reject</button>
-            <button type="button" id="poSignApproveBtn" class="primary-3d-btn">Approve &amp; Sign PO</button>
+          <div class="wh-burger-wrap" id="budgetActionsBurgerWrap">
+            <button type="button" id="budgetActionsBurgerBtn" class="wh-burger-btn budget-4d-icon-btn" aria-label="Department Budget Actions" aria-expanded="false" aria-controls="budgetActionsBurgerMenu" title="Budget Actions">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div id="budgetActionsBurgerMenu" class="wh-burger-menu budget-4d-burger-menu hidden" role="menu">
+              <button type="button" id="openAddBudgetLineBtn" class="wh-burger-item" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Add Budget Line</span>
+              </button>
+              <button type="button" id="openRealignBudgetBtn" class="wh-burger-item" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path></svg>
+                <span>Realign Funds</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- VIEW 2: APPROVER HISTORY (STAFF SUBMISSIONS & DECISIONS) -->
+        <div class="wh-kpi-strip" style="margin-bottom:0.85rem;">
+          <div class="wh-kpi-card budget-kpi-approved">
+            <span class="wh-kpi-label">Approved Budget</span>
+            <span class="wh-kpi-value" id="budgetKpiApproved">&#8369;0.00</span>
+          </div>
+          <div class="wh-kpi-card is-pending">
+            <span class="wh-kpi-label">Committed / Obligated</span>
+            <span class="wh-kpi-value" id="budgetKpiCommitted">&#8369;0.00</span>
+          </div>
+          <div class="wh-kpi-card budget-kpi-available">
+            <span class="wh-kpi-label">Available Balance</span>
+            <span class="wh-kpi-value" id="budgetKpiAvailable">&#8369;0.00</span>
+          </div>
+        </div>
+
+        <div class="wh-inv-filter-bar" style="margin-bottom:0.8rem;">
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="budgetAllocSearch" class="mini-search wh-search-input" placeholder="Search department, account code, or budget line..." />
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg>
+            <select id="budgetAllocFundFilter" class="mini-search wh-select-input">
+              <option value="all">All Fund Sources</option>
+              <option value="General Fund">General Fund (OPEX)</option>
+              <option value="CAPEX">CAPEX / Operations</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Revolving">Revolving / Contingency</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Dept &amp; Account Line</th>
+                <th>Fund Source</th>
+                <th>Annual Budget</th>
+                <th>Committed</th>
+                <th>Available</th>
+                <th>Utilization</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="budgetAllocTableBody">
+              <tr><td colspan="7" class="empty-cell">Loading department budgets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="gm-section-block">
+          <div class="gm-subhead">
+            <div>
+              <h3>Fund Realignment Requests</h3>
+              <span class="gm-subhead-meta" id="budgetRealignSectionMeta">Inter-department transfer requests require General Manager approval before funds move</span>
+            </div>
+            <button type="button" id="openRealignSectionBtn" class="btn-outline budget-realign-trigger-btn no-print">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path></svg>
+              <span>Request Realignment</span>
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Transfer Path &amp; Ref</th>
+                  <th>Amount</th>
+                  <th>Justification</th>
+                  <th>Status &amp; GM Decision</th>
+                </tr>
+              </thead>
+              <tbody id="budgetRealignRequestsBody">
+                <tr><td colspan="4" class="empty-cell">No fund realignment requests submitted yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: RUNNING BUDGET LEDGER (RF EARMARKS, PO CAF OBLIGATIONS & REALIGNMENTS) -->
+      <section id="viewBudgetLedger" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path><path d="M8 7h8"></path><path d="M8 11h6"></path></svg></span>
+              <h2>Budget Ledger</h2>
+            </div>
+          </div>
+          <div class="panel-head-controls" style="display:flex;gap:0.48rem;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="exportBudgetLedgerCsvBtn" class="budget-4d-icon-btn is-sky" aria-label="Export CSV" title="Export CSV">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="budget-ledger-filters">
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="budgetLedgerSearch" class="mini-search wh-search-input" placeholder="Search RF/PO no., CAF, supplier, or particulars..." />
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            <select id="budgetLedgerTypeFilter" class="mini-search wh-select-input">
+              <option value="all">All Ledger Entries</option>
+              <option value="po">PO Obligations (CAF)</option>
+              <option value="rf">RF Earmarks</option>
+              <option value="realignment">Budget Realignments</option>
+            </select>
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><polygon points="12 2 20 7 4 7"></polygon></svg>
+            <select id="budgetLedgerDeptFilter" class="mini-search wh-select-input">
+              <option value="all">All Departments</option>
+              <option value="FSD">FSD (Finance)</option>
+              <option value="TSD">TSD (Technical)</option>
+              <option value="ISD">ISD (Institutional)</option>
+              <option value="OGM">OGM (General Manager)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference No.</th>
+                <th>Dept &amp; Fund Source</th>
+                <th>Particulars / Supplier</th>
+                <th>CAF / Action Ref</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="budgetLedgerTableBody">
+              <tr><td colspan="6" class="empty-cell">Loading budget ledger...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DEPARTMENT HISTORY (APPROVED & REJECTED DECISIONS) -->
       <section id="viewApproverHistory" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Approver History</h2>
-            <span class="panel-hint">Staff requests awaiting certification, approved &amp; signed, or returned by Budget Officer</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg></span>
+              <h2>Budget History</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
-            <input
-              type="text"
-              id="approverHistorySearch"
-              class="mini-search"
-              placeholder="Search RF control no., requestor, dept..."
-            />
-            <select id="approverHistoryFilter" class="mini-search" style="min-width:190px;">
-              <option value="all">All Approver Activity</option>
-              <option value="approved">Approved &amp; Signed</option>
-              <option value="returned">Disapproved &amp; Returned</option>
-              <option value="pending">Awaiting Review</option>
-            </select>
+            <div class="wh-search-wrap">
+              <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input
+                type="text"
+                id="approverHistorySearch"
+                class="mini-search wh-search-input"
+                placeholder="Search RF control no., requestor, dept..."
+              />
+            </div>
+            <div class="wh-search-wrap">
+              <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+              <select id="approverHistoryFilter" class="mini-search wh-select-input" style="min-width:190px;">
+                <option value="all">All Decisions</option>
+                <option value="approved">Approved &amp; Signed</option>
+                <option value="returned">Disapproved &amp; Returned</option>
+              </select>
+            </div>
           </div>
         </div>
         <div class="table-wrap">
@@ -277,7 +459,10 @@
       <section id="viewCreateRequisition" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Create Requisition Form</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+              <h2>Create Requisition Form</h2>
+            </div>
           </div>
         </div>
 
@@ -286,17 +471,26 @@
         <form id="approverReqForm" class="req-form">
           <div class="form-grid-3">
             <div class="field-group">
-              <label for="approverReqName">Name</label>
+              <label for="approverReqName" class="budget-4d-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span>Name</span>
+              </label>
               <input type="text" id="approverReqName" placeholder="Approver Full Name" required />
             </div>
 
             <div class="field-group">
-              <label for="approverReqRole">Role</label>
+              <label for="approverReqRole" class="budget-4d-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                <span>Role</span>
+              </label>
               <input type="text" id="approverReqRole" placeholder="e.g., Budget Officer" required />
             </div>
 
             <div class="field-group">
-              <label for="approverReqDept">Department</label>
+              <label for="approverReqDept" class="budget-4d-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><polygon points="12 2 20 7 4 7"></polygon></svg>
+                <span>Department</span>
+              </label>
               <select id="approverReqDept" required>
                 <option value="">Select Department</option>
                 <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
@@ -308,7 +502,10 @@
           </div>
 
           <div class="field-group">
-            <label for="approverReqPurpose">Purpose</label>
+            <label for="approverReqPurpose" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              <span>Purpose</span>
+            </label>
             <textarea
               id="approverReqPurpose"
               rows="2"
@@ -319,8 +516,11 @@
 
           <div class="items-block">
             <div class="items-head">
-              <strong>Requisition Items</strong>
-              <button type="button" id="approverAddItemBtn" class="ghost-3d-btn" aria-label="Add Item" title="Add Item">+</button>
+              <strong class="budget-4d-label" style="font-size:0.88rem;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+                <span>Requisition Items</span>
+              </strong>
+              <button type="button" id="approverAddItemBtn" class="budget-4d-icon-btn is-emerald" aria-label="Add Item" title="Add Item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
             </div>
 
             <div class="table-wrap">
@@ -392,22 +592,31 @@
       <section id="viewMyTracker" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2 id="myTrackerTitle">Requisition History</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+              <h2 id="myTrackerTitle">Requisition History</h2>
+            </div>
             <span class="panel-hint" id="myTrackerHint">Complete history of requisitions submitted using your account</span>
           </div>
           <div class="panel-head-controls">
-            <input
-              type="text"
-              id="reqHistorySearch"
-              class="mini-search"
-              placeholder="Search your RF control no., dept, stage..."
-            />
-            <select id="reqHistoryFilter" class="mini-search" style="min-width:190px;">
-              <option value="all">All My Submissions</option>
-              <option value="pending">Pending Approval</option>
-              <option value="returned">Returned / Disapproved</option>
-              <option value="approved">Approved / Ready for BAC</option>
-            </select>
+            <div class="wh-search-wrap">
+              <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input
+                type="text"
+                id="reqHistorySearch"
+                class="mini-search wh-search-input"
+                placeholder="Search your RF control no., dept, stage..."
+              />
+            </div>
+            <div class="wh-search-wrap">
+              <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+              <select id="reqHistoryFilter" class="mini-search wh-select-input" style="min-width:190px;">
+                <option value="all">All My Submissions</option>
+                <option value="pending">Pending Approval</option>
+                <option value="returned">Returned / Disapproved</option>
+                <option value="approved">Approved / Ready for BAC</option>
+              </select>
+            </div>
           </div>
         </div>
         <div class="table-wrap">
@@ -579,6 +788,7 @@
         <button type="button" class="appr-back-to-queue-btn appr-back-icon-btn" data-close-modal="fmPreviewModal" aria-label="Back to Queue" title="Back to Queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
         <div class="fm-modal-actions">
           <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="closeFmPreviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
 
@@ -586,16 +796,192 @@
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/req_tracker_modal.js"></script>
-  <script src="../../js/components/user_popover.js"></script>
-  <script src="../../js/approvals/role_approver.js"></script>
-  <script type="module" src="../../js/approvals/po_signing_queue.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <!-- MODAL: PO FUNDS AVAILABILITY SIGNING DETAIL -->
+  <div id="poSignDetailModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="fm-modal-dialog budget-4d-dialog is-indigo" style="max-width:720px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-indigo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg></span>
+          <h3 id="poSignModalTitle">Review &amp; Sign Purchase Order</h3>
+        </div>
+        <button type="button" id="poSignBackBtn" class="budget-4d-icon-btn is-neutral" aria-label="Back to Queue" title="Back to Queue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </button>
+      </div>
+      <div id="poSignModalBody"></div>
+      <div class="field-group budget-4d-field" style="margin-top:0.85rem;">
+        <label for="poSignRemarksInput" class="budget-4d-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>Remarks (required when returning/rejecting)</span>
+        </label>
+        <input type="text" id="poSignRemarksInput" placeholder="Optional note for approval, required reason for return..." />
+      </div>
+      <div class="budget-4d-modal-footer">
+        <button type="button" id="poSignReturnBtn" class="budget-4d-action-btn is-cancel" aria-label="Return / Reject" title="Return / Reject">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        </button>
+        <button type="button" id="poSignApproveBtn" class="budget-4d-action-btn is-save" aria-label="Approve &amp; Sign PO" title="Approve &amp; Sign PO">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT DEPARTMENT BUDGET LINE -->
+  <div id="budgetLineModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="fm-modal-dialog budget-4d-dialog is-emerald" style="max-width:540px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-emerald" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg></span>
+          <h3 id="budgetLineModalTitle">Add Department Budget Line</h3>
+        </div>
+        <button type="button" id="closeBudgetLineModalBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="budgetLineForm" class="budget-4d-form">
+        <input type="hidden" id="budgetLineIdInput" />
+        <div class="field-group budget-4d-field">
+          <label for="budgetLineDeptInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><polygon points="12 2 20 7 4 7"></polygon></svg>
+            <span>Department</span>
+          </label>
+          <select id="budgetLineDeptInput" required>
+            <option value="FSD (FINANCE SERVICES DEPARTMENT)">FSD (FINANCE SERVICES DEPARTMENT)</option>
+            <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
+            <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
+            <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
+          </select>
+        </div>
+        <div class="budget-modal-grid-half">
+          <div class="field-group budget-4d-field">
+            <label for="budgetLineCodeInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>
+              <span>Account Code</span>
+            </label>
+            <input type="text" id="budgetLineCodeInput" placeholder="e.g., 502-TSD" required />
+          </div>
+          <div class="field-group budget-4d-field">
+            <label for="budgetLineYearInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span>Fiscal Year</span>
+            </label>
+            <input type="number" id="budgetLineYearInput" min="2020" max="2099" value="2026" required />
+          </div>
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="budgetLineTitleInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z"></path><path d="m2 17 10 5 10-5"></path><path d="m2 12 10 5 10-5"></path></svg>
+            <span>Budget Line Title</span>
+          </label>
+          <input type="text" id="budgetLineTitleInput" placeholder="e.g., Line Hardware &amp; Meters" required />
+        </div>
+        <div class="budget-modal-grid-half">
+          <div class="field-group budget-4d-field">
+            <label for="budgetLineFundInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg>
+              <span>Fund Source</span>
+            </label>
+            <select id="budgetLineFundInput" required>
+              <option value="General Fund (OPEX)">General Fund (OPEX)</option>
+              <option value="CAPEX / Operations">CAPEX / Operations</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Revolving / Contingency">Revolving / Contingency</option>
+            </select>
+          </div>
+          <div class="field-group budget-4d-field">
+            <label for="budgetLineAmountInput" class="budget-4d-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+              <span>Annual Budget (&#8369;)</span>
+            </label>
+            <input type="number" id="budgetLineAmountInput" min="0" step="0.01" placeholder="0.00" required />
+          </div>
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="budgetLineNotesInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>Coverage / Notes</span>
+          </label>
+          <input type="text" id="budgetLineNotesInput" placeholder="Optional scope or remarks..." />
+        </div>
+        <div class="budget-4d-modal-footer">
+          <button type="button" id="cancelBudgetLineBtn" class="budget-4d-action-btn is-cancel" aria-label="Cancel" title="Cancel">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+          </button>
+          <button type="submit" class="budget-4d-action-btn is-save" aria-label="Save Budget Line" title="Save Budget Line">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REALIGN / TRANSFER FUNDS -->
+  <div id="budgetRealignModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="fm-modal-dialog budget-4d-dialog is-indigo" style="max-width:540px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-indigo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path></svg></span>
+          <h3>Request Fund Realignment</h3>
+        </div>
+        <button type="button" id="closeRealignModalBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="budgetRealignForm" class="budget-4d-form">
+        <p class="budget-realign-approval-note">Funds will only transfer after <strong>General Manager approval</strong>.</p>
+        <div class="field-group budget-4d-field">
+          <label for="realignFromSelect" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            <span>Transfer From (Source Budget Line)</span>
+          </label>
+          <select id="realignFromSelect" required></select>
+          <small id="realignAvailableHint" class="budget-4d-field-hint"></small>
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="realignToSelect" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="17" y1="7" x2="7" y2="17"></line><polyline points="17 17 7 17 7 7"></polyline></svg>
+            <span>Transfer To (Destination Budget Line)</span>
+          </label>
+          <select id="realignToSelect" required></select>
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="realignAmountInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+            <span>Realignment Amount (&#8369;)</span>
+          </label>
+          <input type="number" id="realignAmountInput" min="1" step="0.01" placeholder="0.00" required />
+        </div>
+        <div class="field-group budget-4d-field">
+          <label for="realignMemoInput" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>Justification / Emergency Memo Ref</span>
+          </label>
+          <textarea id="realignMemoInput" rows="2" placeholder="e.g., Emergency line repair / Dept shortfall — for GM approval..." required></textarea>
+        </div>
+        <div class="budget-4d-modal-footer">
+          <button type="button" id="cancelRealignBtn" class="budget-4d-action-btn is-cancel" aria-label="Cancel" title="Cancel">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+          </button>
+          <button type="submit" class="budget-4d-action-btn is-indigo-save" aria-label="Submit Request for GM Approval" title="Submit Request for GM Approval">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
+  <script src="../../js/firebase-config.js?v=279"></script>
+  <script src="../../js/data-service.js?v=279"></script>
+  <script src="../../js/firebase-driver.js?v=279"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/req_tracker_modal.js?v=303"></script>
+  <script src="../../js/components/user_popover.js?v=279"></script>
+  <script src="../../js/approvals/role_approver.js?v=320"></script>
+  <script type="module" src="../../js/approvals/budget_officer_workspace.js?v=312"></script>
+  <script type="module" src="../../js/approvals/po_signing_queue.js?v=279"></script>
+  <script src="../../js/shared/pwa_install.js?v=279"></script>
 </body>
 </html>

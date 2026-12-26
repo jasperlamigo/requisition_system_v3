@@ -285,6 +285,33 @@
   }
   purgeInMemoryDbKeysFromLocalStorage();
 
+  function isWeakDisplayName(val, email = '') {
+    const clean = String(val || '').trim();
+    if (!clean || clean.length < 2) return true;
+    if (clean.includes('@')) return true;
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const localPart = cleanEmail.includes('@') ? cleanEmail.split('@')[0] : '';
+    if (localPart && clean.toLowerCase() === localPart) return true;
+    return new Set([
+      'staff',
+      'staff user',
+      'staff requestor',
+      'user',
+      'requestor',
+      'authorized signatory',
+      'canvasing staff',
+      'canvassing staff',
+      'warehouse head',
+      'warehouse section head',
+      'budget officer',
+      'auditor',
+      'internal auditor',
+      'general manager',
+      'department head',
+      'admin',
+    ]).has(clean.toLowerCase());
+  }
+
   function getAuthoritativeSessionUser() {
     const fbUser = global.LeyecoFirebaseSDK?.getAuthUser?.() || null;
     const popUser =
@@ -294,8 +321,17 @@
     const dataset = global.document?.body?.dataset || {};
     const uid = String(fbUser?.uid || popUser?.uid || '').trim();
     const email = String(fbUser?.email || popUser?.email || '').trim().toLowerCase();
-    const fullName = String(popUser?.full_name || popUser?.name || fbUser?.displayName || dataset.userName || '').trim();
-    const role = String(popUser?.role || popUser?.primaryRole || dataset.userRole || '').trim();
+    const popFullName = String(popUser?.full_name || popUser?.fullName || popUser?.name || '').trim();
+    const fbDisplay = String(fbUser?.displayName || '').trim();
+    const dsName = String(dataset.userName || '').trim();
+    const fullName =
+      (!isWeakDisplayName(popFullName, email) && popFullName) ||
+      (!isWeakDisplayName(fbDisplay, email) && fbDisplay) ||
+      popFullName ||
+      fbDisplay ||
+      dsName ||
+      '';
+    const role = String(popUser?.role || popUser?.primaryRole || dataset.userRole || dataset.approverRole || '').trim();
     const secondaryRole = String(popUser?.secondary_role || popUser?.secondaryRole || '').trim();
     const rawRoles = Array.isArray(popUser?.roles) ? popUser.roles : [];
     const roles = Array.from(
@@ -314,6 +350,7 @@
       id,
       email,
       full_name: fullName,
+      fullName: fullName,
       name: fullName,
       role,
       primaryRole: role,
@@ -418,6 +455,8 @@
     }
   }, 3500);
 
+  let batchedStoreNotifyTimer = null;
+
   function notifyStoreListeners(changedKey = null) {
     inTabSubscribers.forEach((cb) => {
       try {
@@ -428,6 +467,14 @@
     });
     global.LeyecoUserPopover?.refreshNotifications?.();
     global.dispatchEvent(new CustomEvent('leyeco:store-synced', { detail: { key: changedKey } }));
+  }
+
+  function scheduleBatchedStoreNotify() {
+    if (batchedStoreNotifyTimer) return;
+    batchedStoreNotifyTimer = setTimeout(() => {
+      batchedStoreNotifyTimer = null;
+      notifyStoreListeners(null);
+    }, 45);
   }
 
   function applyServerPayload(data) {
@@ -498,8 +545,19 @@
             ? `sig_first_act:${refKey}`
             : tRoleLower !== 'admin' && titleLower.includes('welcome back — signature active again')
               ? `sig_welcome_back:${refKey}`
-              : String(n.id || `${titleLower}|${refKey}|${n.timestamp || ''}`);
-        if (!deduped.has(key)) deduped.set(key, n);
+              : tRoleLower !== 'admin' &&
+                  (titleLower.startsWith('welcome to requisition system') ||
+                    titleLower.startsWith('welcome to leyeco') ||
+                    titleLower.startsWith('welcome back'))
+                ? `welcome_login:${refKey}:${titleLower.startsWith('welcome back') ? 'back' : 'first'}`
+                : String(n.id || `${titleLower}|${refKey}|${n.timestamp || ''}`);
+        const prev = deduped.get(key);
+        if (!prev) {
+          deduped.set(key, n);
+        } else if (key.startsWith('welcome_login:') && n.read && !prev.read) {
+          prev.read = true;
+          if (!prev.readAt && n.readAt) prev.readAt = n.readAt;
+        }
       });
       writeJson(STORAGE_KEYS.NOTIFICATIONS, Array.from(deduped.values()));
       touched = true;
@@ -560,9 +618,18 @@
         }
       }
 
-      if (curSession && userRec?.fullName && userRec.fullName !== curSession.full_name) {
+      if (
+        curSession &&
+        userRec?.fullName &&
+        !isWeakDisplayName(userRec.fullName, curEmail) &&
+        (!curSession.full_name || isWeakDisplayName(curSession.full_name, curEmail)) &&
+        userRec.fullName !== curSession.full_name
+      ) {
         try {
-          const updatedSession = Object.assign({}, curSession, { full_name: userRec.fullName });
+          const updatedSession = Object.assign({}, curSession, {
+            full_name: userRec.fullName,
+            fullName: userRec.fullName,
+          });
           global.dispatchEvent(new CustomEvent('leyeco:user-updated', { detail: { user: updatedSession } }));
         } catch (_e) {
           // ignore
@@ -578,7 +645,7 @@
 
     if (touched) {
       serverHydrated = true;
-      notifyStoreListeners(null);
+      scheduleBatchedStoreNotify();
     }
   }
 
@@ -626,6 +693,9 @@
     if (syncPromise) return syncPromise;
     const sdk = global.LeyecoFirebaseSDK;
     if (sdk?.isQuotaExhaustedRecently?.()) return false;
+    if (sdk?.isSignedIn?.()) {
+      startCloudLiveSyncIfSignedIn();
+    }
     if (!force && sdk?.isLiveSyncActive?.() && serverHydrated) {
       return true;
     }
@@ -664,6 +734,31 @@
       return false;
     })();
     return syncPromise;
+  }
+
+  function applyCloudState(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    applyServerPayload(payload);
+    return true;
+  }
+
+  async function refreshFromCloud() {
+    const sdk = global.LeyecoFirebaseSDK;
+    if (sdk && typeof sdk.fetchCloudState === 'function') {
+      try {
+        await sdk.ready;
+        if (sdk.isSignedIn?.()) {
+          const data = await sdk.fetchCloudState(getAuthoritativeSessionUser(), { force: true });
+          if (data && data.success) {
+            applyServerPayload(data);
+            return true;
+          }
+        }
+      } catch (_err) {
+        // Fall through to syncFromServer fallback
+      }
+    }
+    return syncFromServer({ force: true });
   }
 
   function pushServerWorkflow(payload) {
@@ -775,7 +870,7 @@
       .sort()
       .join(',');
     const syncKey = `${authUid || 'signed_in'}|${roleSig}`;
-    if (authUid && activeCloudSyncUid === syncKey) return;
+    if (authUid && activeCloudSyncUid === syncKey && sdk.isLiveSyncActive?.()) return;
     activeCloudSyncUid = syncKey;
     sdk.startLiveSync(activeUser, (partial) => {
       if (!partial) return;
@@ -821,8 +916,19 @@
               ? `sig_first_act:${refKey}`
               : tRoleLower !== 'admin' && titleLower.includes('welcome back — signature active again')
                 ? `sig_welcome_back:${refKey}`
-                : String(item.id || `${titleLower}|${refKey}|${item.timestamp || ''}`);
-          if (!mergedNotifMap.has(key)) mergedNotifMap.set(key, item);
+                : tRoleLower !== 'admin' &&
+                    (titleLower.startsWith('welcome to requisition system') ||
+                      titleLower.startsWith('welcome to leyeco') ||
+                      titleLower.startsWith('welcome back'))
+                  ? `welcome_login:${refKey}:${titleLower.startsWith('welcome back') ? 'back' : 'first'}`
+                  : String(item.id || `${titleLower}|${refKey}|${item.timestamp || ''}`);
+          const prev = mergedNotifMap.get(key);
+          if (!prev) {
+            mergedNotifMap.set(key, item);
+          } else if (key.startsWith('welcome_login:') && item.read && !prev.read) {
+            prev.read = true;
+            if (!prev.readAt && item.readAt) prev.readAt = item.readAt;
+          }
         };
         partial.notifications.forEach(pushNotif);
         existingLocal.forEach((n) => {
@@ -968,9 +1074,22 @@
       registeredAt = roleProfile.registeredAt || null;
     }
 
+    const curSessionName = String(cur?.full_name || cur?.fullName || cur?.name || '').trim();
+    const userRecName = String(userRec?.fullName || '').trim();
+    const roleProfileName = String(roleProfile?.fullName || '').trim();
+    const resolvedFullName =
+      (!isWeakDisplayName(curSessionName, email) && curSessionName) ||
+      (!isWeakDisplayName(userRecName, email) && userRecName) ||
+      (!isWeakDisplayName(roleProfileName, email) && roleProfileName) ||
+      curSessionName ||
+      userRecName ||
+      roleProfileName ||
+      role ||
+      'Staff User';
+
     return {
       email,
-      fullName: cur?.full_name || userRec?.fullName || roleProfile?.fullName || role || 'Staff User',
+      fullName: resolvedFullName,
       role: cur?.role || userRec?.role || role || roleProfile?.role || 'Staff',
       department: cur?.department || userRec?.department || roleProfile?.department || 'Requisition System',
       roleKey,
@@ -991,15 +1110,24 @@
     if (!signatureDataUrl) return null;
     const normEmail = String(email || '').trim().toLowerCase();
     const resolvedRoleKey = roleKey || role || '';
-    const resolvedName = fullName || resolvedRoleKey || 'Staff User';
+    const curSession = resolveSessionUserObj();
+    const targetEmail = normEmail || String(curSession?.email || '').trim().toLowerCase();
+    const paramName = String(fullName || '').trim();
+    const sessionName = String(curSession?.full_name || curSession?.fullName || curSession?.name || '').trim();
+    const resolvedName =
+      (!isWeakDisplayName(paramName, targetEmail) && paramName) ||
+      (!isWeakDisplayName(sessionName, targetEmail) && sessionName) ||
+      paramName ||
+      sessionName ||
+      resolvedRoleKey ||
+      'Staff User';
     const resolvedRole = role || resolvedRoleKey || 'Staff';
     const resolvedDept = department || 'Requisition System';
     const nowLabel = formatNow();
 
-    const curSession = resolveSessionUserObj();
     const userSigRecord = {
       uid: curSession?.uid || '',
-      email: normEmail || String(curSession?.email || '').trim().toLowerCase(),
+      email: targetEmail,
       fullName: resolvedName,
       role: resolvedRole,
       roleKey: resolvedRoleKey || resolvedRole,
@@ -1487,6 +1615,8 @@
     requestorName,
     requestorRole = '',
     department,
+    source_of_fund = '',
+    fundSource = '',
     purpose,
     items,
     signatureDataUrl,
@@ -1501,6 +1631,7 @@
     const reqId = generateUniqueRequisitionDocId(numericId, ownerUid || fbAuthUser?.email || currentUser?.email || '');
     const rfControlNo = generateUniqueRfControlNo(list, numericId, currentUser);
     const nowText = formatNow();
+    const resolvedFundSource = String(source_of_fund || fundSource || 'General Fund (OPEX)').trim() || 'General Fund (OPEX)';
     const cleanItems = (items || []).map((item) => ({
       qty: Number(item.qty || 1),
       unit: (item.unit || '').trim(),
@@ -1518,6 +1649,8 @@
       customRfSeq: Number.isInteger(Number(customRfSeq)) && Number(customRfSeq) > 0 ? Number(customRfSeq) : 0,
       date: formatDateOnly(),
       department,
+      source_of_fund: resolvedFundSource,
+      fundSource: resolvedFundSource,
       requestor: requestorName,
       requestor_email: fbAuthUser?.email || currentUser?.email || '',
       created_by_id: currentUser?.id || null,
@@ -1579,11 +1712,13 @@
       poNo: suggestNextPoNo(),
       poAutoAssigned: true,
       date: newReq.date,
+      sourceOfFund: newReq.source_of_fund || newReq.fundSource || 'General Fund (OPEX)',
     });
     saveBacAbstractDraft(rfControlNo, {
       abstractNo: suggestNextAbstractNo(),
       canvassProposalNo: suggestNextCanvassProposalNo(),
       rfDate: newReq.date,
+      fundSource: newReq.source_of_fund || newReq.fundSource || 'General Fund (OPEX)',
     });
     const nextStage = newReq.current_stage || 'Department Head';
     const isAutoFinal = newReq.status === 'Approved' || nextStage === 'BAC Canvassing';
@@ -1675,7 +1810,7 @@
     }
     await sdk.ready;
     if (!sdk.isSignedIn()) {
-      throw new Error('Please sign in with your verified Firebase account before submitting.');
+      throw new Error('Please sign in with an active verified account before submitting.');
     }
     const { newReq, list } = buildNewRequisitionRecord(params);
     // Atomically allocates the next sequential RF-YYYY-001, 002, 003... via Firestore transaction.
@@ -1734,17 +1869,6 @@
       }
     );
 
-    const adminNotif = addNotification(
-      {
-        targetRole: 'Admin',
-        title: `${rfControlNo} Signed (${displayRole})`,
-        message: `${displayName} (${displayRole}) signed ${formLabel} for ${rfControlNo}.`,
-        type: 'signature',
-        ref: rfControlNo,
-      },
-      { skipRemote: true, skipEmail: true, stage: formLabel }
-    );
-
     const callerIsAdmin = isUserAdmin();
     pushCloud((sdk) => {
       const ops = [
@@ -1753,7 +1877,6 @@
           titleIncludes: dismissTerms,
         }),
         sdk.createNotification(reqNotif),
-        sdk.createNotification(adminNotif),
       ];
       if (callerIsAdmin && sdk.dismissNotificationsByRef) {
         ops.push(
@@ -1849,13 +1972,53 @@
     const canonical = normalizeApproverRoleKey(roleKey);
     const sigState = getCurrentUserSignatureState(canonical);
     const sessionUser = resolveSessionUserObj();
+    const email = String(sessionUser?.email || sigState?.email || '').trim().toLowerCase();
+    const sessionName = String(sessionUser?.full_name || sessionUser?.fullName || sessionUser?.name || '').trim();
+    const sigName = String(sigState?.fullName || '').trim();
+    const profileName = String(profile?.fullName || '').trim();
     return (
-      String(sigState?.fullName || sessionUser?.full_name || sessionUser?.name || profile?.fullName || canonical).trim() ||
+      (!isWeakDisplayName(sessionName, email) && sessionName) ||
+      (!isWeakDisplayName(sigName, email) && sigName) ||
+      sessionName ||
+      sigName ||
+      profileName ||
       canonical
     );
   }
 
-  function isPendingActionableStatus(status) {
+  function isReturnedOrDisapprovedReq(req) {
+    if (!req || typeof req !== 'object') return false;
+    const st = String(req.status || '').trim().toLowerCase();
+    const stage = String(req.current_stage || req.currentStage || '').trim().toLowerCase();
+    if (
+      st.includes('returned') ||
+      st.includes('disapproved') ||
+      st.includes('rejected') ||
+      st === 'cancelled' ||
+      st === 'canceled' ||
+      stage.includes('returned') ||
+      stage.includes('disapproved') ||
+      stage.includes('rejected') ||
+      stage === 'cancelled' ||
+      stage === 'canceled'
+    ) {
+      return true;
+    }
+    const sigs = req.signatories && typeof req.signatories === 'object' ? req.signatories : null;
+    if (sigs) {
+      return Object.values(sigs).some(
+        (slot) => slot && String(slot.status || '').trim().toLowerCase() === 'disapproved'
+      );
+    }
+    return false;
+  }
+
+  function isPendingActionableStatus(status, req = null) {
+    if (req && isReturnedOrDisapprovedReq(req)) return false;
+    if (status && typeof status === 'object') {
+      if (isReturnedOrDisapprovedReq(status)) return false;
+      status = status.status;
+    }
     const s = String(status || '').trim().toLowerCase();
     return (
       s === 'pending approval' ||
@@ -2085,18 +2248,6 @@
         stage: displayNextStage,
       }
     );
-    const notifAdmin = addNotification(
-      {
-        targetRole: 'Admin',
-        title: isFinal ? `${req.rf_control_no} Approved by GM` : `${req.rf_control_no} Signed (${displayActorRole})`,
-        message: isFinal
-          ? `${actorName} signed Final Approval for ${req.rf_control_no}. Ready for BAC Canvassing.`
-          : `${actorName} (${displayActorRole}) signed ${req.rf_control_no}. Forwarded to ${displayNextStage}.`,
-        type: 'requisition',
-        ref: req.rf_control_no,
-      },
-      { skipRemote: true, skipEmail: true, stage: displayNextStage }
-    );
     const callerIsAdmin = isUserAdmin();
     pushCloud((sdk) => {
       const ops = [
@@ -2106,7 +2257,6 @@
         }),
         sdk.createNotification(notifStage),
         sdk.createNotification(notifReq),
-        sdk.createNotification(notifAdmin),
       ];
       if (callerIsAdmin && sdk.dismissNotificationsByRef) {
         ops.push(
@@ -2127,7 +2277,7 @@
     const existing = list.find((r) => Number(r.id) === Number(params?.reqId));
     if (!existing) return null;
     const canonicalRole = normalizeApproverRoleKey(params?.roleKey);
-    if (!isPendingActionableStatus(existing.status)) return null;
+    if (!isPendingActionableStatus(existing.status, existing)) return null;
     if (!isValidStageTransition(existing.current_stage, canonicalRole)) return null;
     if (isSelfApprovalBlocked(existing)) return null;
     const built = buildApprovedRequisition(existing, params);
@@ -2145,7 +2295,7 @@
     const existing = list.find((r) => Number(r.id) === Number(params?.reqId));
     if (!existing) throw new Error('Requisition not found. Please refresh and try again.');
     const canonicalRole = normalizeApproverRoleKey(params?.roleKey);
-    if (!isPendingActionableStatus(existing.status)) {
+    if (!isPendingActionableStatus(existing.status, existing)) {
       throw new Error(`Requisition ${existing.rf_control_no} is no longer Pending Approval.`);
     }
     if (!isValidStageTransition(existing.current_stage, canonicalRole)) {
@@ -2198,6 +2348,7 @@
     }
 
     const historyEntry = {
+      actorUid: String(resolveSessionUserObj()?.uid || global.LeyecoFirebaseSDK?.getAuthUser?.()?.uid || ''),
       approverName: actorName,
       role: canonicalRole,
       slotKey,
@@ -2241,16 +2392,6 @@
         stage: 'Returned to Requestor',
       }
     );
-    const retAdminNotif = addNotification(
-      {
-        targetRole: 'Admin',
-        title: `${req.rf_control_no} Returned (${displayActorRole})`,
-        message: `${actorName} (${displayActorRole}) returned ${req.rf_control_no} to Requestor${remarks ? `: ${remarks}` : '.'}`,
-        type: 'warning',
-        ref: req.rf_control_no,
-      },
-      { skipRemote: true, skipEmail: true, stage: 'Returned to Requestor' }
-    );
     const callerIsAdmin = isUserAdmin();
     pushCloud((sdk) => {
       const ops = [
@@ -2259,7 +2400,6 @@
           titleIncludes: handledTitleTerms,
         }),
         sdk.createNotification(retNotif),
-        sdk.createNotification(retAdminNotif),
       ];
       if (callerIsAdmin && sdk.dismissNotificationsByRef) {
         ops.push(
@@ -2280,7 +2420,7 @@
     const existing = list.find((r) => Number(r.id) === Number(params?.reqId));
     if (!existing) return null;
     const canonicalRole = normalizeApproverRoleKey(params?.roleKey);
-    if (!isPendingActionableStatus(existing.status)) return null;
+    if (!isPendingActionableStatus(existing.status, existing)) return null;
     if (!isValidStageTransition(existing.current_stage, canonicalRole)) return null;
     if (isSelfApprovalBlocked(existing)) return null;
     const built = buildDisapprovedRequisition(existing, params);
@@ -2298,7 +2438,7 @@
     const existing = list.find((r) => Number(r.id) === Number(params?.reqId));
     if (!existing) throw new Error('Requisition not found. Please refresh and try again.');
     const canonicalRole = normalizeApproverRoleKey(params?.roleKey);
-    if (!isPendingActionableStatus(existing.status)) {
+    if (!isPendingActionableStatus(existing.status, existing)) {
       throw new Error(`Requisition ${existing.rf_control_no} is no longer Pending Approval.`);
     }
     if (!isValidStageTransition(existing.current_stage, canonicalRole)) {
@@ -2331,7 +2471,7 @@
     return finalizeDisapprovedRequisition(built, list, { skipMainReqSave: true });
   }
 
-  function buildResubmittedRequisition(originalReq, { requestorName, requestorRole = '', department, purpose, items, signatureDataUrl }) {
+  function buildResubmittedRequisition(originalReq, { requestorName, requestorRole = '', department, source_of_fund = '', fundSource = '', purpose, items, signatureDataUrl }) {
     const req = JSON.parse(JSON.stringify(originalReq));
     const nowText = formatNow();
     const profiles = getProfiles();
@@ -2368,6 +2508,9 @@
     req.requestor = requestorName || req.requestor;
     if (requestorRole) req.requestor_role = requestorRole;
     req.department = department || req.department;
+    const resolvedFund = String(source_of_fund || fundSource || req.source_of_fund || req.fundSource || 'General Fund (OPEX)').trim() || 'General Fund (OPEX)';
+    req.source_of_fund = resolvedFund;
+    req.fundSource = resolvedFund;
     req.purpose = purpose;
     req.items = cleanItems;
     req.current_stage = 'Department Head';
@@ -2446,23 +2589,10 @@
       },
       { skipRemote: true, stage: displayNextStage }
     );
-    const resubAdminNotif = addNotification(
-      {
-        targetRole: 'Admin',
-        title: `Resubmitted Requisition ${req.rf_control_no}`,
-        message: isAutoFinal
-          ? `${req.requestor} (${req.department}) revised and resubmitted ${req.rf_control_no}. Ready for BAC.${autoSummary}`
-          : `${req.requestor} (${req.department}) revised and resubmitted ${req.rf_control_no} awaiting ${displayNextStage}.${autoSummary}`,
-        type: 'requisition',
-        ref: req.rf_control_no,
-      },
-      { skipRemote: true, skipEmail: true, stage: displayNextStage }
-    );
     const callerIsAdmin = isUserAdmin();
     pushCloud((sdk) => {
       const ops = [
         sdk.createNotification(resubNotif),
-        sdk.createNotification(resubAdminNotif),
         typeof sdk.dismissNotificationsByRef === 'function'
           ? sdk.dismissNotificationsByRef(req.rf_control_no, {
               ownTargetOnly: true,
@@ -2548,19 +2678,8 @@
       'returned',
       'disapproved',
     ]);
-    const cancelAdminNotif = addNotification(
-      {
-        targetRole: 'Admin',
-        title: `Requisition ${req.rf_control_no} Cancelled`,
-        message: `${req.requestor} cancelled requisition ${req.rf_control_no}.`,
-        type: 'warning',
-        ref: req.rf_control_no,
-      },
-      { skipRemote: true, skipEmail: true, stage: 'Cancelled' }
-    );
     pushCloud((sdk) => {
       const ops = [
-        sdk.createNotification(cancelAdminNotif),
         typeof sdk.dismissNotificationsByRef === 'function'
           ? sdk.dismissNotificationsByRef(req.rf_control_no, {
               ownCreatedOnly: true,
@@ -3150,6 +3269,34 @@
     return entry;
   }
 
+  function isProcurementWorkflowNotification(notification) {
+    if (!notification) return false;
+    const type = String(notification.type || '').trim().toLowerCase();
+    const ref = String(notification.ref || '').trim().toUpperCase();
+    const title = String(notification.title || '').trim().toLowerCase();
+    const msg = String(notification.message || '').trim().toLowerCase();
+    if (['requisition', 'delivery', 'po', 'rfq', 'aoc'].includes(type)) return true;
+    if (/^(RF|PO|RFQ|AOC|RR|RIS)-\d/i.test(ref)) return true;
+    if (
+      title.includes('auto-stock branch') ||
+      title.includes('new requisition') ||
+      title.includes('resubmitted requisition') ||
+      title.includes('approved by gm') ||
+      title.includes('pending funds check') ||
+      title.includes('disapproved / returned') ||
+      title.includes('returned (') ||
+      title.includes('signed (') ||
+      msg.includes('submitted on requisition form') ||
+      msg.includes('warehouse head applied') ||
+      msg.includes('ready for bac canvassing') ||
+      msg.includes('forwarded to department head') ||
+      msg.includes('cancelled requisition')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function matchesRoleFilter(notification, roleFilter) {
     const owner = readSessionNotifIdentity();
     if (!isNotificationOwnedBySession(notification, owner)) return false;
@@ -3158,6 +3305,12 @@
     const nUid = String(notification.targetUid || '').trim();
     const nEmail = String(notification.targetEmail || '').trim().toLowerCase();
     const nRef = String(notification.ref || '').trim().toLowerCase();
+    const norm = roleFilter ? String(roleFilter).toLowerCase() : '';
+
+    // System Admin bell only shows account, role, signature, security & policy notifications — never procurement workflow traffic
+    if (norm === 'admin' && isProcurementWorkflowNotification(notification)) {
+      return false;
+    }
 
     // Direct owner notifications always pass once ownership verified above
     if (
@@ -3168,7 +3321,6 @@
     }
 
     if (!roleFilter) return true;
-    const norm = String(roleFilter).toLowerCase();
     const matchesSingleRole = (rNorm) => {
       if (!rNorm) return false;
       if (t === 'all') return true;
@@ -3254,11 +3406,105 @@
     return false;
   }
 
+  function isHiddenRegistrationNotification(notification) {
+    if (!notification) return false;
+    const titleLower = String(notification.title || '').trim().toLowerCase();
+    return (
+      titleLower === 'new account registered' ||
+      titleLower.includes('new account registered') ||
+      titleLower.includes('new staff account registered')
+    );
+  }
+
+  function getNotificationEventGroupKey(notification) {
+    if (!notification) return '';
+    const titleLower = String(notification.title || '').trim().toLowerCase();
+    const isWelcomeEvent =
+      titleLower.startsWith('welcome to requisition system') ||
+      titleLower.startsWith('welcome to leyeco') ||
+      titleLower.startsWith('welcome back');
+    const refKey = String(notification.targetEmail || notification.ref || notification.targetUid || '').trim().toLowerCase();
+    if (isWelcomeEvent) {
+      return `welcome|${refKey || 'user'}|${titleLower.startsWith('welcome back') ? 'back' : 'first'}`;
+    }
+    if (!refKey) return '';
+    const isReturnEvent =
+      titleLower.includes('disapproved / returned') ||
+      titleLower.includes('returned (') ||
+      (titleLower.includes('disapproved') && titleLower.includes('returned'));
+    const isResubmitEvent = titleLower.includes('resubmitted requisition');
+    const isNewReqEvent = titleLower.includes('new requisition');
+    let eventKind = '';
+    if (isReturnEvent) eventKind = 'return';
+    else if (isResubmitEvent) eventKind = 'resubmit';
+    else if (isNewReqEvent) eventKind = 'new';
+    if (!eventKind) return '';
+
+    const tsMs = parseFlexibleTimestampMs(notification.timestamp);
+    const bucket = Number.isFinite(tsMs)
+      ? String(Math.floor(tsMs / 120000))
+      : String(notification.timestamp || '').trim().toLowerCase();
+    return `${eventKind}|${refKey}|${bucket}`;
+  }
+
+  function notificationPriorityScore(notification) {
+    const title = String(notification?.title || '').toLowerCase();
+    // Prefer the clearer stage-labeled message, e.g. "RF-2026-011 Returned (Department Head)"
+    if (title.includes('returned (')) return 3;
+    if (title.includes('disapproved / returned')) return 2;
+    return 1;
+  }
+
+  function deduplicateNotificationsForBell(items) {
+    if (!Array.isArray(items) || items.length < 2) return items || [];
+    const winnerByGroup = new Map();
+    const readGroupKeys = new Set();
+
+    items.forEach((n) => {
+      const key = getNotificationEventGroupKey(n);
+      if (!key) return;
+      if (n.read) readGroupKeys.add(key);
+      const prev = winnerByGroup.get(key);
+      if (!prev) {
+        winnerByGroup.set(key, n);
+        return;
+      }
+      const prevScore = notificationPriorityScore(prev);
+      const curScore = notificationPriorityScore(n);
+      if (curScore > prevScore) {
+        winnerByGroup.set(key, n);
+      } else if (curScore === prevScore && Number(n.id || 0) > Number(prev.id || 0)) {
+        winnerByGroup.set(key, n);
+      }
+    });
+
+    const emittedGroups = new Set();
+    const result = [];
+    items.forEach((n) => {
+      const key = getNotificationEventGroupKey(n);
+      if (!key) {
+        result.push(n);
+        return;
+      }
+      if (emittedGroups.has(key)) return;
+      const winner = winnerByGroup.get(key);
+      if (winner === n) {
+        emittedGroups.add(key);
+        result.push(readGroupKeys.has(key) && !n.read ? Object.assign({}, n, { read: true }) : n);
+      }
+    });
+    return result;
+  }
+
   function getNotifications(roleFilter = null) {
     ensureScopedNotificationCache();
     const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
-    const matching = list.filter((n) => matchesRoleFilter(n, roleFilter));
-    if (!matching.some((n) => !n.read && n.ref)) return matching;
+    const matching = list.filter(
+      (n) => !isHiddenRegistrationNotification(n) && matchesRoleFilter(n, roleFilter)
+    );
+    if (!matching.some((n) => !n.read && n.ref)) {
+      return deduplicateNotificationsForBell(matching);
+    }
 
     const reqByRef = new Map();
     getRequisitions().forEach((r) => {
@@ -3280,19 +3526,32 @@
       }
     });
 
-    return matching.filter(
+    const resolved = matching.filter(
       (n) => !isNotificationResolvedForBell(n, matching, reqByRef, aocByRef, newestAdminNotifIdByRef)
     );
+    return deduplicateNotificationsForBell(resolved);
   }
 
   function markNotificationRead(id) {
     const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
     const hit = list.find((n) => Number(n.id) === Number(id) || (n.notifId && String(n.notifId) === String(id)));
     if (hit) {
-      hit.read = true;
-      if (!hit.readAt) hit.readAt = formatNow();
+      const nowText = hit.readAt || formatNow();
+      const groupKey = getNotificationEventGroupKey(hit);
+      const targets = groupKey
+        ? list.filter((n) => n === hit || getNotificationEventGroupKey(n) === groupKey)
+        : [hit];
+      const cloudKeys = [];
+      targets.forEach((t) => {
+        if (!t.read) {
+          t.read = true;
+          if (!t.readAt) t.readAt = nowText;
+          cloudKeys.push(t.notifId || Number(t.id));
+        }
+      });
+      if (!cloudKeys.length) cloudKeys.push(hit.notifId || Number(id));
       writeJson(STORAGE_KEYS.NOTIFICATIONS, list);
-      pushCloud((sdk) => sdk.markNotificationRead(hit.notifId || Number(id), hit.readAt));
+      pushCloud((sdk) => Promise.all(cloudKeys.map((nid) => sdk.markNotificationRead(nid, nowText))));
     }
     return list;
   }
@@ -3337,11 +3596,20 @@
     if (!Number.isFinite(idNum) && !idStr) return [];
     const list = readJson(STORAGE_KEYS.NOTIFICATIONS, defaultNotifications);
     const hit = list.find((n) => (Number.isFinite(idNum) && Number(n.id) === idNum) || (idStr && String(n.notifId || '') === idStr));
-    const cloudKey = hit?.notifId || (Number.isFinite(idNum) ? idNum : idStr);
-    const filtered = list.filter((n) => n !== hit);
+    const groupKey = hit ? getNotificationEventGroupKey(hit) : '';
+    const toRemove = hit
+      ? groupKey
+        ? list.filter((n) => n === hit || getNotificationEventGroupKey(n) === groupKey)
+        : [hit]
+      : [];
+    const removeSet = new Set(toRemove);
+    const cloudKeys = toRemove
+      .map((t) => t?.notifId || (Number.isFinite(Number(t?.id)) ? Number(t.id) : ''))
+      .filter(Boolean);
+    const filtered = list.filter((n) => !removeSet.has(n));
     writeJson(STORAGE_KEYS.NOTIFICATIONS, filtered);
-    if (cloudKey) {
-      pushCloud((sdk) => sdk.deleteNotification(cloudKey));
+    if (cloudKeys.length) {
+      pushCloud((sdk) => Promise.all(cloudKeys.map((k) => sdk.deleteNotification(k))));
     }
     return filtered;
   }
@@ -3842,7 +4110,7 @@
         changed = true;
       }
       if (!existing.fundSource) {
-        existing.fundSource = 'General Fund';
+        existing.fundSource = req.source_of_fund || req.fundSource || 'General Fund (OPEX)';
         changed = true;
       }
     });
@@ -3918,7 +4186,7 @@
             rfDate: req?.date || formatDateOnly(),
             venue: 'MAIN OFFICE',
             dateOpening: req?.date || formatDateOnly(),
-            fundSource: 'General Fund',
+            fundSource: req?.source_of_fund || req?.fundSource || 'General Fund (OPEX)',
             remarks: '',
             status: 'Drafting AOC',
             requiredSignatures: 4,
@@ -4030,7 +4298,7 @@
             rfDate: req?.date || formatDateOnly(),
             venue: 'MAIN OFFICE',
             dateOpening: req?.date || formatDateOnly(),
-            fundSource: 'General Fund',
+            fundSource: req?.source_of_fund || req?.fundSource || 'General Fund (OPEX)',
             remarks: '',
             status: 'Drafting AOC',
             requiredSignatures: 4,
@@ -4361,7 +4629,7 @@
       canvassProposalNo: aoc?.canvassProposalNo || '',
       venue: aoc?.venue || 'MAIN OFFICE',
       dateOpening: aoc?.dateOpening || req.date || formatDateOnly(),
-      fundSource: aoc?.fundSource || poRec?.sourceOfFund || 'General Fund',
+      fundSource: aoc?.fundSource || poRec?.sourceOfFund || req.source_of_fund || req.fundSource || 'General Fund (OPEX)',
       department: req.department || '',
       requestor: req.requestor || '',
       purpose: req.purpose || '',
@@ -4482,7 +4750,9 @@
     if (!po) return po;
     const purchaserProf = getProfile('Purchaser');
     const gmProf = getProfile('General Manager');
-    if (!po.deliveryPlace) po.deliveryPlace = 'Main Office';
+    if (!po.deliveryPlace || String(po.deliveryPlace).trim().toLowerCase() === 'main office') {
+      po.deliveryPlace = 'LEYECO III Office, Real St., Balire, Tunga, Leyte';
+    }
     if (!po.supplierContact) {
       const aocs = readJson(STORAGE_KEYS.AOCS, defaultAocs);
       const hitAoc = aocs.find((a) => a.reqNo === po.reqNo);
@@ -4492,10 +4762,7 @@
       po.supplierContact = hitSup?.contact || '';
     }
     if (po.poNo && !po.isCanvassDraft) {
-      if (!po.preparedByName) po.preparedByName = purchaserProf?.fullName || '';
-      if (!po.preparedBySignature) po.preparedBySignature = purchaserProf?.specimenSignature || null;
-      if (!po.approvedByName) po.approvedByName = gmProf?.fullName || '';
-      if (!po.approvedBySignature) po.approvedBySignature = gmProf?.specimenSignature || null;
+      if (!po.preparedByName && purchaserProf?.fullName) po.preparedByName = purchaserProf.fullName;
     }
     return po;
   }
@@ -4581,7 +4848,7 @@
             date: req?.date || formatDateOnly(),
             sourceOfFund: '',
             conforme: '',
-            deliveryPlace: 'Main Office',
+            deliveryPlace: 'LEYECO III Office, Real St., Balire, Tunga, Leyte',
             department: req?.department || '',
             purpose: req?.purpose || '',
             status: 'Canvassing Draft',
@@ -4709,7 +4976,7 @@
             date: req?.date || formatDateOnly(),
             sourceOfFund: '',
             conforme: '',
-            deliveryPlace: 'Main Office',
+            deliveryPlace: 'LEYECO III Office, Real St., Balire, Tunga, Leyte',
             department: req?.department || '',
             purpose: req?.purpose || '',
             status: 'Canvassing Draft',
@@ -4843,7 +5110,7 @@
           date: req.date || formatDateOnly(),
           sourceOfFund: '',
           conforme: '',
-          deliveryPlace: 'Main Office',
+          deliveryPlace: 'LEYECO III Office, Real St., Balire, Tunga, Leyte',
           department: req.department || '',
           purpose: req.purpose || '',
           status: 'Canvassing Draft',
@@ -4992,7 +5259,7 @@
     );
 
     const overrides = poRec?.itemOverrides || {};
-    const globalFund = poRec?.sourceOfFund || '';
+    const globalFund = poRec?.sourceOfFund || req.source_of_fund || req.fundSource || 'General Fund (OPEX)';
     const driftedFields = [];
     let abstractItemsTotal = 0;
 
@@ -5127,38 +5394,36 @@
     };
 
     const sigs = req.signatories || {};
+    const poOwnSigs = poRec?.signatories && typeof poRec.signatories === 'object' ? poRec.signatories : {};
+    const poNestedSigs = poRec?.poSignatories && typeof poRec.poSignatories === 'object' ? poRec.poSignatories : {};
+    const readPoSlot = (key) => poOwnSigs[key] || poNestedSigs[key] || {};
+    const readSlotSig = (slot, fallbackSig = null) =>
+      slot?.signatureDataUrl || slot?.signature_data_url || fallbackSig || null;
+    const readSlotTime = (slot, fallbackTime = null) =>
+      slot?.signedAt || slot?.signed_at || fallbackTime || null;
 
-    const profiles = getProfiles();
-    const aocPrepSig = aoc?.abstractSignatories?.prepared_by || null;
-    const aocBacSec = (aoc?.signatures || []).find((s) => s.roleKey === 'BAC Secretary');
-    const preparedSig =
-      poRec?.preparedBySignature ||
-      aocPrepSig?.signature_data_url ||
-      aocBacSec?.signatureDataUrl ||
-      null;
-    const preparedName =
-      poRec?.preparedByName ||
-      aocPrepSig?.name ||
-      aocBacSec?.signerName ||
-      profiles['BAC Secretary']?.fullName ||
-      '';
-    const preparedSignedAt =
-      poRec?.preparedBySignedAt ||
-      aocPrepSig?.signed_at ||
-      aocBacSec?.signedAt ||
-      null;
+    const poPrepSlot = readPoSlot('prepared_by');
+    const preparedSig = readSlotSig(poPrepSlot, poRec?.preparedBySignature || null);
+    const preparedName = poRec?.preparedByName || poPrepSlot?.name || '';
+    const preparedSignedAt = readSlotTime(poPrepSlot, poRec?.preparedBySignedAt || null);
 
-    const budgetSlot = sigs.budget_approved || {};
-    const budgetSigned = Boolean(budgetSlot.signature_data_url);
-    const fundsName = budgetSlot.name || profiles['Budget Officer']?.fullName || '';
+    const poBudgetSlot = readPoSlot('funds_availability');
+    const budgetSig = readSlotSig(poBudgetSlot, poRec?.fundsBySignature || null);
+    const budgetSigned = Boolean(budgetSig);
+    const fundsName = budgetSigned ? poBudgetSlot?.name || poRec?.fundsByName || '' : poBudgetSlot?.name || '';
+    const fundsSignedAt = readSlotTime(poBudgetSlot, poRec?.fundsBySignedAt || null);
 
-    const auditorSlot = sigs.checked_by || {};
-    const auditorSigned = Boolean(auditorSlot.signature_data_url);
-    const preAuditedName = auditorSlot.name || profiles['Auditor']?.fullName || '';
+    const poAuditorSlot = readPoSlot('pre_audited_by');
+    const auditorSig = readSlotSig(poAuditorSlot, poRec?.preAuditedBySignature || null);
+    const auditorSigned = Boolean(auditorSig);
+    const preAuditedName = auditorSigned ? poAuditorSlot?.name || poRec?.preAuditedByName || '' : poAuditorSlot?.name || '';
+    const preAuditedSignedAt = readSlotTime(poAuditorSlot, poRec?.preAuditedBySignedAt || null);
 
-    const gmSlot = sigs.approved_by || {};
-    const gmSigned = Boolean(gmSlot.signature_data_url);
-    const approvedName = gmSlot.name || profiles['General Manager']?.fullName || '';
+    const poGmSlot = readPoSlot('approved_by');
+    const gmSig = readSlotSig(poGmSlot, poRec?.approvedBySignature || null);
+    const gmSigned = Boolean(gmSig);
+    const approvedName = gmSigned ? poGmSlot?.name || poRec?.approvedByName || '' : poGmSlot?.name || '';
+    const gmSignedAt = readSlotTime(poGmSlot, poRec?.approvedBySignedAt || null);
 
     return {
       reqId: req.id,
@@ -5174,7 +5439,10 @@
       date: poRec?.date || req.date || '',
       sourceOfFund: globalFund,
       conforme: String(poRec?.conforme || '').toUpperCase(),
-      deliveryPlace: poRec?.deliveryPlace || 'Main Office',
+      deliveryPlace:
+        !poRec?.deliveryPlace || String(poRec.deliveryPlace).trim().toLowerCase() === 'main office'
+          ? 'LEYECO III Office, Real St., Balire, Tunga, Leyte'
+          : poRec.deliveryPlace,
       items: mergedItems,
       grandTotal,
       abstractSync,
@@ -5192,25 +5460,25 @@
           title: 'Funds Availability:',
           name: fundsName,
           roleLabel: 'Accounting Div. Supervisor/Budget Officer',
-          signature_data_url: budgetSlot.signature_data_url || null,
-          signed_at: budgetSlot.signed_at || null,
-          status: budgetSigned ? 'signed' : (budgetSlot.status || 'pending'),
+          signature_data_url: budgetSig,
+          signed_at: fundsSignedAt,
+          status: budgetSigned ? 'signed' : 'pending',
         },
         pre_audited_by: {
           title: 'Pre-Audited by:',
           name: preAuditedName,
           roleLabel: 'Internal Audit Dept. Manager',
-          signature_data_url: auditorSlot.signature_data_url || null,
-          signed_at: auditorSlot.signed_at || null,
-          status: auditorSigned ? 'signed' : (auditorSlot.status || 'pending'),
+          signature_data_url: auditorSig,
+          signed_at: preAuditedSignedAt,
+          status: auditorSigned ? 'signed' : 'pending',
         },
         approved_by: {
           title: 'Approved by:',
           name: approvedName,
           roleLabel: 'General Manager',
-          signature_data_url: gmSlot.signature_data_url || null,
-          signed_at: gmSlot.signed_at || null,
-          status: gmSigned ? 'signed' : (gmSlot.status || 'pending'),
+          signature_data_url: gmSig,
+          signed_at: gmSignedAt,
+          status: gmSigned ? 'signed' : 'pending',
         },
       },
     };
@@ -5240,13 +5508,11 @@
     }
 
     const purchaserProf = getProfile('Purchaser') || getProfile('BAC Secretary');
-    const gmProf = getProfile('General Manager');
 
     item.preparedByName = customDetails.preparedByName || item.preparedByName || purchaserProf?.fullName || '';
-    item.preparedBySignature =
-      customDetails.preparedBySignature || item.preparedBySignature || purchaserProf?.specimenSignature || null;
-    item.approvedByName = gmProf?.fullName || item.approvedByName || '';
-    item.approvedBySignature = gmProf?.specimenSignature || item.approvedBySignature || null;
+    if (customDetails.preparedBySignature) {
+      item.preparedBySignature = customDetails.preparedBySignature;
+    }
 
     item.status = 'PO Issued';
     item.isCanvassDraft = false;
@@ -5462,10 +5728,39 @@
     const receiverName = receivedBy || whProf?.fullName || '';
     const receiverSig = whProf?.specimenSignature || null;
 
+    const prevSyncedMap =
+      item.inventorySyncedQtys && typeof item.inventorySyncedQtys === 'object'
+        ? { ...item.inventorySyncedQtys }
+        : {};
+    const alreadyFullySynced = Boolean(item.inventorySynced);
+    const itemsToSync = [];
+    const baseItems = Array.isArray(receivedItems) && receivedItems.length
+      ? receivedItems
+      : Array.isArray(item.items)
+        ? item.items
+        : [];
+    const nextSyncedMap = { ...prevSyncedMap };
+
+    if (!alreadyFullySynced) {
+      baseItems.forEach((it, idx) => {
+        const desc = String(it?.description || it?.desc || '').trim();
+        const unit = String(it?.unit || '').trim();
+        const orderedQty = Math.max(0, Math.floor(Number(it?.receivedQty ?? it?.qty ?? it?.orderedQty ?? 0)));
+        const prevSynced = Math.max(0, Math.floor(Number(prevSyncedMap[idx] || 0)));
+        const delta = Math.max(0, orderedQty - prevSynced);
+        if (desc && delta > 0) {
+          itemsToSync.push({ description: desc, unit, qty: delta });
+          nextSyncedMap[idx] = prevSynced + delta;
+        }
+      });
+    }
+
     item.status = 'Completed';
     item.completedDate = formatDateOnly();
     item.receivingRemarks = (remarks || '').trim() || 'Verified complete against Purchase Order.';
     item.receivedItems = receivedItems || item.items;
+    item.inventorySynced = true;
+    item.inventorySyncedQtys = nextSyncedMap;
 
     const amount = (item.items || []).reduce(
       (sum, it) => sum + Number(it.qty || it.orderedQty || 0) * Number(it.unitPrice || 0),
@@ -5509,13 +5804,13 @@
       }
     }
 
-    return { pos, item, archive, record, reqs, hitReq, canSyncReqStage };
+    return { pos, item, archive, record, reqs, hitReq, canSyncReqStage, itemsToSync };
   }
 
   function completeDeliveryAndArchive({ poId, receivedItems, remarks, receivedBy }) {
     const built = buildCompletedDeliveryState({ poId, receivedItems, remarks, receivedBy });
     if (!built) return null;
-    const { pos, item, archive, record, reqs, hitReq, canSyncReqStage } = built;
+    const { pos, item, archive, record, reqs, hitReq, canSyncReqStage, itemsToSync } = built;
 
     savePurchaseOrders(pos);
     saveArchiveRecords(archive);
@@ -5546,9 +5841,16 @@
     pushCloud((sdk) => {
       const ops = [
         sdk.updatePurchaseOrderStatus
-          ? sdk.updatePurchaseOrderStatus(item, item.status, { receivingRemarks: item.receivingRemarks })
+          ? sdk.updatePurchaseOrderStatus(item, item.status, {
+              receivingRemarks: item.receivingRemarks,
+              inventorySynced: item.inventorySynced,
+              inventorySyncedQtys: item.inventorySyncedQtys,
+            })
           : sdk.savePurchaseOrder(item),
       ];
+      if (itemsToSync.length && sdk.receivePoItemsToInventory) {
+        ops.push(sdk.receivePoItemsToInventory(item, itemsToSync));
+      }
       if (hitReq && canSyncReqStage) {
         ops.push(
           sdk.updateRequisitionStageStatus
@@ -5572,10 +5874,24 @@
     if (!built) {
       throw new Error('Purchase Order record was not found.');
     }
-    const { pos, item, archive, record, reqs, hitReq, canSyncReqStage } = built;
+    const { pos, item, archive, record, reqs, hitReq, canSyncReqStage, itemsToSync } = built;
+
+    let inventorySyncSummary = { updatedCount: 0, createdCount: 0, totalUnitsAdded: 0, details: [] };
+    if (itemsToSync.length && sdk.receivePoItemsToInventory) {
+      try {
+        inventorySyncSummary = await sdk.receivePoItemsToInventory(item, itemsToSync);
+      } catch (err) {
+        console.warn('Auto inventory receive warning:', err);
+        item.inventorySynced = false;
+      }
+    }
 
     const poSaved = sdk.updatePurchaseOrderStatus
-      ? await sdk.updatePurchaseOrderStatus(item, item.status, { receivingRemarks: item.receivingRemarks })
+      ? await sdk.updatePurchaseOrderStatus(item, item.status, {
+          receivingRemarks: item.receivingRemarks,
+          inventorySynced: item.inventorySynced,
+          inventorySyncedQtys: item.inventorySyncedQtys,
+        })
       : await sdk.savePurchaseOrder(item);
     if (!poSaved) {
       throw new Error('Cloud Firestore rejected completing this Purchase Order delivery.');
@@ -5596,13 +5912,15 @@
     saveArchiveRecords(archive);
     if (hitReq) saveRequisitions(reqs);
 
+    const addedUnits = Number(inventorySyncSummary?.totalUnitsAdded || 0);
+    const invSuffix = addedUnits > 0 ? ` (+${addedUnits} unit(s) auto-added to Inventory)` : '';
     const reqDoneNotif = addNotification(
       {
         targetRole: hitReq?.ownerUid ? 'User' : 'Requestor',
         targetUid: hitReq?.ownerUid || '',
         targetEmail: hitReq?.requestor_email || '',
         title: `Delivery Completed: ${item.poNo}`,
-        message: `${item.poNo} (${item.reqNo}) received cleanly at Warehouse and moved to Archive.`,
+        message: `${item.poNo} (${item.reqNo}) received cleanly at Warehouse and moved to Archive${invSuffix}.`,
         type: 'delivery',
         ref: item.reqNo,
       },
@@ -5623,7 +5941,7 @@
       purDoneNotif ? sdk.createNotification(purDoneNotif) : null,
     ].filter(Boolean));
     notifyStoreListeners(STORAGE_KEYS.PURCHASE_ORDERS);
-    return record;
+    return { ...record, inventorySyncSummary };
   }
 
   function buildPartialDeliveryState({ poId, receivedItems, remarks, receivedBy }) {
@@ -5636,8 +5954,28 @@
     const cleanRemarks = (remarks || '').trim() || 'Partial delivery logged; remaining items on backorder.';
     const nowText = formatNow();
 
+    const prevSyncedMap =
+      item.inventorySyncedQtys && typeof item.inventorySyncedQtys === 'object'
+        ? { ...item.inventorySyncedQtys }
+        : {};
+    const nextSyncedMap = { ...prevSyncedMap };
+    const itemsToSync = [];
+
+    if (Array.isArray(receivedItems) && receivedItems.length) {
+      receivedItems.forEach((ri, idx) => {
+        const desc = String(ri?.description || ri?.desc || '').trim();
+        const unit = String(ri?.unit || '').trim();
+        const arrivedNow = Math.max(0, Math.floor(Number(ri?.arrivedNow ?? 0)));
+        if (desc && arrivedNow > 0) {
+          itemsToSync.push({ description: desc, unit, qty: arrivedNow });
+          nextSyncedMap[idx] = Math.max(0, Math.floor(Number(prevSyncedMap[idx] || 0))) + arrivedNow;
+        }
+      });
+    }
+
     item.status = 'Partially Delivered';
     item.receivedItems = receivedItems || item.items;
+    item.inventorySyncedQtys = nextSyncedMap;
     item.receivingRemarks = item.receivingRemarks
       ? `${item.receivingRemarks} | [${nowText} • ${receiverName}] ${cleanRemarks}`
       : `[${nowText} • ${receiverName}] ${cleanRemarks}`;
@@ -5655,16 +5993,16 @@
     }
 
     const backorderCount = (item.receivedItems || []).filter(
-      (ri) => Number(ri.receivedQty ?? 0) < Number(ri.orderedQty ?? ri.qty ?? 0)
+      (ri, idx) => Number(nextSyncedMap[idx] ?? ri.receivedQty ?? 0) < Number(ri.orderedQty ?? ri.qty ?? 0)
     ).length;
 
-    return { pos, item, reqs, hitReq, receiverName, cleanRemarks, backorderCount, canSyncReqStage };
+    return { pos, item, reqs, hitReq, receiverName, cleanRemarks, backorderCount, canSyncReqStage, itemsToSync };
   }
 
   function logPartialDelivery({ poId, receivedItems, remarks, receivedBy }) {
     const built = buildPartialDeliveryState({ poId, receivedItems, remarks, receivedBy });
     if (!built) return null;
-    const { pos, item, reqs, hitReq, receiverName, backorderCount, canSyncReqStage } = built;
+    const { pos, item, reqs, hitReq, receiverName, backorderCount, canSyncReqStage, itemsToSync } = built;
 
     savePurchaseOrders(pos);
     if (hitReq && canSyncReqStage) saveRequisitions(reqs);
@@ -5695,9 +6033,15 @@
     pushCloud((sdk) => {
       const ops = [
         sdk.updatePurchaseOrderStatus
-          ? sdk.updatePurchaseOrderStatus(item, item.status, { receivingRemarks: item.receivingRemarks })
+          ? sdk.updatePurchaseOrderStatus(item, item.status, {
+              receivingRemarks: item.receivingRemarks,
+              inventorySyncedQtys: item.inventorySyncedQtys,
+            })
           : sdk.savePurchaseOrder(item),
       ];
+      if (itemsToSync.length && sdk.receivePoItemsToInventory) {
+        ops.push(sdk.receivePoItemsToInventory(item, itemsToSync));
+      }
       if (hitReq && canSyncReqStage) {
         ops.push(
           sdk.updateRequisitionStageStatus
@@ -5722,10 +6066,22 @@
     if (!built) {
       throw new Error('Purchase Order record was not found.');
     }
-    const { pos, item, reqs, hitReq, receiverName, backorderCount, canSyncReqStage } = built;
+    const { pos, item, reqs, hitReq, receiverName, backorderCount, canSyncReqStage, itemsToSync } = built;
+
+    let inventorySyncSummary = { updatedCount: 0, createdCount: 0, totalUnitsAdded: 0, details: [] };
+    if (itemsToSync.length && sdk.receivePoItemsToInventory) {
+      try {
+        inventorySyncSummary = await sdk.receivePoItemsToInventory(item, itemsToSync);
+      } catch (err) {
+        console.warn('Partial delivery inventory sync warning:', err);
+      }
+    }
 
     const poSaved = sdk.updatePurchaseOrderStatus
-      ? await sdk.updatePurchaseOrderStatus(item, item.status, { receivingRemarks: item.receivingRemarks })
+      ? await sdk.updatePurchaseOrderStatus(item, item.status, {
+          receivingRemarks: item.receivingRemarks,
+          inventorySyncedQtys: item.inventorySyncedQtys,
+        })
       : await sdk.savePurchaseOrder(item);
     if (!poSaved) {
       throw new Error('Cloud Firestore rejected updating this Purchase Order delivery.');
@@ -5773,7 +6129,7 @@
       reqPartialNotif ? sdk.createNotification(reqPartialNotif) : null,
     ].filter(Boolean));
     notifyStoreListeners(STORAGE_KEYS.PURCHASE_ORDERS);
-    return normalizePoRecord(item);
+    return { ...normalizePoRecord(item), inventorySyncSummary };
   }
 
   /* --------------------------------------------------------------------------
@@ -5800,11 +6156,21 @@
   let liveSseRetryTimer = null;
   let liveSseSyncDebounce = null;
 
-  function scheduleSseSyncFromServer() {
+  function scheduleSseSyncFromServer(reason = '') {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const reasonStr = String(reason || '').toLowerCase();
+    // When live PostgreSQL/Firestore snapshot listeners are already active, skip redundant full /api/db/workflow/sync pulls
+    // unless a legacy server-side batch/delete endpoint fired outside /api/pg.
+    if (
+      global.LeyecoFirebaseSDK?.isLiveSyncActive?.() &&
+      !reasonStr.includes('deleted')
+    ) {
+      return;
+    }
     clearTimeout(liveSseSyncDebounce);
     liveSseSyncDebounce = setTimeout(() => {
       syncFromServer();
-    }, 100);
+    }, 260);
   }
 
   function connectLiveWorkflowEvents() {
@@ -5837,9 +6203,14 @@
         }
       });
       es.addEventListener('workflow_changed', (ev) => {
-        scheduleSseSyncFromServer();
+        let detail = {};
         try {
-          const detail = JSON.parse(ev.data || '{}');
+          detail = JSON.parse(ev.data || '{}');
+        } catch (_e) {
+          detail = {};
+        }
+        scheduleSseSyncFromServer(detail?.reason || '');
+        try {
           window.dispatchEvent(new CustomEvent('leyeco:sse-workflow-changed', { detail }));
         } catch (_e) {
           // ignore
@@ -5857,7 +6228,7 @@
         } catch (_e) {
           // ignore
         }
-        scheduleSseSyncFromServer();
+        scheduleSseSyncFromServer(detail?.reason || 'users_changed');
       });
       es.onerror = () => {
         liveSseConnected = false;
@@ -5903,6 +6274,12 @@
       connectLiveWorkflowEvents();
     } else {
       activeCloudSyncUid = '';
+    }
+  });
+  window.addEventListener('leyeco:user-updated', () => {
+    if (global.LeyecoFirebaseSDK?.isSignedIn?.()) {
+      startCloudLiveSyncIfSignedIn();
+      connectLiveWorkflowEvents();
     }
   });
   window.addEventListener('focus', () => {
@@ -6594,12 +6971,491 @@
     return size;
   }
 
+  const vendorScriptPromises = new Map();
+  function loadVendorScript(src) {
+    if (vendorScriptPromises.has(src)) return vendorScriptPromises.get(src);
+    const p = new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === '1') return resolve();
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.addEventListener('load', () => {
+        s.dataset.loaded = '1';
+        resolve();
+      }, { once: true });
+      s.addEventListener('error', () => {
+        vendorScriptPromises.delete(src);
+        reject(new Error(`Failed to load ${src}`));
+      }, { once: true });
+      document.head.appendChild(s);
+    });
+    vendorScriptPromises.set(src, p);
+    return p;
+  }
+
+  async function ensurePdfLibrariesLoaded() {
+    if (!global.html2canvas) {
+      await loadVendorScript('/js/vendor/html2canvas.min.js');
+    }
+    if (!global.jspdf?.jsPDF && !global.jsPDF) {
+      await loadVendorScript('/js/vendor/jspdf.umd.min.js');
+    }
+    const JsPdfCtor = global.jspdf?.jsPDF || global.jsPDF;
+    if (!global.html2canvas || !JsPdfCtor) {
+      throw new Error('Print PDF generator could not initialize.');
+    }
+    return { html2canvas: global.html2canvas, JsPdfCtor };
+  }
+
+  function resolvePrintableTargetElement(targetSelector) {
+    if (typeof document === 'undefined') return null;
+    const isVisibleEl = (el) => {
+      if (!el || el.classList?.contains('hidden')) return false;
+      const modalAncestor = el.closest('.fm-modal-backdrop, .sig-modal-backdrop');
+      if (modalAncestor && modalAncestor.classList.contains('hidden')) return false;
+      const viewAncestor = el.closest('.view-section, .panel-card, .tab-section');
+      if (viewAncestor && viewAncestor.classList.contains('hidden')) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 40 && rect.height > 40;
+    };
+
+    if (targetSelector) {
+      if (typeof targetSelector === 'object' && targetSelector.nodeType === 1) {
+        return targetSelector;
+      }
+      const direct = document.querySelector(String(targetSelector));
+      if (direct && isVisibleEl(direct)) return direct;
+    }
+
+    const activeModal = Array.from(
+      document.querySelectorAll('.fm-modal-backdrop:not(.hidden), .sig-modal-backdrop:not(.hidden)')
+    ).pop();
+    if (activeModal) {
+      const modalSheet = activeModal.querySelector(
+        '.fm-pur-05-sheet, .po-form-sheet, .bac-form-sheet, .aoc-print-sheet, .wh-print-paper, .fm-pur-sheet'
+      );
+      if (modalSheet) return modalSheet;
+    }
+
+    const prioritySelectors = [
+      '#poFormPreviewContainer .po-form-sheet',
+      '#bacFormPreviewContainer .bac-form-sheet',
+      '#fmReviewContainer .fm-pur-05-sheet',
+      '#submittedFormContainer .fm-pur-05-sheet',
+      '#aocWorkspaceCard:not(.hidden)',
+      '.po-form-sheet',
+      '.bac-form-sheet',
+      '.fm-pur-05-sheet',
+      '.wh-print-paper',
+      '#viewAuditReports:not(.hidden)',
+      '#auditReportPrintArea',
+    ];
+    for (const sel of prioritySelectors) {
+      const candidates = Array.from(document.querySelectorAll(sel));
+      const hit = candidates.find(isVisibleEl);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function sanitizePrintableClone(cloneRoot, orient) {
+    cloneRoot
+      .querySelectorAll(
+        '.no-print, .tl4d-shell, .stamp4d-overlay, .aging4d-meta, .po-abstract-sync-bar, .po-field-src-tag, .aoc-actions-bar, .aoc-award-radio, .aoc-no-print, .fm-modal-toolbar, .smart-review-head, .fm-mobile-zoom-bar, .print-guard-bar'
+      )
+      .forEach((el) => el.remove());
+
+    cloneRoot.querySelectorAll('.po-print-field-wrap').forEach((wrap) => {
+      const inp = wrap.querySelector('input');
+      const mirror = wrap.querySelector('.po-print-val');
+      if (mirror) {
+        if (inp) mirror.textContent = inp.value || '';
+        mirror.style.display = 'inline-block';
+        mirror.style.color = '#0f172a';
+      }
+      if (inp) inp.remove();
+    });
+
+    cloneRoot.querySelectorAll('input, textarea, select').forEach((ctrl) => {
+      const tag = ctrl.tagName.toLowerCase();
+      let displayVal = '';
+      if (tag === 'select') {
+        displayVal = ctrl.options?.[ctrl.selectedIndex]?.text || ctrl.value || '';
+      } else if (ctrl.type === 'checkbox' || ctrl.type === 'radio') {
+        displayVal = ctrl.checked ? '✓' : '';
+      } else {
+        displayVal = ctrl.value || '';
+      }
+      const span = document.createElement('span');
+      span.textContent = displayVal || '\u00A0';
+      const cs = ctrl.className || '';
+      span.className = cs;
+      span.style.display = 'inline-block';
+      span.style.width = ctrl.classList.contains('po-inline-conforme') ? 'auto' : '100%';
+      span.style.minHeight = '1.15em';
+      span.style.background = 'transparent';
+      span.style.border = 'none';
+      span.style.color = '#0f172a';
+      span.style.fontWeight = cs.includes('pono') || cs.includes('conforme') ? '700' : '600';
+      span.style.whiteSpace = tag === 'textarea' ? 'pre-wrap' : 'normal';
+      ctrl.replaceWith(span);
+    });
+
+    cloneRoot.style.position = 'static';
+    cloneRoot.style.width = orient === 'landscape' ? '1060px' : '790px';
+    cloneRoot.style.minWidth = orient === 'landscape' ? '1060px' : '790px';
+    cloneRoot.style.maxWidth = orient === 'landscape' ? '1060px' : '790px';
+    cloneRoot.style.margin = '0';
+    cloneRoot.style.boxShadow = 'none';
+    cloneRoot.style.transform = 'none';
+    cloneRoot.style.background = '#ffffff';
+    cloneRoot.style.color = '#0f172a';
+  }
+
+  let smartPrintBlobUrl = null;
+  function showSmartPrintPdfModal({ blobUrl, fileName }) {
+    if (typeof document === 'undefined' || !blobUrl) return;
+    if (smartPrintBlobUrl && smartPrintBlobUrl !== blobUrl) {
+      try {
+        URL.revokeObjectURL(smartPrintBlobUrl);
+      } catch (_e) {
+        // ignore
+      }
+    }
+    smartPrintBlobUrl = blobUrl;
+
+    let modal = document.getElementById('leyecoSmartPrintModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'leyecoSmartPrintModal';
+      modal.className = 'fm-modal-backdrop hidden no-print';
+      modal.innerHTML = `
+        <div class="fm-modal-dialog smart-print-dialog">
+          <div class="fm-modal-toolbar smart-print-head">
+            <div class="smart-print-title-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+              <strong class="smart-print-title">Print-Ready PDF</strong>
+            </div>
+            <div class="fm-modal-actions smart-print-actions">
+              <a id="leyecoSmartPrintDownloadLink" class="primary-3d-btn smart-print-link-btn" download="document.pdf">Download PDF</a>
+              <a id="leyecoSmartPrintTabLink" class="ghost-3d-btn smart-print-link-btn" target="_blank" rel="noopener noreferrer">Open Tab to Print</a>
+              <button type="button" id="leyecoSmartPrintCloseBtn" class="btn-modal-close-corner" aria-label="Close" title="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+          </div>
+          <p class="smart-print-note">Direct browser print is restricted inside this embedded preview frame. A print-ready PDF was automatically generated — open it in a new tab or print the downloaded file.</p>
+          <iframe id="leyecoSmartPrintFrame" class="smart-print-frame" title="Print-Ready PDF Preview"></iframe>
+        </div>`;
+      document.body.appendChild(modal);
+      const closeModal = () => modal.classList.add('hidden');
+      modal.querySelector('#leyecoSmartPrintCloseBtn')?.addEventListener('click', closeModal);
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closeModal();
+      });
+    }
+
+    const dl = modal.querySelector('#leyecoSmartPrintDownloadLink');
+    const tab = modal.querySelector('#leyecoSmartPrintTabLink');
+    const frame = modal.querySelector('#leyecoSmartPrintFrame');
+    if (dl) {
+      dl.href = blobUrl;
+      dl.download = fileName;
+    }
+    if (tab) {
+      tab.href = blobUrl;
+    }
+    if (frame) {
+      frame.src = blobUrl;
+    }
+    modal.classList.remove('hidden');
+  }
+
+  async function generatePdfFallbackFromElement(sourceEl, opts = {}) {
+    const safeName =
+      String(opts.fileName || '')
+        .trim()
+        .replace(/[^a-zA-Z0-9._-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '') || 'LEYECO-III-Form';
+    const fileName = safeName.toLowerCase().endsWith('.pdf') ? safeName : `${safeName}.pdf`;
+    const paperSize = ['letter', 'a4', 'legal'].includes(String(opts.paperSize || '').toLowerCase())
+      ? String(opts.paperSize).toLowerCase()
+      : getPreferredPrintPaperSize();
+    const orient =
+      opts.orientation === 'landscape' || sourceEl?.classList?.contains('bac-form-sheet')
+        ? 'landscape'
+        : 'portrait';
+
+    const { html2canvas, JsPdfCtor } = await ensurePdfLibrariesLoaded();
+
+    const host = document.createElement('div');
+    host.style.cssText =
+      'position:fixed;left:-12000px;top:0;z-index:-1;background:#ffffff;color:#0f172a;padding:14px;pointer-events:none;';
+    const clone = sourceEl.cloneNode(true);
+    const srcCtrls = sourceEl.querySelectorAll('input, textarea, select');
+    const cloneCtrls = clone.querySelectorAll('input, textarea, select');
+    srcCtrls.forEach((srcCtrl, idx) => {
+      const targetCtrl = cloneCtrls[idx];
+      if (!targetCtrl) return;
+      if (srcCtrl.tagName.toLowerCase() === 'select') {
+        targetCtrl.selectedIndex = srcCtrl.selectedIndex;
+      } else if (srcCtrl.type === 'checkbox' || srcCtrl.type === 'radio') {
+        targetCtrl.checked = srcCtrl.checked;
+      } else {
+        targetCtrl.value = srcCtrl.value;
+      }
+    });
+    sanitizePrintableClone(clone, orient);
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    try {
+      const imgs = Array.from(clone.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise((res) => {
+                img.addEventListener('load', res, { once: true });
+                img.addEventListener('error', res, { once: true });
+                setTimeout(res, 1500);
+              })
+        )
+      );
+
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+      });
+
+      const pdf = new JsPdfCtor({
+        orientation: orient,
+        unit: 'mm',
+        format: paperSize,
+        compress: true,
+      });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 7;
+      const printableW = pageW - margin * 2;
+      const printableH = pageH - margin * 2;
+
+      const imgW = printableW;
+      const imgH = (canvas.height * imgW) / canvas.width;
+
+      if (imgH <= printableH) {
+        const dataUrl = canvas.toDataURL('image/png');
+        pdf.addImage(dataUrl, 'PNG', margin, margin, imgW, imgH, undefined, 'FAST');
+      } else {
+        const pageCanvasH = Math.floor((canvas.width * printableH) / printableW);
+        let offsetY = 0;
+        let pageIdx = 0;
+        while (offsetY < canvas.height) {
+          const sliceH = Math.min(pageCanvasH, canvas.height - offsetY);
+          const sliceCanvas = document.createElement('canvas');
+          sliceCanvas.width = canvas.width;
+          sliceCanvas.height = sliceH;
+          const ctx = sliceCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+          ctx.drawImage(canvas, 0, offsetY, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+          const sliceUrl = sliceCanvas.toDataURL('image/png');
+          const sliceMmH = (sliceH * imgW) / canvas.width;
+          if (pageIdx > 0) pdf.addPage();
+          pdf.addImage(sliceUrl, 'PNG', margin, margin, imgW, sliceMmH, undefined, 'FAST');
+          offsetY += sliceH;
+          pageIdx += 1;
+        }
+      }
+
+      const blob = pdf.output('blob');
+      const blobUrl = URL.createObjectURL(blob);
+
+      const autoDl = document.createElement('a');
+      autoDl.href = blobUrl;
+      autoDl.download = fileName;
+      autoDl.style.display = 'none';
+      document.body.appendChild(autoDl);
+      autoDl.click();
+      setTimeout(() => autoDl.remove(), 250);
+
+      showSmartPrintPdfModal({ blobUrl, fileName });
+    } finally {
+      host.remove();
+    }
+  }
+
+  async function generatePdfFallbackFromHtml(htmlString, opts = {}) {
+    const tempWrap = document.createElement('div');
+    tempWrap.style.cssText =
+      'position:fixed;left:-12000px;top:0;z-index:-1;width:790px;background:#ffffff;color:#0f172a;padding:24px;box-sizing:border-box;font-family:sans-serif;';
+    const bodyMatch = String(htmlString || '').match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    const styleMatches = Array.from(String(htmlString || '').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)).map(
+      (m) => m[1]
+    );
+    const cleanBody = (bodyMatch ? bodyMatch[1] : String(htmlString || '')).replace(
+      /<script[\s\S]*?<\/script>/gi,
+      ''
+    );
+    tempWrap.innerHTML = `${styleMatches.length ? `<style>${styleMatches.join('\n')}</style>` : ''}${cleanBody}`;
+    document.body.appendChild(tempWrap);
+    try {
+      await generatePdfFallbackFromElement(tempWrap, opts);
+    } finally {
+      tempWrap.remove();
+    }
+  }
+
+  function triggerSmartPrint(opts = {}) {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const modalMode = opts.modalMode;
+    const targetEl = !opts.customHtml ? resolvePrintableTargetElement(opts.targetSelector) : null;
+    const orient =
+      opts.orientation ||
+      (targetEl?.classList?.contains('bac-form-sheet') ? 'landscape' : 'portrait');
+    const paperSize = opts.paperSize || getPreferredPrintPaperSize();
+
+    try {
+      applyPrintPaperSize(paperSize, orient);
+    } catch (_e) {
+      // ignore
+    }
+
+    if (opts.customHtml) {
+      let frame = document.getElementById('leyecoCustomPrintFrame');
+      if (frame) frame.remove();
+      frame = document.createElement('iframe');
+      frame.id = 'leyecoCustomPrintFrame';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText =
+        'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(frame);
+
+      frame.addEventListener(
+        'load',
+        () => {
+          let framePrinted = false;
+          try {
+            frame.contentWindow?.addEventListener(
+              'beforeprint',
+              () => {
+                framePrinted = true;
+              },
+              { once: true }
+            );
+            frame.contentWindow?.focus();
+            frame.contentWindow?.print();
+          } catch (_err) {
+            framePrinted = false;
+          }
+          setTimeout(() => {
+            frame.remove();
+            if (!framePrinted) {
+              generatePdfFallbackFromHtml(opts.customHtml, { ...opts, orientation: orient, paperSize }).catch(
+                (err) => {
+                  console.error('[SmartPrint] HTML PDF fallback failed:', err);
+                }
+              );
+            }
+          }, 280);
+        },
+        { once: true }
+      );
+      frame.srcdoc = String(opts.customHtml);
+      return;
+    }
+
+    if (modalMode === true) {
+      document.body.classList.add('printing-fm-modal');
+    } else if (modalMode === false) {
+      document.body.classList.remove('printing-fm-modal');
+    }
+
+    let beforePrintFired = false;
+    const markBeforePrint = () => {
+      beforePrintFired = true;
+    };
+    const cleanupModalClass = () => {
+      if (modalMode === true) {
+        document.body.classList.remove('printing-fm-modal');
+      }
+      if (typeof opts.onCleanup === 'function') {
+        try {
+          opts.onCleanup();
+        } catch (_e) {
+          // ignore
+        }
+      }
+    };
+
+    window.addEventListener('beforeprint', markBeforePrint, { once: true });
+    window.addEventListener('afterprint', cleanupModalClass, { once: true });
+
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    let printThrew = false;
+    try {
+      window.print();
+    } catch (_err) {
+      printThrew = true;
+    }
+    const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+
+    setTimeout(() => {
+      window.removeEventListener('beforeprint', markBeforePrint);
+      const inIframe = (() => {
+        try {
+          return window.self !== window.top;
+        } catch (_e) {
+          return true;
+        }
+      })();
+      const blockedByEnv = printThrew || (!beforePrintFired && (inIframe || elapsed < 35));
+      if (!blockedByEnv) return;
+
+      window.removeEventListener('afterprint', cleanupModalClass);
+      cleanupModalClass();
+
+      if (!targetEl) {
+        global.LeyecoUserPopover?.notifyBanner?.(
+          'No printable document is currently open on screen.',
+          true
+        );
+        return;
+      }
+
+      global.LeyecoUserPopover?.notifyBanner?.(
+        'Direct print is blocked by this preview frame — preparing print-ready PDF...',
+        false
+      );
+      generatePdfFallbackFromElement(targetEl, {
+        ...opts,
+        orientation: orient,
+        paperSize,
+      }).catch((err) => {
+        console.error('[SmartPrint] PDF fallback failed:', err);
+        global.LeyecoUserPopover?.notifyBanner?.(
+          err?.message || 'Unable to generate print PDF. Please open the app in a standalone browser tab to print.',
+          true
+        );
+      });
+    }, 260);
+  }
+
   let docExporterLoadPromise = null;
   function ensureDocExporterLoaded() {
     if (global.LeyecoDocExporter) return Promise.resolve(global.LeyecoDocExporter);
     if (docExporterLoadPromise) return docExporterLoadPromise;
     docExporterLoadPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[src="/js/shared/doc_exporter.js"]');
+      const existing = document.querySelector('script[src^="/js/shared/doc_exporter.js"]');
       if (existing) {
         if (global.LeyecoDocExporter) return resolve(global.LeyecoDocExporter);
         existing.addEventListener('load', () => {
@@ -6613,7 +7469,7 @@
         return;
       }
       const s = document.createElement('script');
-      s.src = '/js/shared/doc_exporter.js';
+      s.src = '/js/shared/doc_exporter.js?v=307';
       s.async = true;
       s.addEventListener('load', () => {
         if (global.LeyecoDocExporter) resolve(global.LeyecoDocExporter);
@@ -6639,8 +7495,8 @@
     btn.type = 'button';
     btn.className = `btn-header-export-icon no-print ${isWord ? 'btn-export-word-icon' : 'btn-export-excel-icon'}`;
     btn.setAttribute('data-header-export', kind);
-    btn.setAttribute('aria-label', isWord ? 'Export Word (.docx)' : 'Export Excel (.xlsx)');
-    btn.setAttribute('title', isWord ? 'Export Word (.docx)' : 'Export Excel (.xlsx)');
+    btn.setAttribute('aria-label', isWord ? 'Open in Google Docs / Export Word' : 'Open in Google Sheets / Export Excel');
+    btn.setAttribute('title', isWord ? 'Open in Google Docs / Export Word' : 'Open in Google Sheets / Export Excel');
     btn.innerHTML = isWord
       ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -6706,7 +7562,7 @@
       if (btn.dataset.exportBound !== '1') {
         btn.dataset.exportBound = '1';
         const defaultTitle =
-          kind === 'docx' ? 'Export Word (.docx)' : 'Export Excel (.xlsx)';
+          kind === 'docx' ? 'Open in Google Docs / Export Word' : 'Open in Google Sheets / Export Excel';
         btn.addEventListener('click', async () => {
           const activeHandler = btn.__leyecoExportHandler;
           const activeLabel = btn.__leyecoExportFormat || defaultTitle;
@@ -6770,6 +7626,1012 @@
     }
   }
 
+  const mobileZoomControllers = new Set();
+  let mobileZoomGlobalBound = false;
+  let activeGlobalPinchCtrl = null;
+
+  function findZoomControllerForEvent(e) {
+    if (!mobileZoomControllers.size) return null;
+    const targets = [];
+    if (e.target) targets.push(e.target);
+    if (e.touches) {
+      for (let i = 0; i < e.touches.length; i += 1) {
+        if (e.touches[i]?.target) targets.push(e.touches[i].target);
+      }
+    }
+    const list = Array.from(mobileZoomControllers);
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      const ctrl = list[i];
+      if (!ctrl || ctrl.isDestroyed() || !ctrl.isVisible()) continue;
+      if (targets.some((t) => t && t.nodeType === 1 && ctrl.containsNode(t))) {
+        return ctrl;
+      }
+    }
+    return null;
+  }
+
+  function hasAnyVisibleZoomForm() {
+    for (const ctrl of mobileZoomControllers) {
+      if (ctrl && !ctrl.isDestroyed() && ctrl.isVisible()) return true;
+    }
+    return false;
+  }
+
+  function ensureGlobalMobileZoomGuard() {
+    if (mobileZoomGlobalBound || typeof document === 'undefined') return;
+    mobileZoomGlobalBound = true;
+
+    const isSigCanvas = (el) =>
+      Boolean(
+        el &&
+          el.closest &&
+          el.closest('canvas.sig-canvas, canvas.req-sig-canvas, canvas.global-sig-canvas')
+      );
+
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!e.touches || e.touches.length < 2) return;
+        if (!hasAnyVisibleZoomForm()) return;
+        if (isSigCanvas(e.target)) return;
+        const ctrl = findZoomControllerForEvent(e);
+        if (e.cancelable) e.preventDefault();
+        if (ctrl && e.touches.length === 2) {
+          activeGlobalPinchCtrl = ctrl;
+          ctrl.startPinch(e);
+        }
+      },
+      { passive: false, capture: true }
+    );
+
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!hasAnyVisibleZoomForm()) return;
+        if (!e.touches || e.touches.length < 2) return;
+        if (isSigCanvas(e.target)) return;
+        if (e.cancelable) e.preventDefault();
+        const ctrl = activeGlobalPinchCtrl || findZoomControllerForEvent(e);
+        if (ctrl && !ctrl.isDestroyed()) {
+          activeGlobalPinchCtrl = ctrl;
+          ctrl.movePinch(e);
+        }
+      },
+      { passive: false, capture: true }
+    );
+
+    const onGlobalEnd = (e) => {
+      if (!e.touches || e.touches.length < 2) {
+        if (activeGlobalPinchCtrl && !activeGlobalPinchCtrl.isDestroyed()) {
+          activeGlobalPinchCtrl.endPinch(e);
+        }
+        activeGlobalPinchCtrl = null;
+      }
+    };
+    document.addEventListener('touchend', onGlobalEnd, { passive: true, capture: true });
+    document.addEventListener('touchcancel', onGlobalEnd, { passive: true, capture: true });
+
+    const blockGesture = (e) => {
+      if (!hasAnyVisibleZoomForm()) return;
+      if (e.cancelable) e.preventDefault();
+    };
+    document.addEventListener('gesturestart', blockGesture, { passive: false, capture: true });
+    document.addEventListener('gesturechange', blockGesture, { passive: false, capture: true });
+    document.addEventListener('gestureend', blockGesture, { passive: false, capture: true });
+  }
+
+  function attachMobileFormZoom(containerEl) {
+    if (!containerEl || typeof window === 'undefined') return;
+    if (typeof containerEl.__fmZoomCleanup === 'function') {
+      try {
+        containerEl.__fmZoomCleanup();
+      } catch (_e) {
+        // ignore cleanup error
+      }
+      containerEl.__fmZoomCleanup = null;
+    }
+
+    const oldBar = containerEl.querySelector('.fm-mobile-zoom-bar');
+    if (oldBar) oldBar.remove();
+
+    const isMobileLike =
+      window.matchMedia &&
+      window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+    if (!isMobileLike) return;
+
+    ensureGlobalMobileZoomGuard();
+
+    const scrollEl = containerEl.querySelector(
+      '.fm-pur-05-scroll, .bac-form-scroll, .po-form-scroll'
+    );
+    if (!scrollEl) return;
+    const sheetEl = scrollEl.querySelector(
+      '.fm-pur-05-sheet, .bac-form-sheet, .po-form-sheet'
+    );
+    if (!sheetEl) return;
+
+    // Wrap sheet in stage + inner transform layer so scrollbars match visual size
+    let stageEl = scrollEl.querySelector('.fm-zoom-stage');
+    let innerEl = scrollEl.querySelector('.fm-zoom-inner');
+    if (!stageEl || !innerEl) {
+      stageEl = document.createElement('div');
+      stageEl.className = 'fm-zoom-stage';
+      innerEl = document.createElement('div');
+      innerEl.className = 'fm-zoom-inner';
+      sheetEl.parentNode.insertBefore(stageEl, sheetEl);
+      innerEl.appendChild(sheetEl);
+      stageEl.appendChild(innerEl);
+    }
+
+    scrollEl.classList.add('fm-zoom-active');
+
+    // Compact mobile-only zoom bar (hidden on desktop and in print)
+    const zoomBar = document.createElement('div');
+    zoomBar.className = 'fm-mobile-zoom-bar no-print';
+    zoomBar.setAttribute('role', 'group');
+    zoomBar.setAttribute('aria-label', 'Form zoom controls');
+    zoomBar.innerHTML = `
+      <span class="fm-mobile-zoom-hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          <line x1="11" y1="8" x2="11" y2="14"></line>
+          <line x1="8" y1="11" x2="14" y2="11"></line>
+        </svg>
+        <span class="fm-mobile-zoom-hint-text">Pinch with 2 fingers to zoom</span>
+      </span>
+      <div class="fm-mobile-zoom-controls">
+        <button type="button" class="fm-zoom-btn" data-zoom-act="out" aria-label="Zoom out" title="Zoom out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <button type="button" class="fm-zoom-pct-btn is-fit" data-zoom-act="toggle" aria-label="Toggle fit to screen" title="Toggle Fit / 100%">Fit</button>
+        <button type="button" class="fm-zoom-btn" data-zoom-act="in" aria-label="Zoom in" title="Zoom in">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    `;
+    scrollEl.parentNode.insertBefore(zoomBar, scrollEl);
+
+    const outBtn = zoomBar.querySelector('[data-zoom-act="out"]');
+    const inBtn = zoomBar.querySelector('[data-zoom-act="in"]');
+    const pctBtn = zoomBar.querySelector('[data-zoom-act="toggle"]');
+
+    const MAX_SCALE = 2.6;
+    const MIN_HARD = 0.25;
+    let natW = 0;
+    let natH = 0;
+    let fitScale = 1;
+    let minScale = MIN_HARD;
+    let scale = 1;
+    let isFitMode = true;
+    let rafId = 0;
+    let pinchState = null;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    let isDestroyed = false;
+
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+    function updateControls() {
+      const pct = Math.round(scale * 100);
+      const nearFit = Math.abs(scale - fitScale) < 0.025 && fitScale < 0.99;
+      if (pctBtn) {
+        pctBtn.textContent = nearFit ? `Fit ${pct}%` : `${pct}%`;
+        pctBtn.classList.toggle('is-fit', nearFit);
+        pctBtn.setAttribute(
+          'title',
+          nearFit ? 'Tap to zoom to 100%' : 'Tap to fit whole form'
+        );
+      }
+      if (outBtn) outBtn.disabled = scale <= minScale + 0.005;
+      if (inBtn) inBtn.disabled = scale >= MAX_SCALE - 0.005;
+    }
+
+    function applyScale(nextScale, { snapFit = false } = {}) {
+      if (isDestroyed || natW <= 0 || natH <= 0) return;
+      let clamped = clamp(nextScale, minScale, MAX_SCALE);
+      if (snapFit && Math.abs(clamped - fitScale) < 0.035) {
+        clamped = fitScale;
+        isFitMode = true;
+      }
+      scale = clamped;
+      const nextInnerW = `${natW}px`;
+      const nextTransform =
+        Math.abs(scale - 1) < 0.002 ? 'none' : `scale(${scale.toFixed(4)})`;
+      const nextStageW = `${Math.ceil(natW * scale)}px`;
+      const nextStageH = `${Math.ceil(natH * scale)}px`;
+      if (innerEl.style.width !== nextInnerW) innerEl.style.width = nextInnerW;
+      if (innerEl.style.transform !== nextTransform) innerEl.style.transform = nextTransform;
+      if (stageEl.style.width !== nextStageW) stageEl.style.width = nextStageW;
+      if (stageEl.style.height !== nextStageH) stageEl.style.height = nextStageH;
+      updateControls();
+    }
+
+    let isMeasuring = false;
+    function measureAndSync({ initial = false } = {}) {
+      if (isDestroyed || isMeasuring) return;
+      const availW = scrollEl.clientWidth;
+      if (availW <= 0) return;
+
+      isMeasuring = true;
+      let measuredW = 0;
+      let measuredH = 0;
+      try {
+        const prevTransform = innerEl.style.transform;
+        const prevWidth = innerEl.style.width;
+        innerEl.style.transform = 'none';
+        innerEl.style.width = 'max-content';
+
+        measuredW = Math.max(sheetEl.offsetWidth || 0, sheetEl.scrollWidth || 0);
+        measuredH = Math.max(sheetEl.offsetHeight || 0, sheetEl.scrollHeight || 0);
+
+        innerEl.style.transform = prevTransform;
+        innerEl.style.width = prevWidth;
+      } finally {
+        isMeasuring = false;
+      }
+
+      if (measuredW <= 0 || measuredH <= 0) return;
+      natW = measuredW;
+      natH = measuredH;
+
+      const rawFit = (availW - 4) / natW;
+      fitScale = clamp(Math.min(1, rawFit), MIN_HARD, 1);
+      minScale = Math.min(fitScale, 0.3);
+
+      if (initial) {
+        if (natW > availW + 6) {
+          isFitMode = true;
+          scale = fitScale;
+        } else {
+          isFitMode = true;
+          scale = 1;
+        }
+        scrollEl.scrollLeft = 0;
+      } else if (isFitMode) {
+        scale = fitScale;
+      } else {
+        scale = clamp(scale, minScale, MAX_SCALE);
+      }
+      applyScale(scale);
+    }
+
+    function getTouchDist(t0, t1) {
+      return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    }
+
+    function getVerticalScrollTarget() {
+      const backdrop = scrollEl.closest('.fm-modal-backdrop');
+      if (backdrop && backdrop.scrollHeight > backdrop.clientHeight + 2) {
+        return backdrop;
+      }
+      return window;
+    }
+
+    function readScrollTop(target) {
+      return target === window
+        ? window.scrollY || document.documentElement.scrollTop || 0
+        : target.scrollTop;
+    }
+
+    function writeScrollTop(target, top) {
+      const next = Math.max(0, top);
+      if (target === window) {
+        window.scrollTo({ top: next, behavior: 'auto' });
+      } else {
+        target.scrollTop = next;
+      }
+    }
+
+    function zoomAroundViewportPoint(nextScale, clientX, clientY) {
+      if (natW <= 0 || natH <= 0) return;
+      const oldScale = scale;
+      const clamped = clamp(nextScale, minScale, MAX_SCALE);
+      if (Math.abs(clamped - oldScale) < 0.001) return;
+
+      const rect = scrollEl.getBoundingClientRect();
+      const stageRect = stageEl.getBoundingClientRect();
+      const contentX = (clientX - stageRect.left) / oldScale;
+      const contentY = (clientY - stageRect.top) / oldScale;
+      const vTarget = getVerticalScrollTarget();
+      const prevVTop = readScrollTop(vTarget);
+      const vOffsetInViewport = clientY - rect.top;
+
+      isFitMode = Math.abs(clamped - fitScale) < 0.015;
+      applyScale(clamped);
+
+      const newStageRect = stageEl.getBoundingClientRect();
+      const targetScrollLeft =
+        scrollEl.scrollLeft + (newStageRect.left + contentX * clamped - clientX);
+      scrollEl.scrollLeft = Math.max(0, targetScrollLeft);
+
+      if (vOffsetInViewport >= 0 && vOffsetInViewport <= rect.height + 120) {
+        const deltaY = newStageRect.top + contentY * clamped - clientY;
+        if (Math.abs(deltaY) > 1) {
+          writeScrollTop(vTarget, prevVTop + deltaY);
+        }
+      }
+    }
+
+    function onTouchStart(e) {
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest('canvas.sig-canvas, canvas.req-sig-canvas, canvas.global-sig-canvas')
+      ) {
+        pinchState = null;
+        return;
+      }
+
+      if (e.touches.length >= 2) {
+        if (e.__fmPinchStartHandled) return;
+        e.__fmPinchStartHandled = true;
+        if (e.cancelable) e.preventDefault();
+        if (e.touches.length === 2) {
+          const d = getTouchDist(e.touches[0], e.touches[1]);
+          if (d > 8) {
+            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            pinchState = {
+              startDist: d,
+              startScale: scale,
+              lastMidX: midX,
+              lastMidY: midY,
+            };
+          }
+        }
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        pinchState = null;
+        const interactive =
+          e.target &&
+          e.target.closest &&
+          e.target.closest('button, a, input, select, textarea, canvas, label');
+        if (interactive) {
+          lastTapTime = 0;
+          return;
+        }
+        const now = Date.now();
+        const tx = e.touches[0].clientX;
+        const ty = e.touches[0].clientY;
+        if (now - lastTapTime <= 280 && Math.hypot(tx - lastTapX, ty - lastTapY) <= 28) {
+          lastTapTime = 0;
+          const nearFit = Math.abs(scale - fitScale) < 0.05 && fitScale < 0.99;
+          const target = nearFit ? 1 : fitScale;
+          isFitMode = !nearFit;
+          zoomAroundViewportPoint(target, tx, ty);
+          if (isFitMode) scrollEl.scrollLeft = 0;
+        } else {
+          lastTapTime = now;
+          lastTapX = tx;
+          lastTapY = ty;
+        }
+      }
+    }
+
+    function onTouchMove(e) {
+      if (e.touches.length !== 2 || !pinchState) return;
+      if (e.__fmPinchMoveHandled) return;
+      e.__fmPinchMoveHandled = true;
+      if (e.cancelable) e.preventDefault();
+      const d = getTouchDist(e.touches[0], e.touches[1]);
+      if (d <= 8) return;
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const nextScale = pinchState.startScale * (d / pinchState.startDist);
+      pinchState.lastMidX = midX;
+      pinchState.lastMidY = midY;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!pinchState) return;
+        zoomAroundViewportPoint(nextScale, midX, midY);
+      });
+    }
+
+    function onTouchEnd(e) {
+      if (e.touches.length < 2 && pinchState) {
+        pinchState = null;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        if (Math.abs(scale - fitScale) < 0.04) {
+          isFitMode = true;
+          applyScale(fitScale);
+          scrollEl.scrollLeft = 0;
+        }
+      }
+    }
+
+    function onGestureBlock(e) {
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function onWheelPinch(e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (e.cancelable) e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      zoomAroundViewportPoint(scale * factor, e.clientX, e.clientY);
+    }
+
+    const onOutClick = () => {
+      const next = scale - 0.16;
+      isFitMode = next <= fitScale + 0.03;
+      applyScale(isFitMode ? fitScale : next, { snapFit: true });
+      if (isFitMode) scrollEl.scrollLeft = 0;
+    };
+
+    const onInClick = () => {
+      isFitMode = false;
+      const rect = scrollEl.getBoundingClientRect();
+      zoomAroundViewportPoint(scale + 0.18, rect.left + rect.width / 2, rect.top + 120);
+    };
+
+    const onPctClick = () => {
+      const nearFit = Math.abs(scale - fitScale) < 0.04 && fitScale < 0.99;
+      if (nearFit) {
+        isFitMode = false;
+        applyScale(1);
+      } else {
+        isFitMode = true;
+        applyScale(fitScale);
+        scrollEl.scrollLeft = 0;
+      }
+    };
+
+    outBtn?.addEventListener('click', onOutClick);
+    inBtn?.addEventListener('click', onInClick);
+    pctBtn?.addEventListener('click', onPctClick);
+    scrollEl.addEventListener('touchstart', onTouchStart, { passive: false });
+    scrollEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    scrollEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    scrollEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    scrollEl.addEventListener('gesturestart', onGestureBlock, { passive: false });
+    scrollEl.addEventListener('gesturechange', onGestureBlock, { passive: false });
+    scrollEl.addEventListener('gestureend', onGestureBlock, { passive: false });
+    scrollEl.addEventListener('wheel', onWheelPinch, { passive: false });
+
+    const imgLoadHandlers = [];
+    sheetEl.querySelectorAll('img').forEach((img) => {
+      if (!img.complete) {
+        const h = () => measureAndSync({ initial: false });
+        img.addEventListener('load', h, { once: true });
+        imgLoadHandlers.push([img, h]);
+      }
+    });
+
+    let resizeObserver = null;
+    let roRafId = 0;
+    let firstMeasured = false;
+    let lastClientW = scrollEl.clientWidth;
+    let lastSheetW = 0;
+    let lastSheetH = 0;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (isDestroyed || roRafId) return;
+        roRafId = requestAnimationFrame(() => {
+          roRafId = 0;
+          if (isDestroyed) return;
+          const cw = scrollEl.clientWidth;
+          if (cw <= 0) return;
+          const sw = sheetEl.offsetWidth || 0;
+          const sh = sheetEl.offsetHeight || 0;
+          if (!firstMeasured || lastClientW === 0) {
+            firstMeasured = true;
+            lastClientW = cw;
+            lastSheetW = sw;
+            lastSheetH = sh;
+            measureAndSync({ initial: true });
+          } else if (
+            Math.abs(cw - lastClientW) > 2 ||
+            Math.abs(sw - lastSheetW) > 1 ||
+            Math.abs(sh - lastSheetH) > 1
+          ) {
+            lastClientW = cw;
+            lastSheetW = sw;
+            lastSheetH = sh;
+            measureAndSync({ initial: false });
+          }
+        });
+      });
+      resizeObserver.observe(scrollEl);
+      resizeObserver.observe(sheetEl);
+    }
+
+    if (scrollEl.clientWidth > 0) {
+      firstMeasured = true;
+      lastClientW = scrollEl.clientWidth;
+      lastSheetW = sheetEl.offsetWidth || 0;
+      lastSheetH = sheetEl.offsetHeight || 0;
+      measureAndSync({ initial: true });
+    } else {
+      roRafId = requestAnimationFrame(() => {
+        roRafId = 0;
+        if (!isDestroyed && scrollEl.clientWidth > 0 && !firstMeasured) {
+          firstMeasured = true;
+          lastClientW = scrollEl.clientWidth;
+          lastSheetW = sheetEl.offsetWidth || 0;
+          lastSheetH = sheetEl.offsetHeight || 0;
+          measureAndSync({ initial: true });
+        }
+      });
+    }
+
+    const cardHostEl =
+      scrollEl.closest('.fm-modal-dialog, #reviewCard, #submittedFormSection, .panel-card') ||
+      scrollEl;
+
+    const zoomController = {
+      isDestroyed: () => isDestroyed,
+      isVisible: () => {
+        if (isDestroyed) return false;
+        const hiddenAncestor = scrollEl.closest('.hidden');
+        if (hiddenAncestor) return false;
+        return scrollEl.getClientRects().length > 0;
+      },
+      containsNode: (node) => {
+        if (!node) return false;
+        return scrollEl.contains(node) || cardHostEl.contains(node);
+      },
+      startPinch: (e) => onTouchStart(e),
+      movePinch: (e) => onTouchMove(e),
+      endPinch: (e) => onTouchEnd(e),
+    };
+    mobileZoomControllers.add(zoomController);
+
+    containerEl.__fmZoomCleanup = () => {
+      isDestroyed = true;
+      mobileZoomControllers.delete(zoomController);
+      if (activeGlobalPinchCtrl === zoomController) activeGlobalPinchCtrl = null;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (roRafId) cancelAnimationFrame(roRafId);
+      resizeObserver?.disconnect();
+      outBtn?.removeEventListener('click', onOutClick);
+      inBtn?.removeEventListener('click', onInClick);
+      pctBtn?.removeEventListener('click', onPctClick);
+      scrollEl.removeEventListener('touchstart', onTouchStart);
+      scrollEl.removeEventListener('touchmove', onTouchMove);
+      scrollEl.removeEventListener('touchend', onTouchEnd);
+      scrollEl.removeEventListener('touchcancel', onTouchEnd);
+      scrollEl.removeEventListener('gesturestart', onGestureBlock);
+      scrollEl.removeEventListener('gesturechange', onGestureBlock);
+      scrollEl.removeEventListener('gestureend', onGestureBlock);
+      scrollEl.removeEventListener('wheel', onWheelPinch);
+      imgLoadHandlers.forEach(([img, h]) => img.removeEventListener('load', h));
+    };
+  }
+
+  function attachTableZoom(scrollEl) {
+    if (!scrollEl || typeof window === 'undefined') return;
+    if (scrollEl.__tableZoomAttached) return;
+    if (
+      scrollEl.closest(
+        '.fm-pur-05-sheet, .bac-form-sheet, .po-form-sheet, .aoc-print-sheet, .wh-print-paper, .fm-zoom-stage'
+      )
+    ) {
+      return;
+    }
+
+    const tableEl = Array.from(scrollEl.children || []).find(
+      (el) => el && el.tagName === 'TABLE'
+    );
+    if (!tableEl) return;
+
+    scrollEl.__tableZoomAttached = true;
+    ensureGlobalMobileZoomGuard();
+
+    let stageEl = scrollEl.querySelector(':scope > .fm-zoom-stage');
+    let innerEl = stageEl?.querySelector(':scope > .fm-zoom-inner') || null;
+    if (!stageEl || !innerEl) {
+      stageEl = document.createElement('div');
+      stageEl.className = 'fm-zoom-stage';
+      innerEl = document.createElement('div');
+      innerEl.className = 'fm-zoom-inner';
+      tableEl.parentNode.insertBefore(stageEl, tableEl);
+      innerEl.appendChild(tableEl);
+      stageEl.appendChild(innerEl);
+    }
+
+    scrollEl.classList.add('fm-table-zoom-active');
+
+    let zoomBar = scrollEl.previousElementSibling;
+    if (!zoomBar || !zoomBar.classList?.contains('fm-table-zoom-bar')) {
+      zoomBar = document.createElement('div');
+      zoomBar.className = 'fm-mobile-zoom-bar fm-table-zoom-bar no-print';
+      zoomBar.setAttribute('role', 'group');
+      zoomBar.setAttribute('aria-label', 'Table zoom controls');
+      zoomBar.innerHTML = `
+        <span class="fm-mobile-zoom-hint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="11" y1="8" x2="11" y2="14"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+          <span class="fm-mobile-zoom-hint-text">Zoom to fit full table</span>
+        </span>
+        <div class="fm-mobile-zoom-controls">
+          <button type="button" class="fm-zoom-btn" data-zoom-act="out" aria-label="Zoom out" title="Zoom out">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button type="button" class="fm-zoom-pct-btn is-fit" data-zoom-act="toggle" aria-label="Toggle fit to width" title="Toggle Fit / 100%">Fit</button>
+          <button type="button" class="fm-zoom-btn" data-zoom-act="in" aria-label="Zoom in" title="Zoom in">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      `;
+      scrollEl.parentNode.insertBefore(zoomBar, scrollEl);
+    }
+
+    const outBtn = zoomBar.querySelector('[data-zoom-act="out"]');
+    const inBtn = zoomBar.querySelector('[data-zoom-act="in"]');
+    const pctBtn = zoomBar.querySelector('[data-zoom-act="toggle"]');
+
+    const MAX_SCALE = 2.2;
+    const MIN_HARD = 0.28;
+    let natW = 0;
+    let natH = 0;
+    let fitScale = 1;
+    let minScale = MIN_HARD;
+    let scale = 1;
+    let isFitMode = true;
+    let hasAutoFitted = false;
+    let tableNeedsZoom = false;
+    let rafId = 0;
+    let pinchState = null;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    let isDestroyed = false;
+
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+    function updateControls() {
+      const pct = Math.round(scale * 100);
+      const nearFit = Math.abs(scale - fitScale) < 0.025 && fitScale < 0.99;
+      if (pctBtn) {
+        pctBtn.textContent = nearFit ? `Fit ${pct}%` : `${pct}%`;
+        pctBtn.classList.toggle('is-fit', nearFit);
+        pctBtn.setAttribute(
+          'title',
+          nearFit ? 'Tap to zoom to 100%' : 'Tap to fit full table'
+        );
+      }
+      if (outBtn) outBtn.disabled = scale <= minScale + 0.005;
+      if (inBtn) inBtn.disabled = scale >= MAX_SCALE - 0.005;
+    }
+
+    function applyScale(nextScale, { snapFit = false } = {}) {
+      if (isDestroyed || !tableNeedsZoom || natW <= 0 || natH <= 0) return;
+      let clamped = clamp(nextScale, minScale, MAX_SCALE);
+      if (snapFit && Math.abs(clamped - fitScale) < 0.035) {
+        clamped = fitScale;
+        isFitMode = true;
+      }
+      scale = clamped;
+      const isIdentity = Math.abs(scale - 1) < 0.002;
+      innerEl.style.width = `${natW}px`;
+      innerEl.style.willChange = isIdentity ? 'auto' : 'transform';
+      innerEl.style.transform = isIdentity ? 'none' : `scale(${scale.toFixed(4)})`;
+      stageEl.style.width = `${Math.ceil(natW * scale)}px`;
+      stageEl.style.height = `${Math.ceil(natH * scale)}px`;
+      updateControls();
+    }
+
+    let isMeasuring = false;
+    function measureAndSync() {
+      if (isDestroyed || isMeasuring) return;
+      if (!scrollEl.isConnected) {
+        cleanup();
+        return;
+      }
+      if (scrollEl.closest('.hidden')) return;
+      const availW = scrollEl.clientWidth;
+      if (availW <= 0) return;
+
+      const isEmptyState = Boolean(
+        tableEl.querySelector(
+          ':scope > tbody > tr > td.empty-cell, :scope > tbody > tr.friendly-empty-row'
+        ) || (tableEl.tBodies[0] && tableEl.tBodies[0].children.length === 0)
+      );
+
+      isMeasuring = true;
+      let measuredW = 0;
+      let measuredH = 0;
+      try {
+        const prevTransform = innerEl.style.transform;
+        const prevWidth = innerEl.style.width;
+        innerEl.style.transform = 'none';
+        innerEl.style.width = 'max-content';
+        measuredW = Math.max(tableEl.offsetWidth || 0, tableEl.scrollWidth || 0);
+        measuredH = Math.max(tableEl.offsetHeight || 0, tableEl.scrollHeight || 0);
+        innerEl.style.transform = prevTransform;
+        innerEl.style.width = prevWidth;
+      } finally {
+        isMeasuring = false;
+      }
+
+      if (measuredW <= 0 || measuredH <= 0) return;
+
+      const overflows = !isEmptyState && measuredW > availW + 4;
+      if (!overflows && scale <= 1.02) {
+        tableNeedsZoom = false;
+        hasAutoFitted = false;
+        isFitMode = true;
+        scale = 1;
+        natW = measuredW;
+        natH = measuredH;
+        fitScale = 1;
+        minScale = MIN_HARD;
+        innerEl.style.width = '100%';
+        innerEl.style.transform = 'none';
+        innerEl.style.willChange = 'auto';
+        stageEl.style.width = '100%';
+        stageEl.style.height = 'auto';
+        zoomBar.classList.remove('is-overflowing');
+        return;
+      }
+
+      tableNeedsZoom = true;
+      natW = Math.max(measuredW, availW);
+      natH = measuredH;
+      fitScale = clamp((availW - 2) / natW, MIN_HARD, 1);
+      minScale = Math.min(fitScale, 0.25);
+      zoomBar.classList.toggle('is-overflowing', fitScale < 0.995 || scale !== 1);
+
+      if (!hasAutoFitted || isFitMode) {
+        hasAutoFitted = true;
+        isFitMode = true;
+        scale = fitScale;
+        scrollEl.scrollLeft = 0;
+      } else {
+        scale = clamp(scale, minScale, MAX_SCALE);
+      }
+      applyScale(scale);
+    }
+
+    function getTouchDist(t0, t1) {
+      return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    }
+
+    function zoomAroundViewportPoint(nextScale, clientX, clientY) {
+      if (!tableNeedsZoom || natW <= 0 || natH <= 0) return;
+      const oldScale = scale;
+      const clamped = clamp(nextScale, minScale, MAX_SCALE);
+      if (Math.abs(clamped - oldScale) < 0.001) return;
+
+      const stageRect = stageEl.getBoundingClientRect();
+      const contentX = (clientX - stageRect.left) / oldScale;
+
+      isFitMode = Math.abs(clamped - fitScale) < 0.015;
+      applyScale(clamped);
+
+      const newStageRect = stageEl.getBoundingClientRect();
+      const targetScrollLeft =
+        scrollEl.scrollLeft + (newStageRect.left + contentX * clamped - clientX);
+      scrollEl.scrollLeft = Math.max(0, targetScrollLeft);
+    }
+
+    function onTouchStart(e) {
+      if (!tableNeedsZoom) return;
+      if (e.touches.length >= 2) {
+        if (e.__fmPinchStartHandled) return;
+        e.__fmPinchStartHandled = true;
+        if (e.cancelable) e.preventDefault();
+        if (e.touches.length === 2) {
+          const d = getTouchDist(e.touches[0], e.touches[1]);
+          if (d > 8) {
+            pinchState = {
+              startDist: d,
+              startScale: scale,
+            };
+          }
+        }
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        pinchState = null;
+        const interactive =
+          e.target &&
+          e.target.closest &&
+          e.target.closest('button, a, input, select, textarea, canvas, label');
+        if (interactive) {
+          lastTapTime = 0;
+          return;
+        }
+        const now = Date.now();
+        const tx = e.touches[0].clientX;
+        const ty = e.touches[0].clientY;
+        if (now - lastTapTime <= 280 && Math.hypot(tx - lastTapX, ty - lastTapY) <= 28) {
+          lastTapTime = 0;
+          const nearFit = Math.abs(scale - fitScale) < 0.05 && fitScale < 0.99;
+          const target = nearFit ? 1 : fitScale;
+          isFitMode = !nearFit;
+          zoomAroundViewportPoint(target, tx, ty);
+          if (isFitMode) scrollEl.scrollLeft = 0;
+        } else {
+          lastTapTime = now;
+          lastTapX = tx;
+          lastTapY = ty;
+        }
+      }
+    }
+
+    function onTouchMove(e) {
+      if (!tableNeedsZoom || e.touches.length !== 2 || !pinchState) return;
+      if (e.__fmPinchMoveHandled) return;
+      e.__fmPinchMoveHandled = true;
+      if (e.cancelable) e.preventDefault();
+      const d = getTouchDist(e.touches[0], e.touches[1]);
+      if (d <= 8) return;
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const nextScale = pinchState.startScale * (d / pinchState.startDist);
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!pinchState) return;
+        zoomAroundViewportPoint(nextScale, midX, midY);
+      });
+    }
+
+    function onTouchEnd(e) {
+      if (e.touches.length < 2 && pinchState) {
+        pinchState = null;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        if (Math.abs(scale - fitScale) < 0.04) {
+          isFitMode = true;
+          applyScale(fitScale);
+          scrollEl.scrollLeft = 0;
+        }
+      }
+    }
+
+    function onOutClick() {
+      const next = scale - 0.14;
+      isFitMode = next <= fitScale + 0.03;
+      applyScale(isFitMode ? fitScale : next, { snapFit: true });
+      if (isFitMode) scrollEl.scrollLeft = 0;
+    }
+
+    function onInClick() {
+      isFitMode = false;
+      const rect = scrollEl.getBoundingClientRect();
+      zoomAroundViewportPoint(scale + 0.16, rect.left + rect.width / 2, rect.top + 80);
+    }
+
+    function onPctClick() {
+      const nearFit = Math.abs(scale - fitScale) < 0.04 && fitScale < 0.99;
+      if (nearFit) {
+        isFitMode = false;
+        applyScale(1);
+      } else {
+        isFitMode = true;
+        applyScale(fitScale);
+        scrollEl.scrollLeft = 0;
+      }
+    }
+
+    outBtn?.addEventListener('click', onOutClick);
+    inBtn?.addEventListener('click', onInClick);
+    pctBtn?.addEventListener('click', onPctClick);
+    scrollEl.addEventListener('touchstart', onTouchStart, { passive: false });
+    scrollEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    scrollEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    scrollEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    let resizeObserver = null;
+    let roRafId = 0;
+    const scheduleMeasure = () => {
+      if (isDestroyed || roRafId) return;
+      roRafId = requestAnimationFrame(() => {
+        roRafId = 0;
+        measureAndSync();
+      });
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleMeasure);
+      resizeObserver.observe(scrollEl);
+      resizeObserver.observe(tableEl);
+    }
+
+    const zoomController = {
+      isDestroyed: () => isDestroyed,
+      isVisible: () => {
+        if (isDestroyed || !tableNeedsZoom) return false;
+        if (scrollEl.closest('.hidden')) return false;
+        return scrollEl.getClientRects().length > 0;
+      },
+      containsNode: (node) => Boolean(node && scrollEl.contains(node)),
+      startPinch: (e) => onTouchStart(e),
+      movePinch: (e) => onTouchMove(e),
+      endPinch: (e) => onTouchEnd(e),
+    };
+    mobileZoomControllers.add(zoomController);
+
+    function cleanup() {
+      if (isDestroyed) return;
+      isDestroyed = true;
+      mobileZoomControllers.delete(zoomController);
+      if (activeGlobalPinchCtrl === zoomController) activeGlobalPinchCtrl = null;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (roRafId) cancelAnimationFrame(roRafId);
+      resizeObserver?.disconnect();
+      outBtn?.removeEventListener('click', onOutClick);
+      inBtn?.removeEventListener('click', onInClick);
+      pctBtn?.removeEventListener('click', onPctClick);
+      scrollEl.removeEventListener('touchstart', onTouchStart);
+      scrollEl.removeEventListener('touchmove', onTouchMove);
+      scrollEl.removeEventListener('touchend', onTouchEnd);
+      scrollEl.removeEventListener('touchcancel', onTouchEnd);
+      scrollEl.__tableZoomAttached = false;
+    }
+
+    scrollEl.__tableZoomMeasure = scheduleMeasure;
+    scrollEl.__tableZoomCleanup = cleanup;
+    scheduleMeasure();
+  }
+
+  let tableZoomObserverInit = false;
+  function initAutoTableZooms() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const scanAll = () => {
+      document.querySelectorAll('.table-wrap').forEach((wrap) => {
+        if (!wrap.__tableZoomAttached) {
+          attachTableZoom(wrap);
+        } else if (typeof wrap.__tableZoomMeasure === 'function') {
+          wrap.__tableZoomMeasure();
+        }
+      });
+    };
+
+    scanAll();
+    if (tableZoomObserverInit) return;
+    tableZoomObserverInit = true;
+
+    let scanRaf = 0;
+    const mo = new MutationObserver(() => {
+      if (scanRaf) return;
+      scanRaf = requestAnimationFrame(() => {
+        scanRaf = 0;
+        scanAll();
+      });
+    });
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    });
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAutoTableZooms);
+    } else {
+      initAutoTableZooms();
+    }
+  }
+
   function bindPrintGuardBar(containerEl, exportHandlers = null) {
     if (!containerEl) return;
     // Ensure any legacy Print Guard bar is removed if present
@@ -6787,6 +8649,11 @@
       // ignore
     }
     syncHeaderExportIcons(containerEl, exportHandlers);
+    try {
+      attachMobileFormZoom(containerEl);
+    } catch (_e) {
+      // keep form rendering resilient
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -6874,8 +8741,10 @@
     amountToPhilippinePesoWords,
     getPreferredPrintPaperSize,
     applyPrintPaperSize,
+    triggerSmartPrint,
     buildPrintGuardBarHtml,
     bindPrintGuardBar,
+    syncHeaderExportIcons,
     isLoadingInitialData,
     buildSkeletonRowsHtml,
     buildFriendlyEmptyRowHtml,
@@ -6980,6 +8849,8 @@
     logPartialDeliveryAsync,
     subscribeToStorage,
     syncFromServer,
+    applyCloudState,
+    refreshFromCloud,
     createSignaturePad,
     hasLiveSseSupport: true,
     isLiveSseConnected: () => liveSseConnected,
@@ -7540,6 +9411,329 @@
     verifyCurrentUserSignatureMatchGuarded,
     verifyPadSignatureMatch,
     runWithSignatureMatchCheck,
+  });
+
+  /* --------------------------------------------------------------------------
+   * 4D UI/UX Engine: Time-Aware Lead Times, Aging Alerts, Rubber-Stamp & Haptics
+   * ----------------------------------------------------------------------- */
+  const PENDING_AGING_STATUS_SET = new Set([
+    'pending approval',
+    'pending dept head',
+    'pending stock check',
+    'pending funds check',
+    'pending pre-audit',
+    'pending gm approval',
+    'for bac canvassing',
+    'bac canvassing',
+    'drafting aoc',
+    'pending aoc approval',
+    'awaiting aoc approval',
+    'pending po',
+  ]);
+
+  function parseFlexibleTimestampMs(val) {
+    if (val == null || val === '') return NaN;
+    if (typeof val === 'number') {
+      if (!Number.isFinite(val) || val <= 0) return NaN;
+      return val < 1e12 ? val * 1000 : val;
+    }
+    if (val instanceof Date) {
+      const t = val.getTime();
+      return Number.isFinite(t) ? t : NaN;
+    }
+    if (typeof val === 'object') {
+      if (typeof val.toMillis === 'function') {
+        const t = val.toMillis();
+        return Number.isFinite(t) ? t : NaN;
+      }
+      if (typeof val.seconds === 'number') {
+        return val.seconds * 1000;
+      }
+      return NaN;
+    }
+    const raw = String(val).trim();
+    if (!raw) return NaN;
+    // Date-only ISO string (YYYY-MM-DD) -> interpret at 08:00 local work-day start
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      const parsedDateOnly = Date.parse(`${raw}T08:00:00`);
+      return Number.isFinite(parsedDateOnly) ? parsedDateOnly : NaN;
+    }
+    const direct = Date.parse(raw);
+    if (Number.isFinite(direct)) return direct;
+    // Handle "Dec 23, 2026 • 5:12 PM" or "Dec 23, 2026 at 5:12 PM"
+    const normalized = raw.replace(/\s*[•·|]\s*/g, ' ').replace(/\bat\b/i, ' ');
+    const retry = Date.parse(normalized);
+    return Number.isFinite(retry) ? retry : NaN;
+  }
+
+  function formatLeadDuration(ms) {
+    if (!Number.isFinite(ms) || ms < 0) return '';
+    const totalMinutes = Math.floor(ms / 60000);
+    if (totalMinutes < 1) return '< 1m';
+    if (totalMinutes < 60) return `${totalMinutes}m`;
+    const totalHours = Math.floor(totalMinutes / 60);
+    const remMins = totalMinutes % 60;
+    if (totalHours < 24) {
+      return remMins > 0 ? `${totalHours}h ${remMins}m` : `${totalHours}h`;
+    }
+    const days = Math.floor(totalHours / 24);
+    const remHours = totalHours % 24;
+    return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`;
+  }
+
+  function getLastActivityTimestampMs(req) {
+    if (!req) return NaN;
+    let latestMs = NaN;
+    const consider = (candidate) => {
+      const ms = parseFlexibleTimestampMs(candidate);
+      if (Number.isFinite(ms) && (!Number.isFinite(latestMs) || ms > latestMs)) {
+        latestMs = ms;
+      }
+    };
+    const history = Array.isArray(req.approval_history) ? req.approval_history : [];
+    for (let i = history.length - 1; i >= 0; i -= 1) {
+      consider(history[i]?.timestamp);
+      if (Number.isFinite(latestMs)) break;
+    }
+    if (!Number.isFinite(latestMs) && req.signatories && typeof req.signatories === 'object') {
+      Object.values(req.signatories).forEach((slot) => {
+        if (slot && slot.signed_at) consider(slot.signed_at);
+      });
+    }
+    if (!Number.isFinite(latestMs)) {
+      consider(req.updatedAt || req.updated_at || req.createdAt || req.created_at || req.date);
+    }
+    return latestMs;
+  }
+
+  function computePendingAging(req, nowMs = Date.now()) {
+    if (isReturnedOrDisapprovedReq(req)) {
+      return {
+        isPending: false,
+        elapsedMs: 0,
+        elapsedHours: 0,
+        durationLabel: '',
+        alertText: '',
+        tier: 'none',
+        rowClass: '',
+      };
+    }
+    const statusLower = String(req?.status || '').trim().toLowerCase();
+    const isPending =
+      PENDING_AGING_STATUS_SET.has(statusLower) ||
+      statusLower.startsWith('pending');
+    if (!isPending) {
+      return {
+        isPending: false,
+        elapsedMs: 0,
+        elapsedHours: 0,
+        durationLabel: '',
+        alertText: '',
+        tier: 'none',
+        rowClass: '',
+      };
+    }
+
+    const enteredMs = getLastActivityTimestampMs(req);
+    if (!Number.isFinite(enteredMs)) {
+      return {
+        isPending: true,
+        elapsedMs: 0,
+        elapsedHours: 0,
+        durationLabel: '',
+        alertText: '',
+        tier: 'fresh',
+        rowClass: '',
+      };
+    }
+
+    const elapsedMs = Math.max(0, nowMs - enteredMs);
+    const elapsedHours = elapsedMs / 3600000;
+    const durationLabel = formatLeadDuration(elapsedMs);
+    const tier =
+      elapsedHours >= 24 ? 'overdue' : elapsedHours >= 12 ? 'warning' : 'fresh';
+    const rowClass =
+      tier === 'overdue'
+        ? 'is-aging-overdue'
+        : tier === 'warning'
+          ? 'is-aging-warning'
+          : '';
+    const alertText =
+      tier === 'overdue'
+        ? `Waiting ${durationLabel} · Overdue (>24h)`
+        : tier === 'warning'
+          ? `Waiting ${durationLabel} · Aging (>12h)`
+          : `Waiting ${durationLabel}`;
+
+    return {
+      isPending: true,
+      elapsedMs,
+      elapsedHours,
+      durationLabel,
+      alertText,
+      tier,
+      rowClass,
+    };
+  }
+
+  function buildAgingMetaHtml(req) {
+    const aging = computePendingAging(req);
+    if (!aging.isPending || !aging.alertText) return '';
+    const toneClass =
+      aging.tier === 'overdue'
+        ? ' is-overdue'
+        : aging.tier === 'warning'
+          ? ' is-warning'
+          : '';
+    const iconSvg =
+      aging.tier === 'overdue'
+        ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`
+        : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`;
+    return `<div class="aging4d-meta${toneClass}">${iconSvg}<span>${escapeHtmlSafe(aging.alertText)}</span></div>`;
+  }
+
+  function escapeHtmlSafe(val) {
+    return String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function triggerRubberStampEffect(targetEl, options = {}) {
+    if (typeof document === 'undefined') return;
+    const tone = options.tone === 'returned' ? 'returned' : 'approved';
+    const label = String(
+      options.label || (tone === 'returned' ? 'RETURNED' : 'APPROVED & SIGNED')
+    ).trim();
+    const signerName = String(options.signerName || '').trim();
+    const role = String(options.role || '').trim();
+    const timestamp = String(options.timestamp || formatNow()).trim();
+    const subLine = [role || signerName, timestamp].filter(Boolean).join(' · ');
+
+    // Tactile mobile haptic pulse (safe no-op on unsupported browsers/desktop)
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(tone === 'returned' ? [40, 30] : [30, 20, 50]);
+      }
+    } catch (_err) {
+      // ignore haptic permission errors
+    }
+
+    const useHost =
+      targetEl &&
+      targetEl.nodeType === 1 &&
+      targetEl.isConnected &&
+      targetEl.offsetParent !== null;
+
+    const overlay = document.createElement('div');
+    overlay.className = `stamp4d-overlay${useHost ? '' : ' is-fixed'}`;
+    overlay.setAttribute('aria-hidden', 'true');
+
+    const mark = document.createElement('div');
+    mark.className = `stamp4d-mark${tone === 'returned' ? ' is-returned' : ''}`;
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'stamp4d-label';
+    labelEl.textContent = label;
+    mark.appendChild(labelEl);
+
+    if (subLine) {
+      const subEl = document.createElement('div');
+      subEl.className = 'stamp4d-sub';
+      subEl.textContent = subLine;
+      mark.appendChild(subEl);
+    }
+
+    overlay.appendChild(mark);
+
+    if (useHost) {
+      targetEl.classList.add('stamp4d-host');
+      targetEl.querySelectorAll(':scope > .stamp4d-overlay').forEach((n) => n.remove());
+      targetEl.appendChild(overlay);
+      targetEl.classList.remove('stamp4d-recoil');
+      void targetEl.offsetWidth;
+      targetEl.classList.add('stamp4d-recoil');
+      setTimeout(() => {
+        targetEl.classList.remove('stamp4d-recoil');
+      }, 320);
+    } else if (document.body) {
+      document.querySelectorAll('body > .stamp4d-overlay.is-fixed').forEach((n) => n.remove());
+      document.body.appendChild(overlay);
+    }
+
+    setTimeout(() => {
+      overlay.classList.add('is-fading');
+      setTimeout(() => {
+        overlay.remove();
+      }, 380);
+    }, 1350);
+  }
+
+  function initDesktopHoverTilt() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (
+      !window.matchMedia ||
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    let activeCard = null;
+    const resetCard = (card) => {
+      if (!card) return;
+      card.style.removeProperty('--tilt-x');
+      card.style.removeProperty('--tilt-y');
+    };
+
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        const card = e.target && e.target.closest ? e.target.closest('.smart-action-card') : null;
+        if (activeCard && activeCard !== card) {
+          resetCard(activeCard);
+          activeCard = null;
+        }
+        if (!card) return;
+        activeCard = card;
+        const rect = card.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        const maxDeg = 2.4;
+        const tiltX = (-ny * maxDeg * 2).toFixed(2);
+        const tiltY = (nx * maxDeg * 2).toFixed(2);
+        card.style.setProperty('--tilt-x', `${tiltX}deg`);
+        card.style.setProperty('--tilt-y', `${tiltY}deg`);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'pointerout',
+      (e) => {
+        if (!activeCard) return;
+        const related = e.relatedTarget;
+        if (!related || !activeCard.contains(related)) {
+          resetCard(activeCard);
+          activeCard = null;
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  initDesktopHoverTilt();
+
+  Object.assign(StoreAPI, {
+    isReturnedOrDisapprovedReq,
+    isPendingActionableStatus,
+    parseFlexibleTimestampMs,
+    formatLeadDuration,
+    computePendingAging,
+    buildAgingMetaHtml,
+    triggerRubberStampEffect,
   });
 
   global.LeyecoRequisitionStore = StoreAPI;

@@ -543,3 +543,118 @@ body {
     height: 34px;
   }
 }
+
+/* Uniform Input, Button, Icon & Text Sizing Matching Auth Index */
+.fp-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.fp-field-icon {
+  position: absolute;
+  left: 0.72rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.fp-input-wrap:focus-within .fp-field-icon {
+  color: var(--primary);
+}
+
+.fp-card .input-group label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.fp-card .input-group input {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 0.78rem 0 2.15rem !important;
+  font-size: 0.82rem !important;
+  border-radius: 10px !important;
+}
+
+.fp-card .password-box.fp-input-wrap > input {
+  padding-right: 2.25rem !important;
+}
+
+.fp-card button.primary-btn.auth-lightning-btn,
+[data-theme="dark"] .fp-card button.primary-btn.auth-lightning-btn,
+.fp-card .ghost-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 0.9rem !important;
+  font-size: 0.82rem !important;
+  border-radius: 10px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+}
+
+.fp-btn-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.fp-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 600px) {
+  .fp-card .input-group label {
+    font-size: 0.73rem;
+    margin-bottom: 0.22rem;
+  }
+
+  .fp-field-icon {
+    left: 0.62rem;
+    width: 14px;
+    height: 14px;
+  }
+
+  .fp-field-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .fp-card .input-group input {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 0.65rem 0 1.95rem !important;
+    font-size: 0.78rem !important;
+    border-radius: 9px !important;
+  }
+
+  .fp-card .password-box.fp-input-wrap > input {
+    padding-right: 2rem !important;
+  }
+
+  .fp-card button.primary-btn.auth-lightning-btn,
+  [data-theme="dark"] .fp-card button.primary-btn.auth-lightning-btn,
+  .fp-card .ghost-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 0.78rem !important;
+    border-radius: 9px !important;
+  }
+
+  .fp-btn-icon {
+    width: 14px;
+    height: 14px;
+  }
+}

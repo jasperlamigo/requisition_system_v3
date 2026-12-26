@@ -176,9 +176,11 @@
 /* Order Directive Paragraph */
 .po-directive {
   margin: 0.45rem 0 0.65rem;
-  font-size: 0.86rem;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 0.84rem;
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.4;
+  text-indent: 2.2rem;
   text-align: justify;
   color: #0f172a;
 }

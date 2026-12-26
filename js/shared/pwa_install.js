@@ -42,7 +42,17 @@
 
   function registerServiceWorker() {
     if (!('serviceWorker' in global.navigator)) return Promise.resolve(null);
-    return global.navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => null);
+    return global.navigator.serviceWorker
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .then((reg) => {
+        try {
+          reg?.update?.();
+        } catch {
+          // ignore
+        }
+        return reg;
+      })
+      .catch(() => null);
   }
 
   function notifyTop(title, message, isError = false) {

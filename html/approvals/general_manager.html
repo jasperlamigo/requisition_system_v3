@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,12 +13,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>General Manager Final Approval — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/approvals/queue.css" />
-  <link rel="stylesheet" href="../../css/approvals/approver_portal.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
-  <link rel="stylesheet" href="../../css/bac/aoc_module.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/approvals/queue.css?v=279" />
+  <link rel="stylesheet" href="../../css/approvals/approver_portal.css?v=279" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css?v=298" />
+  <link rel="stylesheet" href="../../css/bac/aoc_module.css?v=279" />
 </head>
 <body data-approver-role="General Manager">
   <div class="bg-orb orb-1"></div>
@@ -40,28 +40,20 @@
   <div class="app-layout layout-single-col">
     <main class="main-content">
       <div class="workspace-toolbar req-top-nav-bar no-print" id="approverPageHeader">
+        <button type="button" class="menu-option-card req-top-tab" data-view="gm-overview">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+            <strong>Overview</strong>
+          </span>
+          <span class="pill-count" id="menuGmOverviewCount">0</span>
+        </button>
+
         <button type="button" class="menu-option-card req-top-tab active" data-view="awaiting">
           <span class="top-tab-label">
             <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
             <strong>Needs Your Signature</strong>
           </span>
           <span class="pill-count" id="menuAwaitingCount">0</span>
-        </button>
-
-        <button type="button" class="menu-option-card req-top-tab" data-view="approver-returned">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-            <strong>Returned to You</strong>
-          </span>
-          <span class="pill-count warn" id="menuReturnedToYouCount">0</span>
-        </button>
-
-        <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
-          <span class="top-tab-label">
-            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
-            <strong>Approver History</strong>
-          </span>
-          <span class="pill-count" id="menuApproverHistoryCount">0</span>
         </button>
 
         <button type="button" class="menu-option-card req-top-tab" data-view="aoc-matrix">
@@ -78,6 +70,30 @@
             <strong>PO Approvals</strong>
           </span>
           <span class="pill-count warn" id="poSignQueueBadge">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="gm-budgets">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            <strong>Budget Overview</strong>
+          </span>
+          <span class="pill-count" id="menuGmBudgetsCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="gm-monitoring">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <strong>Monitoring &amp; Audit</strong>
+          </span>
+          <span class="pill-count danger" id="menuGmMonitoringCount">0</span>
+        </button>
+
+        <button type="button" class="menu-option-card req-top-tab" data-view="approver-history">
+          <span class="top-tab-label">
+            <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+            <strong>GM History</strong>
+          </span>
+          <span class="pill-count" id="menuApproverHistoryCount">0</span>
         </button>
 
         <button type="button" class="menu-option-card req-top-tab" data-view="create">
@@ -134,7 +150,10 @@
       <section id="viewAwaiting" class="panel-card view-section">
         <div class="panel-head">
           <div>
-            <h2>Needs Your Signature</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></span>
+              <h2>Needs Your Signature</h2>
+            </div>
           </div>
           <input
             type="text"
@@ -162,9 +181,10 @@
 
       <!-- INSPECT & SIGN SINGLE VIEW -->
       <section class="panel-card view-section hidden" id="reviewCard">
-        <div class="panel-head" style="justify-content: flex-end;">
+        <div class="panel-head">
           <div class="review-head-actions">
             <button type="button" id="printReviewFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+            <button type="button" id="closeReviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
           </div>
         </div>
 
@@ -214,7 +234,10 @@
       <section id="bacAocModuleView" class="panel-card view-section hidden">
         <div class="panel-head no-print">
           <div>
-            <h2>Abstract of Canvass (AOC) — GM Approvals</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg></span>
+              <h2>Abstract of Canvass (AOC) — GM Approvals</h2>
+            </div>
           </div>
         </div>
         <div class="table-wrap no-print">
@@ -260,14 +283,16 @@
       <section id="poSigningQueueSection" data-po-sign-stage="gm" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>PO Final Approval Queue (GM)</h2>
-            <span class="panel-hint">Purchase Orders awaiting General Manager approval (default: Dr. Allan Lamparaz Laniba, OFS) before release to Supplier Conforme.</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 11 17 15 13"></polyline></svg></span>
+              <h2>PO Final Approval (GM)</h2>
+            </div>
           </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>PO No. / RF</th><th>Supplier &amp; Fund</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting GM approval.</td></tr></tbody>
+            <tbody id="poSignQueueBody"><tr><td colspan="5" class="empty-cell">No Purchase Orders awaiting GM approval right now.</td></tr></tbody>
           </table>
         </div>
       </section>
@@ -290,12 +315,273 @@
         </div>
       </div>
 
-      <!-- VIEW 2: APPROVER HISTORY (STAFF SUBMISSIONS & DECISIONS) -->
+      <!-- VIEW: EXECUTIVE OVERVIEW (GM COMMAND) -->
+      <section id="viewGmOverview" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg></span>
+              <h2>Executive Overview</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="gm-kpi-strip">
+          <button type="button" id="gmOvKpiPendingCard" class="gm-kpi-card tone-amber is-interactive">
+            <span class="gm-kpi-label">Awaiting GM Signature</span>
+            <span class="gm-kpi-value" id="gmOvKpiPendingCount">0</span>
+            <span class="gm-kpi-meta" id="gmOvKpiPendingMeta">RF: 0 · AOC: 0 · PO: 0</span>
+          </button>
+          <div class="gm-kpi-card tone-sky">
+            <span class="gm-kpi-label">Active Pipeline Value</span>
+            <span class="gm-kpi-value" id="gmOvKpiPipelineValue">&#8369;0.00</span>
+            <span class="gm-kpi-meta" id="gmOvKpiPipelineMeta">0 active RF · 0 active PO</span>
+          </div>
+          <div class="gm-kpi-card tone-emerald">
+            <span class="gm-kpi-label">FY Budget Utilized</span>
+            <span class="gm-kpi-value" id="gmOvKpiBudgetUsed">0%</span>
+            <span class="gm-kpi-meta" id="gmOvKpiBudgetMeta">&#8369;0.00 / &#8369;0.00</span>
+          </div>
+          <button type="button" id="gmOvKpiFindingsCard" class="gm-kpi-card tone-danger is-interactive">
+            <span class="gm-kpi-label">Open Audit Findings</span>
+            <span class="gm-kpi-value" id="gmOvKpiOpenFindings">0</span>
+            <span class="gm-kpi-meta" id="gmOvKpiFindingsMeta">All clear</span>
+          </button>
+        </div>
+
+        <div class="gm-section-block">
+          <div class="gm-subhead">
+            <h3>Procurement Pipeline by Stage</h3>
+            <span class="gm-subhead-meta">Click any row to inspect records in that stage</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Workflow Stage</th>
+                  <th>Volume</th>
+                  <th>Total Value</th>
+                  <th>Pipeline Share</th>
+                </tr>
+              </thead>
+              <tbody id="gmOvPipelineBody">
+                <tr><td colspan="4" class="empty-cell">Loading procurement pipeline...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="gm-section-block">
+          <div class="gm-subhead">
+            <h3>Priority &amp; High-Value Active Transactions</h3>
+            <span class="gm-subhead-meta">Sorted by GM action priority and total amount</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Control No. &amp; Dept</th>
+                  <th>Purpose</th>
+                  <th>Workflow Stage</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="gmOvPriorityBody">
+                <tr><td colspan="5" class="empty-cell">Loading active transactions...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: DEPARTMENT BUDGET OVERVIEW (READ-ONLY) -->
+      <section id="viewGmBudgets" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg></span>
+              <h2>Department Budget Overview</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="gm-kpi-strip cols-3">
+          <div class="gm-kpi-card tone-sky">
+            <span class="gm-kpi-label">Approved Annual Budget</span>
+            <span class="gm-kpi-value" id="gmBudgetKpiApproved">&#8369;0.00</span>
+            <span class="gm-kpi-meta">All department budget lines</span>
+          </div>
+          <div class="gm-kpi-card tone-amber">
+            <span class="gm-kpi-label">Committed / Obligated</span>
+            <span class="gm-kpi-value" id="gmBudgetKpiCommitted">&#8369;0.00</span>
+            <span class="gm-kpi-meta">Active RFs &amp; Purchase Orders</span>
+          </div>
+          <div class="gm-kpi-card tone-emerald">
+            <span class="gm-kpi-label">Available Balance</span>
+            <span class="gm-kpi-value" id="gmBudgetKpiAvailable">&#8369;0.00</span>
+            <span class="gm-kpi-meta">Remaining unobligated funds</span>
+          </div>
+        </div>
+
+        <div class="gm-filter-row">
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="gmBudgetSearch" class="mini-search wh-search-input" placeholder="Search department, account code, or budget line..." />
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            <select id="gmBudgetFundFilter" class="mini-search wh-select-input">
+              <option value="all">All Fund Sources</option>
+              <option value="General Fund (OPEX)">General Fund (OPEX)</option>
+              <option value="CAPEX / Operations">CAPEX / Operations</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Dept &amp; Account Line</th>
+                <th>Fund Source</th>
+                <th>Annual Budget</th>
+                <th>Committed</th>
+                <th>Available</th>
+                <th>Utilization</th>
+              </tr>
+            </thead>
+            <tbody id="gmBudgetTableBody">
+              <tr><td colspan="6" class="empty-cell">Loading department budgets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="gm-section-block">
+          <div class="gm-subhead">
+            <div>
+              <h3>Fund Realignment Requests &amp; History</h3>
+              <span class="gm-subhead-meta" id="gmRealignSectionMeta">Inter-department transfers requiring General Manager approval</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Transfer Path &amp; Ref</th>
+                  <th>Amount</th>
+                  <th>Justification</th>
+                  <th>Status &amp; Decision</th>
+                </tr>
+              </thead>
+              <tbody id="gmBudgetRealignBody">
+                <tr><td colspan="4" class="empty-cell">No fund realignments recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: PROCUREMENT & AUDIT MONITORING -->
+      <section id="viewGmMonitoring" class="panel-card view-section hidden">
+        <div class="panel-head">
+          <div class="panel-title-row">
+            <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>
+            <h2>Monitoring &amp; Audit</h2>
+          </div>
+          <button type="button" id="gmMonExportCsvBtn" class="budget-4d-icon-btn is-sky no-print" aria-label="Export CSV" title="Export CSV">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          </button>
+        </div>
+
+        <div class="gm-kpi-strip cols-3">
+          <div class="gm-kpi-card tone-sky">
+            <span class="gm-kpi-label">Active Procurement</span>
+            <span class="gm-kpi-value" id="gmMonKpiActive">0</span>
+            <span class="gm-kpi-meta">Non-cancelled requisitions</span>
+          </div>
+          <div class="gm-kpi-card tone-emerald">
+            <span class="gm-kpi-label">Deliveries &amp; Completed</span>
+            <span class="gm-kpi-value" id="gmMonKpiDeliveries">0</span>
+            <span class="gm-kpi-meta">Issued, PO released, or received</span>
+          </div>
+          <div class="gm-kpi-card tone-danger">
+            <span class="gm-kpi-label">Open Audit Findings</span>
+            <span class="gm-kpi-value" id="gmMonKpiFindings">0</span>
+            <span class="gm-kpi-meta">Flagged by Internal Audit</span>
+          </div>
+        </div>
+
+        <div class="gm-mon-toolbar">
+          <div class="gm-segmented-bar" role="group" aria-label="Monitoring view mode">
+            <button type="button" class="gm-seg-btn active" data-gm-mon="all">All Procurement</button>
+            <button type="button" class="gm-seg-btn" data-gm-mon="delivery">Deliveries</button>
+            <button type="button" class="gm-seg-btn" data-gm-mon="findings">Audit Findings</button>
+          </div>
+        </div>
+
+        <div class="gm-filter-row">
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="gmMonSearch" class="mini-search wh-search-input" placeholder="Search RF/PO no., requestor, supplier, or finding..." />
+          </div>
+          <div class="wh-search-wrap">
+            <svg class="wh-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+            <select id="gmMonDeptFilter" class="mini-search wh-select-input">
+              <option value="all">All Departments</option>
+              <option value="FSD">FSD (Finance Services)</option>
+              <option value="TSD">TSD (Technical Services)</option>
+              <option value="ISD">ISD (Institutional Services)</option>
+              <option value="OGM">OGM (Office of GM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="gmMonProcWrap" class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference (RF / PO)</th>
+                <th>Dept &amp; Requestor</th>
+                <th>Purpose</th>
+                <th>Stage &amp; Delivery</th>
+                <th>Amount</th>
+                <th>Compliance</th>
+              </tr>
+            </thead>
+            <tbody id="gmMonProcBody">
+              <tr><td colspan="6" class="empty-cell">Loading procurement monitoring...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="gmMonFindWrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref &amp; Dept</th>
+                <th>Observation &amp; Action</th>
+                <th>Severity</th>
+                <th>Target Due</th>
+                <th>Status</th>
+                <th>Auditor</th>
+              </tr>
+            </thead>
+            <tbody id="gmMonFindBody">
+              <tr><td colspan="6" class="empty-cell">Loading audit findings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DEPARTMENT HISTORY (APPROVED & REJECTED DECISIONS) -->
       <section id="viewApproverHistory" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Approver History</h2>
-            <span class="panel-hint">Staff requests awaiting final sign-off, approved for BAC, or returned by General Manager</span>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg></span>
+              <h2>GM History</h2>
+            </div>
           </div>
           <div class="panel-head-controls">
             <input
@@ -305,10 +591,9 @@
               placeholder="Search RF control no., requestor, dept..."
             />
             <select id="approverHistoryFilter" class="mini-search" style="min-width:190px;">
-              <option value="all">All Approver Activity</option>
+              <option value="all">All Decisions</option>
               <option value="approved">Approved &amp; Signed</option>
               <option value="returned">Disapproved &amp; Returned</option>
-              <option value="pending">Awaiting Review</option>
             </select>
           </div>
         </div>
@@ -332,7 +617,10 @@
       <section id="viewCreateRequisition" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2>Create Requisition Form</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+              <h2>Create Requisition Form</h2>
+            </div>
           </div>
         </div>
 
@@ -447,7 +735,10 @@
       <section id="viewMyTracker" class="panel-card view-section hidden">
         <div class="panel-head">
           <div>
-            <h2 id="myTrackerTitle">Requisition History</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+              <h2 id="myTrackerTitle">Requisition History</h2>
+            </div>
             <span class="panel-hint" id="myTrackerHint">Complete history of requisitions submitted using your account</span>
           </div>
           <div class="panel-head-controls">
@@ -634,6 +925,7 @@
         <button type="button" class="appr-back-to-queue-btn appr-back-icon-btn" data-close-modal="fmPreviewModal" aria-label="Back to Queue" title="Back to Queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
         <div class="fm-modal-actions">
           <button type="button" id="printFmPreviewBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
+          <button type="button" id="closeFmPreviewBtn" class="btn-modal-close-corner no-print" aria-label="Close" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
 
@@ -641,17 +933,66 @@
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
-  <script src="../../js/firebase-config.js"></script>
-  <script src="../../js/data-service.js"></script>
-  <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/req_tracker_modal.js"></script>
-  <script src="../../js/components/user_popover.js"></script>
-  <script src="../../js/approvals/role_approver.js"></script>
-  <script type="module" src="../../js/bac/aoc_module.js"></script>
-  <script type="module" src="../../js/approvals/po_signing_queue.js"></script>
-  <script src="../../js/shared/pwa_install.js"></script>
+  <!-- MODAL: GM FUND REALIGNMENT APPROVAL -->
+  <div id="gmRealignDecisionModal" class="fm-modal-backdrop budget-4d-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="gmRelModalTitle">
+    <div class="fm-modal-dialog budget-4d-dialog" style="max-width:560px;">
+      <div class="budget-4d-modal-head">
+        <div class="budget-4d-title-wrap">
+          <span class="budget-4d-head-icon is-emerald" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"></path><path d="M20 7H4"></path><path d="m8 21-4-4 4-4"></path><path d="M4 17h16"></path></svg></span>
+          <h3 id="gmRelModalTitle">Review Fund Realignment</h3>
+        </div>
+        <button type="button" id="closeGmRelModalBtn" class="budget-4d-icon-btn is-close" aria-label="Close" title="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="budget-4d-form">
+        <div class="gm-rel-summary-box">
+          <div class="gm-rel-summary-top">
+            <div>
+              <div class="gm-rel-meta" id="gmRelMeta">REALIGN</div>
+              <div class="gm-rel-path" id="gmRelPath">Source &rarr; Destination</div>
+            </div>
+            <div class="gm-rel-amt" id="gmRelAmount">&#8369;0.00</div>
+          </div>
+          <p class="gm-rel-reason" id="gmRelReason">—</p>
+        </div>
+
+        <div class="gm-rel-impact-grid" id="gmRelImpact"></div>
+
+        <div class="field-group budget-4d-field">
+          <label for="gmRelRemarks" class="budget-4d-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>General Manager Remarks (Required if disapproving)</span>
+          </label>
+          <textarea id="gmRelRemarks" rows="2" placeholder="Optional approval note, or reason for disapproval..."></textarea>
+        </div>
+
+        <div class="budget-4d-modal-footer">
+          <button type="button" id="gmRelDisapproveBtn" class="btn-outline danger gm-rel-decision-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+            <span>Disapprove</span>
+          </button>
+          <button type="button" id="gmRelApproveBtn" class="btn-primary gm-rel-decision-btn is-approve">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <span>Approve &amp; Transfer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
+  <script src="../../js/firebase-config.js?v=279"></script>
+  <script src="../../js/data-service.js?v=279"></script>
+  <script src="../../js/firebase-driver.js?v=279"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/req_tracker_modal.js?v=303"></script>
+  <script src="../../js/components/user_popover.js?v=279"></script>
+  <script src="../../js/approvals/role_approver.js?v=320"></script>
+  <script type="module" src="../../js/bac/aoc_module.js?v=320"></script>
+  <script type="module" src="../../js/approvals/po_signing_queue.js?v=279"></script>
+  <script type="module" src="../../js/approvals/general_manager_workspace.js?v=279"></script>
+  <script src="../../js/shared/pwa_install.js?v=279"></script>
 </body>
 </html>

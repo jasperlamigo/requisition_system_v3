@@ -28,6 +28,7 @@ import {
   users,
 } from './schema.ts';
 import { dbUserToLegacyShape, findUserByEmail, findUserByUid } from './users.ts';
+import { ensureDefaultInventoryCatalogSeeded } from '../lib/default-inventory-catalog.ts';
 
 export type DocRecord = Record<string, unknown> & { id?: string | number };
 
@@ -82,18 +83,28 @@ function normalizeUserRecordForPg(docId: string, payload: Record<string, unknown
   const rolesArr = Array.isArray(payload.roles)
     ? payload.roles.map((r) => String(r || '').trim()).filter(Boolean)
     : [String(payload.role || '').trim(), String(payload.secondary_role || payload.secondaryRole || '').trim()].filter(Boolean);
+  const rawFullName = String(payload.full_name ?? payload.fullName ?? payload.name ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
   return {
     uid: docId,
     numericId: Number(payload.numericId || payload.id) || Date.now(),
     email,
-    fullName: String(payload.full_name || payload.fullName || email.split('@')[0] || '').slice(0, 160),
+    fullName: rawFullName,
     department: String(payload.department || '').slice(0, 160),
     gender: String(payload.gender || '').toLowerCase() === 'female' ? 'female' : 'male',
     role: String(payload.role || rolesArr[0] || 'Requestor'),
     secondaryRole: String(payload.secondary_role ?? payload.secondaryRole ?? rolesArr[1] ?? ''),
     roles: rolesArr,
     status: String(payload.status || 'active').toLowerCase(),
-    avatarUrl: payload.avatar_url ? String(payload.avatar_url) : payload.avatarDataUrl ? String(payload.avatarDataUrl) : null,
+    avatarUrl: payload.avatar_url
+      ? String(payload.avatar_url)
+      : payload.avatarUrl
+        ? String(payload.avatarUrl)
+        : payload.avatarDataUrl
+          ? String(payload.avatarDataUrl)
+          : null,
     passwordHash: String(payload.password_hash || ''),
     emailVerified: payload.email_verified !== false,
     emailVerifiedAt: payload.email_verified_at ? String(payload.email_verified_at) : nowDbStr(),
@@ -256,37 +267,68 @@ export async function pgSetDoc(
 
     switch (cleanCol) {
       case 'users': {
+        // Explicit incoming fields MUST take precedence over stale snake_case/camelCase siblings from existing row
+        const incomingFullName = String(
+          cleanIncoming.full_name ?? cleanIncoming.fullName ?? cleanIncoming.name ?? ''
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 160);
+        if (incomingFullName) {
+          merged.full_name = incomingFullName;
+          merged.fullName = incomingFullName;
+        }
+        if (cleanIncoming.secondary_role !== undefined || cleanIncoming.secondaryRole !== undefined) {
+          const incomingSecRole = String(cleanIncoming.secondary_role ?? cleanIncoming.secondaryRole ?? '').trim();
+          merged.secondary_role = incomingSecRole;
+          merged.secondaryRole = incomingSecRole;
+        }
+        if (
+          cleanIncoming.avatar_url !== undefined ||
+          cleanIncoming.avatarUrl !== undefined ||
+          cleanIncoming.avatarDataUrl !== undefined
+        ) {
+          const incomingAvatar = cleanIncoming.avatar_url ?? cleanIncoming.avatarUrl ?? cleanIncoming.avatarDataUrl ?? null;
+          merged.avatar_url = incomingAvatar;
+          merged.avatarUrl = incomingAvatar;
+        }
         const norm = normalizeUserRecordForPg(cleanId, merged);
-        // Check if user exists by email with different uid
-        const byEmail = await findUserByEmail(norm.email);
+        // Check if user exists by email or uid so partial updates never blank out fullName
+        const [byEmail, byUid] = await Promise.all([
+          findUserByEmail(norm.email),
+          findUserByUid(cleanId),
+        ]);
+        const existingRow = byUid || byEmail;
+        const resolvedFullName = incomingFullName || norm.fullName || String(existingRow?.fullName || '').trim();
+        const finalRecord = { ...norm, fullName: resolvedFullName };
         if (byEmail && byEmail.uid !== cleanId) {
           const [updated] = await db
             .update(users)
-            .set({ ...norm, uid: cleanId, updatedAt: new Date() })
+            .set({ ...finalRecord, uid: cleanId, updatedAt: new Date() })
             .where(eq(users.id, byEmail.id))
             .returning();
           return { ...dbUserToLegacyShape(updated), _docId: updated.uid };
         }
         const [row] = await db
           .insert(users)
-          .values(norm)
+          .values(finalRecord)
           .onConflictDoUpdate({
             target: users.uid,
             set: {
-              email: norm.email,
-              numericId: norm.numericId,
-              fullName: norm.fullName,
-              department: norm.department,
-              gender: norm.gender,
-              role: norm.role,
-              secondaryRole: norm.secondaryRole,
-              roles: norm.roles,
-              status: norm.status,
-              avatarUrl: norm.avatarUrl,
-              passwordHash: norm.passwordHash || undefined,
-              emailVerified: norm.emailVerified,
-              emailVerifiedAt: norm.emailVerifiedAt,
-              lastLoginAt: norm.lastLoginAt,
+              email: finalRecord.email,
+              numericId: finalRecord.numericId,
+              fullName: finalRecord.fullName,
+              department: finalRecord.department,
+              gender: finalRecord.gender,
+              role: finalRecord.role,
+              secondaryRole: finalRecord.secondaryRole,
+              roles: finalRecord.roles,
+              status: finalRecord.status,
+              avatarUrl: finalRecord.avatarUrl,
+              passwordHash: finalRecord.passwordHash || undefined,
+              emailVerified: finalRecord.emailVerified,
+              emailVerifiedAt: finalRecord.emailVerifiedAt,
+              lastLoginAt: finalRecord.lastLoginAt,
               updatedAt: new Date(),
             },
           })
@@ -897,6 +939,7 @@ export async function pgQueryDocs(
           break;
         }
         case 'inventory': {
+          await ensureDefaultInventoryCatalogSeeded();
           const rows = await db.select().from(inventoryItems).orderBy(desc(inventoryItems.updatedAt));
           docs = rows.map((r) => ({ ...r.payload, _docId: r.docId }));
           break;

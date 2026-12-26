@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d97706" />
   <link rel="icon" type="image/webp" href="../../assets/requisition-logo.webp" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,10 +13,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png" />
   <link rel="manifest" href="../../manifest.webmanifest" />
   <title>Requestor Dashboard — Requisition System</title>
-  <link rel="stylesheet" href="../../css/theme.css" />
-  <link rel="stylesheet" href="../../css/requestor/dashboard.css" />
-  <link rel="stylesheet" href="../../css/components/fm_pur_05.css" />
-  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css" />
+  <link rel="stylesheet" href="../../css/theme.css?v=313" />
+  <link rel="stylesheet" href="../../css/requestor/dashboard.css?v=312" />
+  <link rel="stylesheet" href="../../css/components/fm_pur_05.css?v=320" />
+  <link rel="stylesheet" href="../../css/components/bac_abstract_form.css?v=299" />
+  <link rel="stylesheet" href="../../css/components/po_canvass_form.css?v=305" />
+  <link rel="stylesheet" href="../../css/components/req_tracker_modal.css?v=298" />
 </head>
 <body data-user-name="" data-user-role="Requestor" data-user-dept="">
   <div class="bg-orb orb-1"></div>
@@ -42,7 +44,7 @@
         <button type="button" class="menu-option-card req-top-tab active" data-view="create">
           <span class="top-tab-label">
             <svg class="top-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-            <strong>+ New PR</strong>
+            <strong>+ New RF</strong>
           </span>
         </button>
 
@@ -93,7 +95,10 @@
       <section class="panel-card" id="createRequisitionSection">
         <div class="panel-head">
           <div>
-            <h2>+ New Purchase Request</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+              <h2>New Purchase Request</h2>
+            </div>
           </div>
           <span class="req-rf-badge" id="reqRfNoPreview" title="Set starting RF sequence number (continues sequentially)">
             RF NO.: RF-<span id="reqRfYearLabel">2026</span>-<input type="number" id="reqRfSeqInput" min="1" step="1" placeholder="001" aria-label="Starting RF sequence number" style="width:58px;padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;font-weight:800;text-align:left;outline:none;" />
@@ -109,7 +114,7 @@
         </div>
 
         <form id="requisitionForm" class="req-form">
-          <div class="form-grid-3">
+          <div class="form-grid-4">
             <div class="field-group">
               <label for="reqRequestorName">Name</label>
               <input
@@ -138,6 +143,16 @@
                 <option value="TSD (TECHNICAL SERVICES DEPARTMENT)">TSD (TECHNICAL SERVICES DEPARTMENT)</option>
                 <option value="ISD (INSTITUTIONAL SERVICES DEPARTMENT)">ISD (INSTITUTIONAL SERVICES DEPARTMENT)</option>
                 <option value="OGM (OFFICE OF THE GENERAL MANAGER)">OGM (OFFICE OF THE GENERAL MANAGER)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="reqSourceOfFund">Source of Fund</label>
+              <select id="reqSourceOfFund" required>
+                <option value="General Fund (OPEX)" selected>General Fund (OPEX)</option>
+                <option value="CAPEX / Reinvestment Fund (RFSC)">CAPEX / Reinvestment Fund (RFSC)</option>
+                <option value="NEA Subsidy / SEP">NEA Subsidy / SEP</option>
+                <option value="Special Project Fund">Special Project Fund</option>
               </select>
             </div>
           </div>
@@ -249,7 +264,10 @@
       <section class="panel-card hidden" id="submittedFormSection" style="max-width:860px;margin:0 auto;">
         <div class="panel-head no-print">
           <div>
-            <h2 id="submittedFormTitle">Requisition Form</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+              <h2 id="submittedFormTitle">Requisition Form</h2>
+            </div>
           </div>
           <div class="panel-head-actions" style="display:flex;gap:0.55rem;flex-wrap:wrap;">
             <button type="button" id="printSubmittedFormBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
@@ -263,7 +281,10 @@
       <section class="panel-card hidden" id="trackerSection">
         <div class="panel-head">
           <div>
-            <h2 id="trackerTitle">Pending Approval</h2>
+            <div class="panel-title-row">
+              <span class="panel-title-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+              <h2 id="trackerTitle">Pending Approval</h2>
+            </div>
           </div>
           <input
             type="text"
@@ -309,9 +330,11 @@
           <button type="button" id="backToMyReqsModalBtn" class="btn-modal-back-icon" aria-label="Back to My Requests" title="Back to My Requests">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
           </button>
-          <button type="button" class="req-doc-tab active hidden" id="reqDocTabPrBtn" data-doc-tab="pr">Requisition Form</button>
-          <button type="button" class="req-doc-tab hidden" id="reqDocTabRisBtn" data-doc-tab="ris">RIS (Issued from Stock)</button>
-          <button type="button" class="req-doc-tab hidden" id="reqDocTabPoBtn" data-doc-tab="po">Final PO Summary</button>
+          <button type="button" class="req-doc-tab active hidden" id="reqDocTabPrBtn" data-doc-tab="pr">RF</button>
+          <button type="button" class="req-doc-tab hidden" id="reqDocTabBacBtn" data-doc-tab="bac">AOC</button>
+          <button type="button" class="req-doc-tab hidden" id="reqDocTabPoBtn" data-doc-tab="po">PO</button>
+          <button type="button" class="req-doc-tab hidden" id="reqDocTabDeliveryBtn" data-doc-tab="delivery">Delivery</button>
+          <button type="button" class="req-doc-tab hidden" id="reqDocTabRisBtn" data-doc-tab="ris">RIS</button>
         </div>
         <div class="fm-modal-actions">
           <button type="button" id="printFmBtn" class="btn-print-icon" aria-label="Print" title="Print"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></button>
@@ -321,9 +344,11 @@
         </div>
       </div>
 
-      <div id="fmModalFormContainer" class="req-detail-pane"></div>
+      <div id="fmModalFormContainer" class="req-detail-pane fm-pur-05-scroll"></div>
+      <div id="reqModalBacContainer" class="req-detail-pane req-official-form-scroll hidden"></div>
+      <div id="reqModalPoSummaryContainer" class="req-detail-pane po-form-scroll hidden"></div>
+      <div id="reqModalDeliveryContainer" class="req-detail-pane hidden"></div>
       <div id="reqModalRisContainer" class="req-detail-pane hidden"></div>
-      <div id="reqModalPoSummaryContainer" class="req-detail-pane hidden"></div>
     </div>
   </div>
 
@@ -348,15 +373,17 @@
     </div>
   </div>
 
-  <script type="module" src="../../js/firebase-sdk-bridge.js"></script>
+  <script type="module" src="../../js/firebase-sdk-bridge.js?v=313"></script>
   <script src="../../js/firebase-config.js"></script>
   <script src="../../js/data-service.js"></script>
   <script src="../../js/firebase-driver.js"></script>
-  <script src="../../js/shared/requisition_store.js"></script>
-  <script src="../../js/components/fm_pur_05.js"></script>
-  <script src="../../js/components/req_tracker_modal.js"></script>
+  <script src="../../js/shared/requisition_store.js?v=320"></script>
+  <script src="../../js/components/fm_pur_05.js?v=304"></script>
+  <script src="../../js/components/bac_abstract_form.js?v=309"></script>
+  <script src="../../js/components/po_canvass_form.js?v=309"></script>
+  <script src="../../js/components/req_tracker_modal.js?v=303"></script>
   <script src="../../js/components/user_popover.js"></script>
-  <script src="../../js/requestor/dashboard.js"></script>
+  <script src="../../js/requestor/dashboard.js?v=320"></script>
   <script src="../../js/shared/pwa_install.js"></script>
 </body>
 </html>

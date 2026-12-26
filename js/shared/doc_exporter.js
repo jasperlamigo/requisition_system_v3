@@ -1,15 +1,37 @@
-/* Requisition System — Client-Side Word (.docx) & Excel (.xlsx) Exporter
- * Uses local browser bundles of `exceljs` and `docx` served from /js/vendor/.
- * Supports:
- *   1. Requisition Form (FM-PUR-05)
- *   2. BAC Abstract of Quotations / Bids (3–6 dynamic suppliers, landscape)
- *   3. BAC Canvassing / Purchase Order (PO-YYYY-XXXX)
+/* LEYECO III — Google Sheets / Google Docs & Offline Excel (.xlsx) / Word (.docx) Exporter
+ * Uses local browser bundles of `exceljs` and `docx` served from /js/vendor/,
+ * plus client-side Google Drive API v3 multipart conversion (`drive.file` scope)
+ * to create and open live, AutoSave-enabled Google Sheets & Google Docs directly
+ * with the official LEYECO III logo, NQA ISO 9001 badge (PO), live Excel/Sheets
+ * formulas, and embedded digital signatures for:
+ *   1. Requisition Form (RF)
+ *   2. BAC Abstract of Quotations / Bids (AOC, 3–6 dynamic suppliers, landscape)
+ *   3. Purchase Order (PO-YYYY-XXXX)
  */
 (function (global) {
   'use strict';
 
   const PESO_FMT = '"₱"#,##0.00';
+  const LEYECO_LOGO_URL = '/assets/leyeco3-logo-clean.png';
+  const NQA_ISO_URL = '/assets/nqa-iso9001.png';
+  const DEFAULT_PO_DELIVERY = 'LEYECO III Office, Real St., Balire, Tunga, Leyte';
+  const GOOGLE_SHEETS_MIME = 'application/vnd.google-apps.spreadsheet';
+  const GOOGLE_DOCS_MIME = 'application/vnd.google-apps.document';
+  const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
   const SCRIPT_CACHE = new Map();
+  const ASSET_PNG_CACHE = new Map();
+  const GOOGLE_CREATED_FILES = new Map();
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
 
   function loadScriptOnce(src) {
     if (SCRIPT_CACHE.has(src)) return SCRIPT_CACHE.get(src);
@@ -72,6 +94,25 @@
     return out;
   }
 
+  function parseLeadingNumber(val) {
+    if (val === '' || val === null || val === undefined) return null;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    const str = String(val).replace(/,/g, '').trim();
+    if (!str) return null;
+    const match = str.match(/^-?\d+(?:\.\d+)?/);
+    if (!match) return null;
+    const num = Number(match[0]);
+    return Number.isFinite(num) ? num : null;
+  }
+
+  function resolvePoDeliveryPlace(val) {
+    const clean = String(val || '').trim();
+    if (!clean || clean.toLowerCase() === 'main office') {
+      return DEFAULT_PO_DELIVERY;
+    }
+    return clean;
+  }
+
   function formatPesoText(amount) {
     const n = Number(amount || 0);
     if (!Number.isFinite(n)) return '₱0.00';
@@ -95,7 +136,112 @@
     setTimeout(() => {
       a.remove();
       URL.revokeObjectURL(url);
-    }, 800);
+    }, 1200);
+  }
+
+  function openExternalLinkSafely(url) {
+    if (!url || !/^https:\/\/(docs|drive)\.google\.com\//i.test(url)) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 120);
+  }
+
+  function showOpenInAppToast(blob, filename, appName) {
+    try {
+      if (typeof File === 'undefined' || typeof navigator === 'undefined') return;
+      if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return;
+      const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+      if (!navigator.canShare({ files: [file] })) return;
+
+      const existing = document.getElementById('leyecoExportOpenToast');
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.id = 'leyecoExportOpenToast';
+      toast.className = 'no-print';
+      toast.setAttribute('role', 'status');
+      toast.style.cssText = [
+        'position:fixed',
+        'right:16px',
+        'bottom:18px',
+        'z-index:100040',
+        'display:flex',
+        'align-items:center',
+        'gap:10px',
+        'padding:10px 14px',
+        'border-radius:12px',
+        'background:#0f172a',
+        'color:#f8fafc',
+        'box-shadow:0 14px 32px rgba(15,23,42,0.34)',
+        'border:1px solid rgba(148,163,184,0.28)',
+        'font-family:system-ui,-apple-system,sans-serif',
+        'font-size:13px',
+        'max-width:calc(100vw - 32px)',
+      ].join(';');
+
+      const label = document.createElement('span');
+      label.textContent = `${filename} saved.`;
+      label.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;';
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.textContent = `Open in ${appName}`;
+      openBtn.style.cssText = [
+        'border:none',
+        'border-radius:8px',
+        'padding:6px 12px',
+        'font-size:12.5px',
+        'font-weight:700',
+        'cursor:pointer',
+        `background:${appName === 'Excel' ? '#059669' : '#2563eb'}`,
+        'color:#ffffff',
+        'white-space:nowrap',
+      ].join(';');
+      openBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({ files: [file], title: filename });
+        } catch (_err) {
+          // User canceled share sheet
+        }
+        toast.remove();
+      });
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', 'Dismiss');
+      closeBtn.textContent = '×';
+      closeBtn.style.cssText = [
+        'border:none',
+        'background:transparent',
+        'color:#94a3b8',
+        'font-size:18px',
+        'line-height:1',
+        'cursor:pointer',
+        'padding:0 2px',
+      ].join(';');
+      closeBtn.addEventListener('click', () => toast.remove());
+
+      toast.appendChild(label);
+      toast.appendChild(openBtn);
+      toast.appendChild(closeBtn);
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        if (toast.isConnected) toast.remove();
+      }, 12000);
+    } catch (_e) {
+      // ignore if Web Share API is restricted
+    }
+  }
+
+  function deliverExportFile(blob, filename, appName, detailMessage) {
+    downloadBlob(blob, filename);
+    showOpenInAppToast(blob, filename, appName);
+    notifyExportStatus(`${appName} Ready`, detailMessage);
   }
 
   function notifyExportStatus(title, message, isError = false) {
@@ -133,10 +279,41 @@
     });
   }
 
-  /**
-   * Decodes any digital signature data URL (PNG/JPEG/WEBP) into clean PNG bytes + natural aspect ratio
-   * so both ExcelJS and docx embed signatures reliably without distortion.
-   */
+  async function loadAssetPng(url, maxW = 72, maxH = 72) {
+    const cacheKey = `${url}|${maxW}|${maxH}`;
+    if (ASSET_PNG_CACHE.has(cacheKey)) return ASSET_PNG_CACHE.get(cacheKey);
+    const promise = (async () => {
+      try {
+        const res = await fetch(url, { cache: 'force-cache' });
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+        let natW = maxW;
+        let natH = maxH;
+        try {
+          const img = await loadImageElement(blobUrl);
+          natW = Math.max(1, img.naturalWidth || maxW);
+          natH = Math.max(1, img.naturalHeight || maxH);
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+        const scale = Math.min(maxW / natW, maxH / natH);
+        return {
+          bytes,
+          width: Math.max(16, Math.round(natW * scale)),
+          height: Math.max(16, Math.round(natH * scale)),
+          extension: 'png',
+        };
+      } catch (_err) {
+        ASSET_PNG_CACHE.delete(cacheKey);
+        return null;
+      }
+    })();
+    ASSET_PNG_CACHE.set(cacheKey, promise);
+    return promise;
+  }
+
   async function signatureDataUrlToPng(dataUrl, maxW = 240, maxH = 80) {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
       return null;
@@ -146,7 +323,6 @@
       const natW = Math.max(1, img.naturalWidth || 320);
       const natH = Math.max(1, img.naturalHeight || 110);
 
-      // Re-encode via canvas as PNG to guarantee compatibility with both Word and Excel
       const canvas = document.createElement('canvas');
       canvas.width = natW;
       canvas.height = natH;
@@ -168,7 +344,6 @@
         extension: 'png',
       };
     } catch {
-      // Fallback: if direct PNG data URL, decode directly
       const match = dataUrl.match(/^data:image\/(png|jpe?g);base64,(.+)$/i);
       if (!match) return null;
       const ext = match[1].toLowerCase() === 'png' ? 'png' : 'jpeg';
@@ -180,6 +355,403 @@
         extension: ext,
       };
     }
+  }
+
+  /* --------------------------------------------------------------------------
+   * Google Workspace (Google Sheets & Google Docs via Drive API v3 `drive.file`)
+   * ----------------------------------------------------------------------- */
+  function getWorkspaceTokenState() {
+    if (global.LeyecoFirebaseBridge?.getGoogleWorkspaceToken) {
+      return global.LeyecoFirebaseBridge.getGoogleWorkspaceToken();
+    }
+    return { accessToken: null, email: '', connected: false };
+  }
+
+  function clearWorkspaceTokenState() {
+    if (global.LeyecoFirebaseBridge?.clearGoogleWorkspaceToken) {
+      global.LeyecoFirebaseBridge.clearGoogleWorkspaceToken();
+    }
+  }
+
+  async function uploadToGoogleWorkspace({ blob, title, kind, existingFileId = '' }) {
+    const tokenState = getWorkspaceTokenState();
+    const accessToken = tokenState?.accessToken;
+    if (!accessToken) {
+      const err = new Error('Please sign in with Google first.');
+      err.code = 'AUTH_REQUIRED';
+      throw err;
+    }
+
+    const isSheets = kind === 'sheets';
+    const targetMime = isSheets ? GOOGLE_SHEETS_MIME : GOOGLE_DOCS_MIME;
+    const sourceMime = isSheets ? XLSX_MIME : DOCX_MIME;
+
+    const boundary = `leyeco_gws_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    const metadata = existingFileId
+      ? { name: title }
+      : { name: title, mimeType: targetMime };
+
+    const multipartBody = new Blob(
+      [
+        `--${boundary}\r\n`,
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n',
+        JSON.stringify(metadata),
+        `\r\n--${boundary}\r\n`,
+        `Content-Type: ${sourceMime}\r\n\r\n`,
+        blob,
+        `\r\n--${boundary}--`,
+      ],
+      { type: `multipart/related; boundary=${boundary}` }
+    );
+
+    const endpoint = existingFileId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFileId)}?uploadType=multipart&fields=id,name,webViewLink`
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink';
+
+    const res = await fetch(endpoint, {
+      method: existingFileId ? 'PATCH' : 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body: multipartBody,
+    });
+
+    if (res.status === 401) {
+      clearWorkspaceTokenState();
+      const err = new Error('Your Google session expired. Please sign in with Google again.');
+      err.code = 'UNAUTHORIZED';
+      throw err;
+    }
+
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const errJson = await res.json();
+        detail = errJson?.error?.message || '';
+      } catch (_e) {
+        // ignore JSON parse error
+      }
+      const err = new Error(
+        detail || `Google Drive returned status ${res.status}. Please try again.`
+      );
+      err.status = res.status;
+      throw err;
+    }
+
+    const data = await res.json();
+    const fileId = data?.id || existingFileId;
+    const fallbackUrl = isSheets
+      ? `https://docs.google.com/spreadsheets/d/${fileId}/edit`
+      : `https://docs.google.com/document/d/${fileId}/edit`;
+    return {
+      id: fileId,
+      name: data?.name || title,
+      webViewLink: data?.webViewLink || fallbackUrl,
+      updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+  }
+
+  const GOOGLE_G_SVG = `
+    <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;width:20px;height:20px;">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+      <path fill="none" d="M0 0h48v48H0z"></path>
+    </svg>`;
+
+  function openWorkspaceExportModal(opts) {
+    const {
+      kind, // 'sheets' | 'docs'
+      docKey,
+      docLabel,
+      buildArtifact,
+    } = opts;
+
+    const isSheets = kind === 'sheets';
+    const cloudName = isSheets ? 'Google Sheets' : 'Google Docs';
+    const offlineName = isSheets ? 'Excel (.xlsx)' : 'Word (.docx)';
+    const offlineApp = isSheets ? 'Excel' : 'Word';
+
+    const existingModal = document.getElementById('leyecoGwsExportBackdrop');
+    if (existingModal) existingModal.remove();
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'leyecoGwsExportBackdrop';
+    backdrop.className = 'gws-export-backdrop no-print';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', `${cloudName} & ${offlineName}`);
+
+    let busy = false;
+    let statusMessage = '';
+    let statusTone = 'info';
+    let confirmingOverwrite = false;
+
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKeyDown);
+      backdrop.remove();
+    };
+
+    const onKeyDown = (ev) => {
+      if (ev.key === 'Escape' && !busy) closeModal();
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    backdrop.addEventListener('click', (ev) => {
+      if (ev.target === backdrop && !busy) closeModal();
+    });
+
+    const headerIconSvg = isSheets
+      ? `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="9" x2="9" y2="21"></line></svg>`
+      : `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="14" y2="17"></line></svg>`;
+
+    const externalSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>`;
+    const downloadSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+
+    const runCloudSync = async ({ overwriteExisting = false } = {}) => {
+      if (busy) return;
+      const created = GOOGLE_CREATED_FILES.get(docKey) || null;
+      busy = true;
+      confirmingOverwrite = false;
+      statusTone = 'info';
+      statusMessage = overwriteExisting
+        ? `Updating ${cloudName} with latest LEYECO III form data...`
+        : `Creating ${cloudName} with LEYECO III logo, formulas, and signatures...`;
+      render();
+
+      try {
+        const artifact = await buildArtifact();
+        const saved = await uploadToGoogleWorkspace({
+          blob: artifact.blob,
+          title: artifact.title,
+          kind,
+          existingFileId: overwriteExisting && created ? created.id : '',
+        });
+        GOOGLE_CREATED_FILES.set(docKey, saved);
+        statusTone = 'success';
+        statusMessage = overwriteExisting
+          ? `Updated "${saved.name}" in ${cloudName} (${saved.updatedAt}).`
+          : `Ready in ${cloudName} with AutoSave enabled. Click below if it did not open automatically.`;
+        notifyExportStatus(
+          `${cloudName} Ready`,
+          `"${saved.name}" is ready to view and edit online with AutoSave.`
+        );
+        openExternalLinkSafely(saved.webViewLink);
+      } catch (err) {
+        statusTone = 'error';
+        statusMessage = err?.message || `Unable to open in ${cloudName}. Please try again.`;
+      } finally {
+        busy = false;
+        render();
+      }
+    };
+
+    const runOfflineDownload = async () => {
+      if (busy) return;
+      busy = true;
+      statusTone = 'info';
+      statusMessage = `Preparing offline ${offlineName} file...`;
+      render();
+      try {
+        const artifact = await buildArtifact();
+        deliverExportFile(
+          artifact.blob,
+          artifact.filename,
+          offlineApp,
+          `${artifact.filename} downloaded with LEYECO III logo, editable layout, and digital signatures.`
+        );
+        statusTone = 'success';
+        statusMessage = `${artifact.filename} downloaded. Open it in ${offlineApp} / WPS Office to edit.`;
+      } catch (err) {
+        statusTone = 'error';
+        statusMessage = err?.message || `Unable to generate ${offlineName} file.`;
+      } finally {
+        busy = false;
+        render();
+      }
+    };
+
+    function render() {
+      const tokenState = getWorkspaceTokenState();
+      const connected = Boolean(tokenState?.accessToken);
+      const savedFile = GOOGLE_CREATED_FILES.get(docKey) || null;
+      const primaryBtnCls = isSheets ? 'gws-btn-primary-sheets' : 'gws-btn-primary-docs';
+
+      let cloudActionHtml = '';
+      if (!connected) {
+        cloudActionHtml = `
+          <button type="button" class="gsi-material-button" data-gws-action="signin" ${busy ? 'disabled' : ''}>
+            <div class="gsi-material-button-state"></div>
+            <div class="gsi-material-button-content-wrapper">
+              <div class="gsi-material-button-icon">${GOOGLE_G_SVG}</div>
+              <span class="gsi-material-button-contents">${busy ? 'Connecting to Google...' : 'Sign in with Google'}</span>
+            </div>
+          </button>
+        `;
+      } else {
+        const accountRow = `
+          <div class="gws-account-row">
+            <span class="gws-account-email">Connected: ${escapeHtml(tokenState.email || 'Google Account')}</span>
+            <button type="button" class="gws-link-btn" data-gws-action="disconnect" ${busy ? 'disabled' : ''}>Disconnect</button>
+          </div>
+        `;
+        if (savedFile) {
+          cloudActionHtml = `
+            ${accountRow}
+            <div class="gws-btn-row">
+              <a class="gws-btn ${primaryBtnCls}" href="${escapeHtml(savedFile.webViewLink)}" target="_blank" rel="noopener noreferrer">
+                ${externalSvg}
+                <span>Open in ${escapeHtml(cloudName)}</span>
+              </a>
+              <button type="button" class="gws-btn gws-btn-secondary gws-btn-half" data-gws-action="ask-overwrite" ${busy ? 'disabled' : ''}>
+                Update Existing File
+              </button>
+              <button type="button" class="gws-btn gws-btn-secondary gws-btn-half" data-gws-action="create-new" ${busy ? 'disabled' : ''}>
+                Create New Copy
+              </button>
+            </div>
+            ${
+              confirmingOverwrite
+                ? `
+                  <div class="gws-confirm-box" role="alertdialog" aria-label="Confirm overwrite">
+                    <div>Overwrite existing ${escapeHtml(cloudName)} file <strong>"${escapeHtml(savedFile.name)}"</strong> in Google Drive with the latest form data? Any manual edits made inside ${escapeHtml(cloudName)} will be replaced.</div>
+                    <div class="gws-confirm-actions">
+                      <button type="button" class="gws-btn ${primaryBtnCls} gws-btn-half" data-gws-action="confirm-overwrite" ${busy ? 'disabled' : ''}>Confirm Update</button>
+                      <button type="button" class="gws-btn gws-btn-secondary gws-btn-half" data-gws-action="cancel-overwrite" ${busy ? 'disabled' : ''}>Cancel</button>
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+          `;
+        } else {
+          cloudActionHtml = `
+            ${accountRow}
+            <button type="button" class="gws-btn ${primaryBtnCls}" data-gws-action="create-new" ${busy ? 'disabled' : ''}>
+              ${externalSvg}
+              <span>${busy ? `Creating ${cloudName}...` : `Create & Open in ${cloudName}`}</span>
+            </button>
+          `;
+        }
+      }
+
+      backdrop.innerHTML = `
+        <div class="gws-export-modal ${isSheets ? 'is-sheets' : 'is-docs'}">
+          <div class="gws-export-head">
+            <div class="gws-export-title-group">
+              <div class="gws-export-icon-badge">${headerIconSvg}</div>
+              <div>
+                <h3 class="gws-export-title">${escapeHtml(cloudName)} &amp; ${escapeHtml(offlineName)}</h3>
+                <p class="gws-export-sub">${escapeHtml(docLabel)}</p>
+              </div>
+            </div>
+            <button type="button" class="gws-export-close" data-gws-action="close" aria-label="Close" ${busy ? 'disabled' : ''}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+
+          <div class="gws-section-card">
+            <div class="gws-section-head">
+              <span class="gws-section-label">${escapeHtml(cloudName)} (Online · AutoSave)</span>
+            </div>
+            <p class="gws-section-desc">
+              Opens directly online in ${escapeHtml(cloudName)} with the LEYECO III logo, complete form layout, ${isSheets ? 'live formulas, ' : ''}and digital signatures—no download required, automatic AutoSave in Google Drive.
+            </p>
+            ${cloudActionHtml}
+          </div>
+
+          <div class="gws-section-card">
+            <div class="gws-section-head">
+              <span class="gws-section-label">Offline ${escapeHtml(offlineName)}</span>
+            </div>
+            <p class="gws-section-desc">
+              Download an editable ${escapeHtml(offlineName)} file for Microsoft ${escapeHtml(offlineApp)} or WPS Office on this device.
+            </p>
+            <button type="button" class="gws-btn gws-btn-secondary" data-gws-action="download-offline" ${busy ? 'disabled' : ''}>
+              ${downloadSvg}
+              <span>Download ${escapeHtml(offlineName)}</span>
+            </button>
+          </div>
+
+          ${
+            statusMessage
+              ? `<div class="gws-status-banner is-${escapeHtml(statusTone)}" role="status">${escapeHtml(statusMessage)}</div>`
+              : ''
+          }
+        </div>
+      `;
+
+      backdrop.querySelector('[data-gws-action="close"]')?.addEventListener('click', () => {
+        if (!busy) closeModal();
+      });
+
+      backdrop.querySelector('[data-gws-action="signin"]')?.addEventListener('click', async () => {
+        if (busy) return;
+        if (!global.LeyecoFirebaseBridge?.connectGoogleWorkspace) {
+          statusTone = 'error';
+          statusMessage = 'Google sign-in bridge is still loading. Please wait a second and try again.';
+          render();
+          return;
+        }
+        // Call connectGoogleWorkspace synchronously inside the click handler to preserve popup activation
+        const signInPromise = global.LeyecoFirebaseBridge.connectGoogleWorkspace();
+        busy = true;
+        statusTone = 'info';
+        statusMessage = 'Waiting for Google sign-in confirmation...';
+        render();
+
+        const res = await signInPromise;
+        busy = false;
+        if (!res || !res.ok) {
+          statusTone = res?.cancelled ? 'info' : 'error';
+          statusMessage = res?.error || 'Google sign-in was not completed.';
+          render();
+          return;
+        }
+        statusTone = 'success';
+        statusMessage = `Connected as ${res.email || 'Google Account'}. Creating ${cloudName}...`;
+        render();
+        await runCloudSync({ overwriteExisting: false });
+      });
+
+      backdrop.querySelector('[data-gws-action="disconnect"]')?.addEventListener('click', () => {
+        if (busy) return;
+        clearWorkspaceTokenState();
+        confirmingOverwrite = false;
+        statusTone = 'info';
+        statusMessage = 'Disconnected Google account for this session.';
+        render();
+      });
+
+      backdrop.querySelector('[data-gws-action="create-new"]')?.addEventListener('click', () => {
+        runCloudSync({ overwriteExisting: false });
+      });
+
+      backdrop.querySelector('[data-gws-action="ask-overwrite"]')?.addEventListener('click', () => {
+        if (busy) return;
+        confirmingOverwrite = true;
+        render();
+      });
+
+      backdrop.querySelector('[data-gws-action="cancel-overwrite"]')?.addEventListener('click', () => {
+        if (busy) return;
+        confirmingOverwrite = false;
+        render();
+      });
+
+      backdrop.querySelector('[data-gws-action="confirm-overwrite"]')?.addEventListener('click', () => {
+        runCloudSync({ overwriteExisting: true });
+      });
+
+      backdrop.querySelector('[data-gws-action="download-offline"]')?.addEventListener('click', () => {
+        runOfflineDownload();
+      });
+    }
+
+    document.body.appendChild(backdrop);
+    render();
   }
 
   /* --------------------------------------------------------------------------
@@ -200,6 +772,102 @@
     }
   }
 
+  function addExcelLeyecoHeader(wb, ws, opts) {
+    const {
+      totalCols,
+      logoInfo,
+      rightLogoInfo = null,
+      rightMetaLines = null,
+      bannerTitle,
+      bannerFill = 'FFFDE68A',
+      alignText = 'center',
+      logoColSpan = 2,
+    } = opts;
+
+    const hasRightBlock = Boolean(rightLogoInfo || (Array.isArray(rightMetaLines) && rightMetaLines.length));
+    const rightSpan = hasRightBlock ? 2 : 0;
+    const textStartCol = logoColSpan + 1;
+    const textEndCol = Math.max(textStartCol, totalCols - rightSpan);
+
+    ws.mergeCells(1, 1, 3, logoColSpan);
+    for (let r = 1; r <= 3; r++) {
+      for (let c = 1; c <= totalCols; c++) {
+        ws.getCell(r, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+      }
+    }
+
+    if (logoInfo && logoInfo.bytes) {
+      const logoId = wb.addImage({
+        buffer: logoInfo.bytes,
+        extension: logoInfo.extension || 'png',
+      });
+      ws.addImage(logoId, {
+        tl: { col: 0.25, row: 0.12 },
+        ext: { width: logoInfo.width, height: logoInfo.height },
+      });
+    }
+
+    ws.mergeCells(1, textStartCol, 1, textEndCol);
+    const c1 = ws.getCell(1, textStartCol);
+    c1.value = 'LEYECO III';
+    c1.font = { bold: true, size: 17, color: { argb: 'FF0F172A' } };
+    c1.alignment = { horizontal: alignText, vertical: 'bottom' };
+
+    ws.mergeCells(2, textStartCol, 2, textEndCol);
+    const c2 = ws.getCell(2, textStartCol);
+    c2.value = 'LEYTE III ELECTRIC COOPERATIVE, INC.';
+    c2.font = { bold: true, size: 10.5, color: { argb: 'FF0F172A' } };
+    c2.alignment = { horizontal: alignText, vertical: 'middle' };
+
+    ws.mergeCells(3, textStartCol, 3, textEndCol);
+    const c3 = ws.getCell(3, textStartCol);
+    c3.value = 'Lighting Houses, Lighting Homes, Lighting Hopes';
+    c3.font = { italic: true, underline: true, size: 9.5, color: { argb: 'FF1D4ED8' } };
+    c3.alignment = { horizontal: alignText, vertical: 'top' };
+
+    ws.getRow(1).height = 25;
+    ws.getRow(2).height = 18;
+    ws.getRow(3).height = 19;
+
+    if (rightLogoInfo && rightLogoInfo.bytes) {
+      const rStart = totalCols - rightSpan + 1;
+      ws.mergeCells(1, rStart, 3, totalCols);
+      const isoId = wb.addImage({
+        buffer: rightLogoInfo.bytes,
+        extension: rightLogoInfo.extension || 'png',
+      });
+      ws.addImage(isoId, {
+        tl: { col: rStart - 1 + 0.12, row: 0.28 },
+        ext: { width: rightLogoInfo.width, height: rightLogoInfo.height },
+      });
+    } else if (Array.isArray(rightMetaLines) && rightMetaLines.length) {
+      const rStart = totalCols - rightSpan + 1;
+      rightMetaLines.slice(0, 3).forEach((line, idx) => {
+        const rowNum = idx + 1;
+        ws.mergeCells(rowNum, rStart, rowNum, totalCols);
+        const mc = ws.getCell(rowNum, rStart);
+        mc.value = line;
+        mc.font = { bold: idx < 2, size: 9.5, color: { argb: 'FF0F172A' } };
+        mc.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+      });
+    }
+
+    for (let c = 1; c <= totalCols; c++) {
+      ws.getCell(3, c).border = {
+        bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
+      };
+    }
+
+    ws.mergeCells(4, 1, 4, totalCols);
+    const titleCell = ws.getCell(4, 1);
+    titleCell.value = bannerTitle;
+    titleCell.font = { bold: true, size: 12, color: { argb: 'FF0F172A' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bannerFill } };
+    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    styleRangeBorder(ws, 4, 1, 4, totalCols);
+    ws.getRow(4).height = 23;
+  }
+
   function addExcelSignatureBox(wb, ws, opts) {
     const {
       startRow,
@@ -210,9 +878,9 @@
       role,
       signedAt,
       sigInfo,
+      blankNamePlaceholder = '______________________',
     } = opts;
 
-    // Caption row
     ws.mergeCells(startRow, startCol, startRow, endCol);
     const capCell = ws.getCell(startRow, startCol);
     capCell.value = caption || '';
@@ -221,12 +889,11 @@
     capCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     ws.getRow(startRow).height = Math.max(ws.getRow(startRow).height || 0, 17);
 
-    // Signature image area row
     const imgRow = startRow + 1;
     ws.mergeCells(imgRow, startCol, imgRow, endCol);
     ws.getRow(imgRow).height = Math.max(ws.getRow(imgRow).height || 0, 46);
     const imgCell = ws.getCell(imgRow, startCol);
-    imgCell.value = sigInfo ? '' : '';
+    imgCell.value = '';
     imgCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
     if (sigInfo && sigInfo.bytes) {
@@ -242,16 +909,20 @@
       });
     }
 
-    // Printed name row
     const nameRow = startRow + 2;
     ws.mergeCells(nameRow, startCol, nameRow, endCol);
     const nameCell = ws.getCell(nameRow, startCol);
-    nameCell.value = (name || '______________________').toUpperCase();
-    nameCell.font = { bold: true, size: 9.5, underline: true, color: { argb: 'FF0F172A' } };
+    const cleanName = String(name || '').trim();
+    nameCell.value = cleanName ? cleanName.toUpperCase() : blankNamePlaceholder;
+    nameCell.font = {
+      bold: Boolean(cleanName),
+      size: 9.5,
+      underline: Boolean(cleanName),
+      color: { argb: cleanName ? 'FF0F172A' : 'FF94A3B8' },
+    };
     nameCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
     ws.getRow(nameRow).height = Math.max(ws.getRow(nameRow).height || 0, 19);
 
-    // Role + timestamp row
     const roleRow = startRow + 3;
     ws.mergeCells(roleRow, startCol, roleRow, endCol);
     const roleCell = ws.getCell(roleRow, startCol);
@@ -271,6 +942,11 @@
     return { top: line, bottom: line, left: line, right: line };
   }
 
+  function docxNoBorders(docx) {
+    const none = { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    return { top: none, bottom: none, left: none, right: none };
+  }
+
   function docxCell(docx, childrenOrText, opts = {}) {
     const {
       bold = false,
@@ -284,6 +960,7 @@
       widthPct = undefined,
       verticalAlign = docx.VerticalAlign.CENTER,
       underline = false,
+      borders = undefined,
       margins = { top: 70, bottom: 70, left: 100, right: 100 },
     } = opts;
 
@@ -308,7 +985,7 @@
 
     const cfg = {
       children,
-      borders: docxBorders(docx),
+      borders: borders || docxBorders(docx),
       verticalAlign,
       margins,
     };
@@ -317,6 +994,143 @@
     if (rowSpan && rowSpan > 1) cfg.rowSpan = rowSpan;
     if (widthPct) cfg.width = { size: widthPct, type: docx.WidthType.PERCENTAGE };
     return new docx.TableCell(cfg);
+  }
+
+  function buildDocxLeyecoHeaderTable(docx, opts) {
+    const {
+      logoInfo,
+      rightLogoInfo = null,
+      rightMetaLines = null,
+      docTitle = '',
+      centerAlign = true,
+    } = opts;
+
+    const noBorder = docxNoBorders(docx);
+    const bottomRule = {
+      top: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      left: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      right: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+      bottom: { style: docx.BorderStyle.SINGLE, size: 12, color: '0F172A' },
+    };
+
+    const leftParas =
+      logoInfo && logoInfo.bytes
+        ? [
+            new docx.Paragraph({
+              alignment: docx.AlignmentType.CENTER,
+              spacing: { before: 0, after: 0 },
+              children: [
+                new docx.ImageRun({
+                  data: logoInfo.bytes,
+                  type: 'png',
+                  transformation: { width: logoInfo.width, height: logoInfo.height },
+                }),
+              ],
+            }),
+          ]
+        : [new docx.Paragraph({ children: [] })];
+
+    const textAlign = centerAlign ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT;
+    const centerParas = [
+      new docx.Paragraph({
+        alignment: textAlign,
+        spacing: { before: 0, after: 20 },
+        children: [new docx.TextRun({ text: 'LEYECO III', bold: true, size: 32, color: '0F172A' })],
+      }),
+      new docx.Paragraph({
+        alignment: textAlign,
+        spacing: { before: 0, after: 20 },
+        children: [new docx.TextRun({ text: 'LEYTE III ELECTRIC COOPERATIVE, INC.', bold: true, size: 19, color: '0F172A' })],
+      }),
+      new docx.Paragraph({
+        alignment: textAlign,
+        spacing: { before: 0, after: docTitle ? 60 : 0 },
+        children: [
+          new docx.TextRun({
+            text: 'Lighting Houses, Lighting Homes, Lighting Hopes',
+            italics: true,
+            underline: {},
+            size: 17,
+            color: '1D4ED8',
+          }),
+        ],
+      }),
+    ];
+
+    if (docTitle) {
+      centerParas.push(
+        new docx.Paragraph({
+          alignment: textAlign,
+          spacing: { before: 20, after: 0 },
+          children: [new docx.TextRun({ text: docTitle, bold: true, size: 22, color: '1E3A8A' })],
+        })
+      );
+    }
+
+    const hasRight = Boolean(rightLogoInfo || (Array.isArray(rightMetaLines) && rightMetaLines.length));
+    const cells = [
+      docxCell(docx, leftParas, {
+        widthPct: hasRight ? 18 : 16,
+        borders: bottomRule,
+        margins: { top: 40, bottom: 80, left: 40, right: 60 },
+      }),
+      docxCell(docx, centerParas, {
+        widthPct: hasRight ? 58 : 84,
+        borders: bottomRule,
+        margins: { top: 40, bottom: 80, left: 60, right: 60 },
+      }),
+    ];
+
+    if (rightLogoInfo && rightLogoInfo.bytes) {
+      cells.push(
+        docxCell(
+          docx,
+          [
+            new docx.Paragraph({
+              alignment: docx.AlignmentType.RIGHT,
+              spacing: { before: 0, after: 0 },
+              children: [
+                new docx.ImageRun({
+                  data: rightLogoInfo.bytes,
+                  type: 'png',
+                  transformation: { width: rightLogoInfo.width, height: rightLogoInfo.height },
+                }),
+              ],
+            }),
+          ],
+          {
+            widthPct: 24,
+            borders: bottomRule,
+            margins: { top: 40, bottom: 80, left: 40, right: 20 },
+          }
+        )
+      );
+    } else if (Array.isArray(rightMetaLines) && rightMetaLines.length) {
+      cells.push(
+        docxCell(
+          docx,
+          rightMetaLines.map(
+            (line) =>
+              new docx.Paragraph({
+                alignment: docx.AlignmentType.RIGHT,
+                spacing: { before: 0, after: 30 },
+                children: [new docx.TextRun({ text: String(line || ''), bold: true, size: 17, color: '0F172A' })],
+              })
+          ),
+          {
+            widthPct: 24,
+            borders: bottomRule,
+            margins: { top: 40, bottom: 80, left: 40, right: 20 },
+          }
+        )
+      );
+    }
+
+    return new docx.Table({
+      width: { size: 100, type: docx.WidthType.PERCENTAGE },
+      borders: noBorder,
+      rows: [new docx.TableRow({ children: cells })],
+    });
   }
 
   function buildDocxSignatureCell(docx, opts) {
@@ -360,17 +1174,18 @@
       );
     }
 
+    const cleanName = String(name || '').trim();
     paras.push(
       new docx.Paragraph({
         alignment: docx.AlignmentType.CENTER,
         spacing: { before: 0, after: 20 },
         children: [
           new docx.TextRun({
-            text: String(name || '______________________').toUpperCase(),
-            bold: true,
+            text: cleanName ? cleanName.toUpperCase() : '______________________',
+            bold: Boolean(cleanName),
             size: 17,
-            underline: name ? {} : undefined,
-            color: '0F172A',
+            underline: cleanName ? {} : undefined,
+            color: cleanName ? '0F172A' : '94A3B8',
           }),
         ],
       })
@@ -407,7 +1222,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 1. FM-PUR-05 — Requisition Form (Excel & Word)
+   * 1. REQUISITION FORM (RF) — Builders & Export Entry Points
    * ----------------------------------------------------------------------- */
   const FM_SIG_SLOTS = [
     { key: 'requested_by', caption: 'Requested by:', defaultRole: 'Name & Signature' },
@@ -418,71 +1233,81 @@
     { key: 'approved_by', caption: 'Approved By:', defaultRole: 'General Manager' },
   ];
 
-  async function exportFmPur05Excel(reqObj) {
-    if (!reqObj) return;
-    const ExcelJS = await ensureExcelJS();
+  function extractRfItemNumbers(it) {
+    const qty = parseLeadingNumber(it.qty) ?? 0;
+    const whParsed = parseLeadingNumber(it.warehouse_inventory);
+    const balParsed = parseLeadingNumber(it.balance_for_purchase);
+    const cost = Number(it.est_unit_cost ?? it.unit_cost ?? it.unitCost ?? it.cost ?? 0) || 0;
+    const effectiveQty = balParsed !== null && balParsed >= 0 ? balParsed : qty;
+    const lineTotal = Math.round(effectiveQty * cost * 100) / 100;
+    return {
+      qty,
+      whDisplay: it.warehouse_inventory !== '' && it.warehouse_inventory !== undefined && it.warehouse_inventory !== null ? it.warehouse_inventory : '',
+      whNum: whParsed,
+      balDisplay: it.balance_for_purchase !== '' && it.balance_for_purchase !== undefined && it.balance_for_purchase !== null ? it.balance_for_purchase : '',
+      balNum: balParsed,
+      cost,
+      lineTotal,
+    };
+  }
+
+  async function buildFmPur05ExcelArtifact(reqObj) {
+    const [ExcelJS, logoInfo] = await Promise.all([
+      ensureExcelJS(),
+      loadAssetPng(LEYECO_LOGO_URL, 56, 74),
+    ]);
     const rfNo = reqObj.rf_control_no || reqObj.controlNo || 'Draft';
     const items = Array.isArray(reqObj.items) ? reqObj.items : [];
     const sigs = reqObj.signatories || {};
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Requisition System';
+    wb.creator = 'LEYECO III Digital Office System';
     wb.created = new Date();
     const ws = wb.addWorksheet('Requisition Form', {
-      pageSetup: { paperSize: 1, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+      pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
     });
 
     ws.columns = [
-      { width: 6 },  // A: No.
-      { width: 9 },  // B: QTY
-      { width: 10 }, // C: Unit
-      { width: 34 }, // D: Description
-      { width: 13 }, // E: Warehouse Inv.
-      { width: 13 }, // F: Balance for Purchase
-      { width: 15 }, // G: Unit Cost
-      { width: 16 }, // H: Est. Total
-      { width: 18 }, // I: Remarks
+      { width: 6 },
+      { width: 9 },
+      { width: 10 },
+      { width: 34 },
+      { width: 14 },
+      { width: 14 },
+      { width: 15 },
+      { width: 16 },
+      { width: 18 },
     ];
 
-    // Official merged header
-    ws.mergeCells('A1:I1');
-    const h1 = ws.getCell('A1');
-    h1.value = 'REQUISITION SYSTEM';
-    h1.font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
-    h1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-    h1.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(1).height = 24;
-
-    ws.mergeCells('A2:I2');
-    const h2 = ws.getCell('A2');
-    h2.value = 'REQUISITION FORM';
-    h2.font = { bold: true, size: 11, color: { argb: 'FF0F172A' } };
-    h2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDE68A' } };
-    h2.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(2).height = 20;
-
-    // Metadata rows
-    ws.mergeCells('A3:E3');
-    ws.getCell('A3').value = `Department: ${reqObj.department || '-'}`;
-    ws.getCell('A3').font = { bold: true, size: 10 };
-    ws.mergeCells('F3:I3');
-    ws.getCell('F3').value = `RF Control No.: ${rfNo}`;
-    ws.getCell('F3').font = { bold: true, size: 10 };
-
-    ws.mergeCells('A4:E4');
-    ws.getCell('A4').value = `Requestor: ${reqObj.requestor || sigs.requested_by?.name || '-'}`;
-    ws.mergeCells('F4:I4');
-    ws.getCell('F4').value = `Date: ${reqObj.date || '-'}`;
+    addExcelLeyecoHeader(wb, ws, {
+      totalCols: 9,
+      logoInfo,
+      rightMetaLines: [`Date: ${reqObj.date || '-'}`, `RF Control No.: ${rfNo}`],
+      bannerTitle: 'REQUISITION FORM',
+      bannerFill: 'FFFDE68A',
+      alignText: 'center',
+      logoColSpan: 2,
+    });
 
     ws.mergeCells('A5:E5');
-    ws.getCell('A5').value = `Status: ${reqObj.status || '-'}`;
+    ws.getCell('A5').value = `Department: ${reqObj.department || '-'}`;
+    ws.getCell('A5').font = { bold: true, size: 10 };
     ws.mergeCells('F5:I5');
-    ws.getCell('F5').value = `Current Stage: ${reqObj.current_stage || '-'}`;
-    styleRangeBorder(ws, 3, 1, 5, 9);
+    ws.getCell('F5').value = `Requestor: ${reqObj.requestor || sigs.requested_by?.name || '-'}`;
+    ws.getCell('F5').font = { size: 10 };
 
-    // Table header
-    const headerRowIdx = 7;
-    const headers = ['No.', 'QTY', 'Unit', 'Description / Specifications', 'Warehouse Inv.', 'Bal. for Purchase', 'Unit Cost', 'Est. Total', 'Remarks'];
+    ws.mergeCells('A6:E6');
+    ws.getCell('A6').value = `Status: ${reqObj.status || '-'}`;
+    ws.getCell('A6').font = { size: 9.5 };
+    ws.mergeCells('F6:I6');
+    ws.getCell('F6').value = `Current Stage: ${reqObj.current_stage || '-'}`;
+    ws.getCell('F6').font = { size: 9.5 };
+    styleRangeBorder(ws, 5, 1, 6, 9);
+    ws.getRow(5).height = 20;
+    ws.getRow(6).height = 19;
+
+    const headerRowIdx = 8;
+    const headers = ['No.', 'QTY', 'Unit', 'Description / Specifications', 'Warehouse Inv.', 'Bal. for Purchase', 'Est. Unit Cost', 'Est. Total', 'Remarks'];
     const hr = ws.getRow(headerRowIdx);
     headers.forEach((label, idx) => {
       const cell = hr.getCell(idx + 1);
@@ -495,7 +1320,7 @@
     hr.height = 28;
 
     const firstDataRow = headerRowIdx + 1;
-    const rowCount = Math.max(6, items.length);
+    const rowCount = Math.max(8, items.length);
     let computedTotal = 0;
 
     for (let i = 0; i < rowCount; i++) {
@@ -503,32 +1328,28 @@
       const it = items[i];
       const row = ws.getRow(rIdx);
       if (it) {
-        const qty = Number(it.qty || 0);
-        const wh = it.warehouse_inventory !== '' && it.warehouse_inventory !== undefined && it.warehouse_inventory !== null ? Number(it.warehouse_inventory) : '';
-        const balRaw = it.balance_for_purchase;
-        const bal = balRaw !== '' && balRaw !== undefined && balRaw !== null ? Number(balRaw) : '';
-        const cost = Number(it.est_unit_cost ?? it.cost ?? 0);
-        const effectiveQty = bal !== '' && Number.isFinite(bal) && bal >= 0 ? bal : qty;
-        const rowAmt = Math.round(effectiveQty * cost * 100) / 100;
-        computedTotal += rowAmt;
+        const nums = extractRfItemNumbers(it);
+        computedTotal += nums.lineTotal;
 
         row.getCell(1).value = i + 1;
-        row.getCell(2).value = qty;
+        row.getCell(2).value = nums.qty;
         row.getCell(3).value = it.unit || '';
         row.getCell(4).value = it.description || it.desc || '';
-        row.getCell(5).value = wh === '' ? '' : wh;
-        row.getCell(6).value = bal === '' ? '' : bal;
-        row.getCell(7).value = cost;
+        row.getCell(5).value = nums.whNum !== null ? nums.whNum : nums.whDisplay;
+        row.getCell(6).value = nums.balNum !== null ? nums.balNum : nums.balDisplay;
+        row.getCell(7).value = nums.cost;
         row.getCell(7).numFmt = PESO_FMT;
-        // Live Excel formula: use Balance for Purchase when filled, otherwise QTY
         row.getCell(8).value = {
           formula: `IF(ISNUMBER(F${rIdx}),F${rIdx},B${rIdx})*G${rIdx}`,
-          result: rowAmt,
+          result: nums.lineTotal,
         };
         row.getCell(8).numFmt = PESO_FMT;
         row.getCell(9).value = it.remarks || '';
       } else {
-        row.getCell(8).value = { formula: `IF(ISNUMBER(F${rIdx}),F${rIdx},B${rIdx})*G${rIdx}`, result: 0 };
+        row.getCell(8).value = {
+          formula: `IF(AND(B${rIdx}="",F${rIdx}=""),0,IF(ISNUMBER(F${rIdx}),F${rIdx},B${rIdx})*G${rIdx})`,
+          result: 0,
+        };
         row.getCell(8).numFmt = PESO_FMT;
       }
 
@@ -539,7 +1360,7 @@
       row.getCell(7).alignment = { horizontal: 'right', vertical: 'middle' };
       row.getCell(8).alignment = { horizontal: 'right', vertical: 'middle' };
       row.getCell(9).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-      row.height = 20;
+      row.height = 21;
       styleRangeBorder(ws, rIdx, 1, rIdx, 9);
     }
 
@@ -560,9 +1381,8 @@
     gtVal.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
     ws.getCell(totalRowIdx, 9).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
     styleRangeBorder(ws, totalRowIdx, 1, totalRowIdx, 9);
-    ws.getRow(totalRowIdx).height = 22;
+    ws.getRow(totalRowIdx).height = 23;
 
-    // Amount in words
     const wordsRow = totalRowIdx + 1;
     ws.mergeCells(wordsRow, 1, wordsRow, 9);
     ws.getCell(wordsRow, 1).value = `AMOUNT IN WORDS: ${getAmountInWords(computedTotal)}`;
@@ -571,7 +1391,6 @@
     styleRangeBorder(ws, wordsRow, 1, wordsRow, 9);
     ws.getRow(wordsRow).height = 22;
 
-    // Purpose
     const purposeRow = wordsRow + 1;
     ws.mergeCells(purposeRow, 1, purposeRow, 9);
     ws.getCell(purposeRow, 1).value = `Purpose: ${reqObj.purpose || ''}`;
@@ -580,7 +1399,6 @@
     styleRangeBorder(ws, purposeRow, 1, purposeRow, 9);
     ws.getRow(purposeRow).height = 30;
 
-    // 6 Signatory slots in a 3-row x 2-column grid with embedded signature PNGs
     const sigInfos = await Promise.all(
       FM_SIG_SLOTS.map((m) => signatureDataUrlToPng(sigs[m.key]?.signature_data_url || ''))
     );
@@ -625,53 +1443,49 @@
     }
 
     const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const filename = `Requisition-Form_${sanitizeFilename(rfNo, 'RF')}.xlsx`;
-    downloadBlob(blob, filename);
-    notifyExportStatus('Excel Exported', `${filename} downloaded with live SUM formulas and embedded signatures.`);
+    const blob = new Blob([buffer], { type: XLSX_MIME });
+    const title = `LEYECO III - Requisition Form (${rfNo})`;
+    const filename = `LEYECO-III_RF_${sanitizeFilename(rfNo, 'Draft')}.xlsx`;
+    return { blob, filename, title };
   }
 
-  async function exportFmPur05Word(reqObj) {
-    if (!reqObj) return;
-    const docx = await ensureDocx();
+  async function buildFmPur05WordArtifact(reqObj) {
+    const [docx, logoInfo] = await Promise.all([
+      ensureDocx(),
+      loadAssetPng(LEYECO_LOGO_URL, 52, 70),
+    ]);
     const rfNo = reqObj.rf_control_no || reqObj.controlNo || 'Draft';
     const items = Array.isArray(reqObj.items) ? reqObj.items : [];
     const sigs = reqObj.signatories || {};
 
     let grandTotal = 0;
     const itemRows = [];
-    const minRows = Math.max(6, items.length);
+    const minRows = Math.max(8, items.length);
 
     for (let i = 0; i < minRows; i++) {
       const it = items[i];
       if (it) {
-        const qty = Number(it.qty || 0);
-        const balRaw = it.balance_for_purchase;
-        const bal = balRaw !== '' && balRaw !== undefined && balRaw !== null ? Number(balRaw) : null;
-        const cost = Number(it.est_unit_cost ?? it.cost ?? 0);
-        const effQty = bal !== null && Number.isFinite(bal) && bal >= 0 ? bal : qty;
-        const rowTotal = Math.round(effQty * cost * 100) / 100;
-        grandTotal += rowTotal;
+        const nums = extractRfItemNumbers(it);
+        grandTotal += nums.lineTotal;
 
         itemRows.push(
           new docx.TableRow({
             children: [
-              docxCell(docx, qty, { align: docx.AlignmentType.CENTER, size: 17, widthPct: 8 }),
-              docxCell(docx, it.unit || '', { align: docx.AlignmentType.CENTER, size: 17, widthPct: 10 }),
-              docxCell(docx, it.description || it.desc || '', { size: 17, widthPct: 34 }),
-              docxCell(docx, it.warehouse_inventory ?? '', { align: docx.AlignmentType.CENTER, size: 17, widthPct: 12 }),
-              docxCell(docx, bal !== null ? bal : '', { align: docx.AlignmentType.CENTER, size: 17, widthPct: 12 }),
-              docxCell(docx, cost > 0 ? formatPesoText(cost) : '', { align: docx.AlignmentType.RIGHT, size: 16, widthPct: 12 }),
-              docxCell(docx, it.remarks || '', { size: 16, widthPct: 12 }),
+              docxCell(docx, nums.qty, { align: docx.AlignmentType.CENTER, size: 16, widthPct: 7 }),
+              docxCell(docx, it.unit || '', { align: docx.AlignmentType.CENTER, size: 16, widthPct: 8 }),
+              docxCell(docx, it.description || it.desc || '', { size: 16, widthPct: 31 }),
+              docxCell(docx, nums.whDisplay, { align: docx.AlignmentType.CENTER, size: 15, widthPct: 11 }),
+              docxCell(docx, nums.balDisplay, { align: docx.AlignmentType.CENTER, size: 15, widthPct: 11 }),
+              docxCell(docx, nums.cost > 0 ? formatPesoText(nums.cost) : '', { align: docx.AlignmentType.RIGHT, size: 15, widthPct: 10 }),
+              docxCell(docx, nums.lineTotal > 0 ? formatPesoText(nums.lineTotal) : '', { align: docx.AlignmentType.RIGHT, size: 15, widthPct: 11 }),
+              docxCell(docx, it.remarks || '', { size: 15, widthPct: 11 }),
             ],
           })
         );
       } else {
         itemRows.push(
           new docx.TableRow({
-            children: [8, 10, 34, 12, 12, 12, 12].map((w) => docxCell(docx, ' ', { widthPct: w, size: 16 })),
+            children: [7, 8, 31, 11, 11, 10, 11, 11].map((w) => docxCell(docx, ' ', { widthPct: w, size: 15 })),
           })
         );
       }
@@ -722,72 +1536,70 @@
       sections: [
         {
           properties: {
-            page: { margin: { top: 640, right: 640, bottom: 640, left: 640 } },
+            page: { margin: { top: 580, right: 580, bottom: 580, left: 580 } },
           },
           children: [
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.CENTER,
-              spacing: { after: 40 },
-              children: [new docx.TextRun({ text: 'REQUISITION SYSTEM', bold: true, size: 26, color: '0F172A' })],
+            buildDocxLeyecoHeaderTable(docx, {
+              logoInfo,
+              rightMetaLines: [`Date: ${reqObj.date || '-'}`, `RF Control No.: ${rfNo}`],
+              docTitle: 'REQUISITION FORM',
+              centerAlign: true,
             }),
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.CENTER,
-              spacing: { after: 140 },
-              children: [new docx.TextRun({ text: 'REQUISITION FORM', bold: true, size: 22, color: '1E3A8A' })],
-            }),
+            new docx.Paragraph({ spacing: { before: 80, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: [
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `Department: ${reqObj.department || '-'}`, { bold: true, size: 18, widthPct: 55 }),
-                    docxCell(docx, `RF Control No.: ${rfNo}`, { bold: true, size: 18, widthPct: 45 }),
+                    docxCell(docx, `Department: ${reqObj.department || '-'}`, { bold: true, size: 17, widthPct: 55 }),
+                    docxCell(docx, `Requestor: ${reqObj.requestor || sigs.requested_by?.name || '-'}`, { size: 17, widthPct: 45 }),
                   ],
                 }),
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `Requestor: ${reqObj.requestor || sigs.requested_by?.name || '-'}`, { size: 18, widthPct: 55 }),
-                    docxCell(docx, `Date: ${reqObj.date || '-'}`, { size: 18, widthPct: 45 }),
+                    docxCell(docx, `Status: ${reqObj.status || '-'}`, { size: 16, widthPct: 55 }),
+                    docxCell(docx, `Current Stage: ${reqObj.current_stage || '-'}`, { size: 16, widthPct: 45 }),
                   ],
                 }),
               ],
             }),
-            new docx.Paragraph({ spacing: { before: 120, after: 40 }, children: [] }),
+            new docx.Paragraph({ spacing: { before: 100, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: [
                 new docx.TableRow({
                   tableHeader: true,
                   children: [
-                    docxCell(docx, 'QTY', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 8 }),
-                    docxCell(docx, 'UNIT', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 10 }),
-                    docxCell(docx, 'DESCRIPTION / SPECIFICATIONS', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 34 }),
-                    docxCell(docx, 'WH INV.', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 12 }),
-                    docxCell(docx, 'BAL. FOR PURCH.', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 12 }),
-                    docxCell(docx, 'UNIT COST', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 12 }),
-                    docxCell(docx, 'REMARKS', { bold: true, size: 16, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 12 }),
+                    docxCell(docx, 'QTY', { bold: true, size: 15, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 7 }),
+                    docxCell(docx, 'UNIT', { bold: true, size: 15, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 8 }),
+                    docxCell(docx, 'DESCRIPTION / SPECIFICATIONS', { bold: true, size: 15, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 31 }),
+                    docxCell(docx, 'WH INV.', { bold: true, size: 14, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 11 }),
+                    docxCell(docx, 'BAL. PURCH.', { bold: true, size: 14, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 11 }),
+                    docxCell(docx, 'UNIT COST', { bold: true, size: 14, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 10 }),
+                    docxCell(docx, 'EST. TOTAL', { bold: true, size: 14, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 11 }),
+                    docxCell(docx, 'REMARKS', { bold: true, size: 14, color: 'FFFFFF', fill: '1E3A8A', align: docx.AlignmentType.CENTER, widthPct: 11 }),
                   ],
                 }),
                 ...itemRows,
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, 'ESTIMATED GRAND TOTAL', { bold: true, size: 18, fill: 'FEF3C7', align: docx.AlignmentType.RIGHT, columnSpan: 5 }),
-                    docxCell(docx, formatPesoText(grandTotal), { bold: true, size: 18, fill: 'FEF3C7', align: docx.AlignmentType.RIGHT, columnSpan: 2 }),
+                    docxCell(docx, 'ESTIMATED GRAND TOTAL', { bold: true, size: 17, fill: 'FEF3C7', align: docx.AlignmentType.RIGHT, columnSpan: 6 }),
+                    docxCell(docx, formatPesoText(grandTotal), { bold: true, size: 17, fill: 'FEF3C7', align: docx.AlignmentType.RIGHT, columnSpan: 2 }),
                   ],
                 }),
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `AMOUNT IN WORDS: ${getAmountInWords(grandTotal)}`, { bold: true, italic: true, size: 16, columnSpan: 7 }),
+                    docxCell(docx, `AMOUNT IN WORDS: ${getAmountInWords(grandTotal)}`, { bold: true, italic: true, size: 15, columnSpan: 8 }),
                   ],
                 }),
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `Purpose: ${reqObj.purpose || ''}`, { size: 17, columnSpan: 7 }),
+                    docxCell(docx, `Purpose: ${reqObj.purpose || ''}`, { size: 16, columnSpan: 8 }),
                   ],
                 }),
               ],
             }),
-            new docx.Paragraph({ spacing: { before: 140, after: 40 }, children: [] }),
+            new docx.Paragraph({ spacing: { before: 120, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: sigRows,
@@ -798,21 +1610,53 @@
     });
 
     const blob = await docx.Packer.toBlob(doc);
-    const filename = `Requisition-Form_${sanitizeFilename(rfNo, 'RF')}.docx`;
-    downloadBlob(blob, filename);
-    notifyExportStatus('Word Exported', `${filename} downloaded with editable layout and embedded signatures.`);
+    const title = `LEYECO III - Requisition Form (${rfNo})`;
+    const filename = `LEYECO-III_RF_${sanitizeFilename(rfNo, 'Draft')}.docx`;
+    return { blob, filename, title };
+  }
+
+  async function exportFmPur05Excel(reqObj, options = {}) {
+    if (!reqObj) return;
+    const rfNo = reqObj.rf_control_no || reqObj.controlNo || 'Draft';
+    if (options.directDownload) {
+      const art = await buildFmPur05ExcelArtifact(reqObj);
+      deliverExportFile(art.blob, art.filename, 'Excel', `${art.filename} downloaded with LEYECO III logo, live SUM formulas, and digital signatures.`);
+      return;
+    }
+    openWorkspaceExportModal({
+      kind: 'sheets',
+      docKey: `rf:${rfNo}:sheets`,
+      docLabel: `Requisition Form (RF ${rfNo})`,
+      buildArtifact: () => buildFmPur05ExcelArtifact(reqObj),
+    });
+  }
+
+  async function exportFmPur05Word(reqObj, options = {}) {
+    if (!reqObj) return;
+    const rfNo = reqObj.rf_control_no || reqObj.controlNo || 'Draft';
+    if (options.directDownload) {
+      const art = await buildFmPur05WordArtifact(reqObj);
+      deliverExportFile(art.blob, art.filename, 'Word', `${art.filename} downloaded with LEYECO III logo, editable layout, and digital signatures.`);
+      return;
+    }
+    openWorkspaceExportModal({
+      kind: 'docs',
+      docKey: `rf:${rfNo}:docs`,
+      docLabel: `Requisition Form (RF ${rfNo})`,
+      buildArtifact: () => buildFmPur05WordArtifact(reqObj),
+    });
   }
 
   /* --------------------------------------------------------------------------
-   * 2. BAC Abstract of Quotations / Bids (3–6 dynamic suppliers, Landscape)
+   * 2. BAC ABSTRACT OF QUOTATIONS / BIDS (AOC) — Builders & Export Entry Points
    * ----------------------------------------------------------------------- */
   const BAC_SIG_SLOTS = [
     { key: 'prepared_by', caption: 'Prepared by:', defaultRole: 'BAC Secretary' },
-    { key: 'bac_member_1', caption: 'Certified Correct — BAC Member:', defaultRole: 'BAC Member' },
-    { key: 'bac_member_2', caption: 'Certified Correct — BAC Member:', defaultRole: 'BAC Member' },
-    { key: 'bac_member_3', caption: 'Certified Correct — BAC Member:', defaultRole: 'BAC Member' },
-    { key: 'bac_vice_chair', caption: 'Certified Correct — Vice-Chair:', defaultRole: 'BAC Vice-Chairperson' },
-    { key: 'bac_chair', caption: 'Certified Correct — Chairperson:', defaultRole: 'BAC Chairperson' },
+    { key: 'bac_member_1', caption: 'Certified Correct:', defaultRole: 'BAC Member' },
+    { key: 'bac_member_2', caption: 'Certified Correct:', defaultRole: 'BAC Member' },
+    { key: 'bac_member_3', caption: 'Certified Correct:', defaultRole: 'BAC Member' },
+    { key: 'bac_vice_chair', caption: 'Certified Correct:', defaultRole: 'BAC Vice-Chairperson' },
+    { key: 'bac_chair', caption: 'Certified Correct:', defaultRole: 'BAC Chairperson' },
   ];
 
   function computeAbstractAwardedTotal(abstractObj) {
@@ -826,56 +1670,56 @@
     return totals.length ? Math.round(Math.min(...totals) * 100) / 100 : 0;
   }
 
-  async function exportBacAbstractExcel(abstractObj) {
-    if (!abstractObj) return;
-    const ExcelJS = await ensureExcelJS();
+  async function buildBacAbstractExcelArtifact(abstractObj) {
+    const [ExcelJS, logoInfo] = await Promise.all([
+      ensureExcelJS(),
+      loadAssetPng(LEYECO_LOGO_URL, 56, 74),
+    ]);
     const suppliers = Array.isArray(abstractObj.suppliers) ? abstractObj.suppliers : [];
     const items = Array.isArray(abstractObj.items) ? abstractObj.items : [];
     const sigs = abstractObj.signatories || {};
     const totalCols = 4 + Math.max(1, suppliers.length) * 3;
-    const lastColLetter = colLetter(totalCols);
-    const rfNo = abstractObj.reqNo || abstractObj.abstractNo || 'Abstract';
+    const rfNo = abstractObj.reqNo || abstractObj.rf_control_no || abstractObj.abstractNo || 'Abstract';
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Requisition System';
+    wb.creator = 'LEYECO III Digital Office System';
+    wb.created = new Date();
     const ws = wb.addWorksheet('BAC Abstract', {
       pageSetup: { paperSize: 5, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
     });
 
-    const widths = [7, 8, 9, 28];
+    const widths = [7, 8, 9, 30];
     suppliers.forEach(() => widths.push(13, 12, 14));
     ws.columns = widths.map((width) => ({ width }));
 
-    ws.mergeCells(`A1:${lastColLetter}1`);
-    const t1 = ws.getCell('A1');
-    t1.value = 'REQUISITION SYSTEM — BIDS AND AWARDS COMMITTEE';
-    t1.font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
-    t1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF064E3B' } };
-    t1.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(1).height = 24;
-
-    ws.mergeCells(`A2:${lastColLetter}2`);
-    const t2 = ws.getCell('A2');
-    t2.value = 'ABSTRACT OF QUOTATIONS / BIDS';
-    t2.font = { bold: true, size: 11, color: { argb: 'FF0F172A' } };
-    t2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF08A' } };
-    t2.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(2).height = 20;
+    addExcelLeyecoHeader(wb, ws, {
+      totalCols,
+      logoInfo,
+      bannerTitle: 'ABSTRACT OF QUOTATIONS / BIDS',
+      bannerFill: 'FFFEF08A',
+      alignText: 'left',
+      logoColSpan: 2,
+    });
 
     const midCol = Math.max(4, Math.floor(totalCols / 2));
-    ws.mergeCells(3, 1, 3, midCol);
-    ws.getCell(3, 1).value = `Canvass Proposal #: ${abstractObj.canvassProposalNo || '-'}   |   RF NO.: ${abstractObj.reqNo || '-'} dated ${abstractObj.rfDate || '-'}`;
-    ws.mergeCells(3, midCol + 1, 3, totalCols);
-    ws.getCell(3, midCol + 1).value = `ABSTRACT No.: ${abstractObj.abstractNo || '-'}   |   Date Opening: ${abstractObj.dateOpening || '-'}`;
+    ws.mergeCells(5, 1, 5, midCol);
+    ws.getCell(5, 1).value = `Canvass Proposal #: ${abstractObj.canvassProposalNo || '-'}   |   RF NO.: ${rfNo} dated ${abstractObj.rfDate || abstractObj.date || '-'}`;
+    ws.getCell(5, 1).font = { bold: true, size: 9.5 };
+    ws.mergeCells(5, midCol + 1, 5, totalCols);
+    ws.getCell(5, midCol + 1).value = `ABSTRACT No.: ${abstractObj.abstractNo || '-'}   |   Date Opening: ${abstractObj.dateOpening || '-'}`;
+    ws.getCell(5, midCol + 1).font = { bold: true, size: 9.5 };
 
-    ws.mergeCells(4, 1, 4, midCol);
-    ws.getCell(4, 1).value = `Fund Source: ${abstractObj.fundSource || '-'}   |   Department: ${abstractObj.department || '-'}`;
-    ws.mergeCells(4, midCol + 1, 4, totalCols);
-    ws.getCell(4, midCol + 1).value = `Venue: ${abstractObj.venue || 'MAIN OFFICE'}`;
-    styleRangeBorder(ws, 3, 1, 4, totalCols);
+    ws.mergeCells(6, 1, 6, midCol);
+    ws.getCell(6, 1).value = `Fund Source: ${abstractObj.fundSource || 'General Fund'}   |   Department: ${abstractObj.department || '-'}`;
+    ws.getCell(6, 1).font = { size: 9.5 };
+    ws.mergeCells(6, midCol + 1, 6, totalCols);
+    ws.getCell(6, midCol + 1).value = `Venue: ${abstractObj.venue || 'LEYECO III Office, Tunga, Leyte'}`;
+    ws.getCell(6, midCol + 1).font = { size: 9.5 };
+    styleRangeBorder(ws, 5, 1, 6, totalCols);
+    ws.getRow(5).height = 20;
+    ws.getRow(6).height = 19;
 
-    // 3-row supplier matrix header (rows 6, 7, 8)
-    const hTop = 6;
+    const hTop = 8;
     ws.mergeCells(hTop, 1, hTop + 2, 1); ws.getCell(hTop, 1).value = 'Item\nNo.';
     ws.mergeCells(hTop, 2, hTop + 2, 2); ws.getCell(hTop, 2).value = 'QTY.';
     ws.mergeCells(hTop, 3, hTop + 2, 3); ws.getCell(hTop, 3).value = 'UNIT';
@@ -897,8 +1741,7 @@
       addrCell.font = { size: 8.5, italic: true };
       addrCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
 
-      const subLabels = ['Unit Price', 'Brand', 'Amount'];
-      subLabels.forEach((lbl, idx) => {
+      ['Unit Price', 'Brand', 'Amount'].forEach((lbl, idx) => {
         const sub = ws.getCell(hTop + 2, cStart + idx);
         sub.value = lbl;
         sub.font = { bold: true, size: 8.5 };
@@ -927,8 +1770,8 @@
       const it = items[i];
       const row = ws.getRow(rIdx);
       if (it) {
-        const qty = Number(it.qty || 0);
-        row.getCell(1).value = i + 1;
+        const qty = parseLeadingNumber(it.qty) ?? 0;
+        row.getCell(1).value = it.itemNo || i + 1;
         row.getCell(2).value = qty;
         row.getCell(3).value = it.unit || '';
         row.getCell(4).value = it.description || '';
@@ -978,22 +1821,20 @@
     }
 
     const lastDataRow = firstDataRow + rowCount - 1;
-    // Purpose row
     const pRow = lastDataRow + 1;
     ws.mergeCells(pRow, 1, pRow, totalCols);
     ws.getCell(pRow, 1).value = `PURPOSE: ${abstractObj.purpose || ''}`;
     ws.getCell(pRow, 1).font = { bold: true, size: 9 };
-    ws.getCell(pRow, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+    ws.getCell(pRow, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFEDD5' } };
     ws.getCell(pRow, 1).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true, indent: 1 };
     styleRangeBorder(ws, pRow, 1, pRow, totalCols);
     ws.getRow(pRow).height = 22;
 
-    // Grand Total row with live SUM formulas per supplier column
     const gtRow = pRow + 1;
     ws.mergeCells(gtRow, 1, gtRow, 4);
     const gtLbl = ws.getCell(gtRow, 1);
     gtLbl.value = 'GRAND TOTAL';
-    gtLbl.font = { bold: true, size: 10 };
+    gtLbl.font = { bold: true, size: 10, color: { argb: 'FFB91C1C' } };
     gtLbl.alignment = { horizontal: 'right', vertical: 'middle' };
     gtLbl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF08A' } };
 
@@ -1007,15 +1848,14 @@
         formula: `SUM(${amtCol}${firstDataRow}:${amtCol}${lastDataRow})`,
         result: Math.round(supTotals[sIdx] * 100) / 100,
       };
-      cell.font = { bold: true, size: 10 };
+      cell.font = { bold: true, size: 10, color: { argb: 'FFB91C1C' } };
       cell.numFmt = PESO_FMT;
       cell.alignment = { horizontal: 'right', vertical: 'middle' };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF08A' } };
     });
     styleRangeBorder(ws, gtRow, 1, gtRow, totalCols);
-    ws.getRow(gtRow).height = 22;
+    ws.getRow(gtRow).height = 23;
 
-    // Amount in Words
     const awardedAmt = computeAbstractAwardedTotal(abstractObj);
     const awRow = gtRow + 1;
     ws.mergeCells(awRow, 1, awRow, totalCols);
@@ -1025,16 +1865,14 @@
     styleRangeBorder(ws, awRow, 1, awRow, totalCols);
     ws.getRow(awRow).height = 22;
 
-    // Remarks
     const rmRow = awRow + 1;
     ws.mergeCells(rmRow, 1, rmRow, totalCols);
     ws.getCell(rmRow, 1).value = `REMARKS: ${abstractObj.remarks || ''}`;
-    ws.getCell(rmRow, 1).font = { size: 9 };
+    ws.getCell(rmRow, 1).font = { size: 9, italic: true };
     ws.getCell(rmRow, 1).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true, indent: 1 };
     styleRangeBorder(ws, rmRow, 1, rmRow, totalCols);
-    ws.getRow(rmRow).height = 28;
+    ws.getRow(rmRow).height = 30;
 
-    // 6 BAC Signatory slots in a 2-row x 3-box grid
     const sigInfos = await Promise.all(
       BAC_SIG_SLOTS.map((m) => signatureDataUrlToPng(sigs[m.key]?.signature_data_url || ''))
     );
@@ -1066,22 +1904,22 @@
     }
 
     const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const filename = `BAC-Abstract_${sanitizeFilename(rfNo, 'AOC')}.xlsx`;
-    downloadBlob(blob, filename);
-    notifyExportStatus('Excel Exported', `${filename} downloaded with live supplier SUM formulas and 6 BAC signatures.`);
+    const blob = new Blob([buffer], { type: XLSX_MIME });
+    const title = `LEYECO III - BAC Abstract (${rfNo})`;
+    const filename = `LEYECO-III_AOC_${sanitizeFilename(rfNo, 'Abstract')}.xlsx`;
+    return { blob, filename, title };
   }
 
-  async function exportBacAbstractWord(abstractObj) {
-    if (!abstractObj) return;
-    const docx = await ensureDocx();
+  async function buildBacAbstractWordArtifact(abstractObj) {
+    const [docx, logoInfo] = await Promise.all([
+      ensureDocx(),
+      loadAssetPng(LEYECO_LOGO_URL, 50, 66),
+    ]);
     const suppliers = Array.isArray(abstractObj.suppliers) ? abstractObj.suppliers : [];
     const items = Array.isArray(abstractObj.items) ? abstractObj.items : [];
     const grandTotals = Array.isArray(abstractObj.grandTotals) ? abstractObj.grandTotals : [];
     const sigs = abstractObj.signatories || {};
-    const rfNo = abstractObj.reqNo || abstractObj.abstractNo || 'Abstract';
+    const rfNo = abstractObj.reqNo || abstractObj.rf_control_no || abstractObj.abstractNo || 'Abstract';
     const totalCols = 4 + Math.max(1, suppliers.length) * 3;
     const awardedAmt = computeAbstractAwardedTotal(abstractObj);
 
@@ -1110,7 +1948,7 @@
       const it = items[i];
       if (it) {
         const rowCells = [
-          docxCell(docx, i + 1, { align: docx.AlignmentType.CENTER, size: 13 }),
+          docxCell(docx, it.itemNo || i + 1, { align: docx.AlignmentType.CENTER, size: 13 }),
           docxCell(docx, it.qty ?? '', { align: docx.AlignmentType.CENTER, size: 13 }),
           docxCell(docx, it.unit || '', { align: docx.AlignmentType.CENTER, size: 13 }),
           docxCell(docx, it.description || '', { size: 13 }),
@@ -1138,10 +1976,10 @@
     }
 
     const totalCells = [
-      docxCell(docx, 'GRAND TOTAL', { bold: true, size: 14, fill: 'FEF08A', align: docx.AlignmentType.RIGHT, columnSpan: 4 }),
+      docxCell(docx, 'GRAND TOTAL', { bold: true, size: 14, color: 'B91C1C', fill: 'FEF08A', align: docx.AlignmentType.RIGHT, columnSpan: 4 }),
       ...suppliers.map((_, sIdx) =>
         docxCell(docx, Number(grandTotals[sIdx] || 0) > 0 ? formatPesoText(grandTotals[sIdx]) : '₱0.00', {
-          bold: true, size: 14, fill: 'FEF08A', align: docx.AlignmentType.RIGHT, columnSpan: 3,
+          bold: true, size: 14, color: 'B91C1C', fill: 'FEF08A', align: docx.AlignmentType.RIGHT, columnSpan: 3,
         })
       ),
     ];
@@ -1177,38 +2015,34 @@
           properties: {
             page: {
               size: { orientation: docx.PageOrientation.LANDSCAPE },
-              margin: { top: 460, right: 460, bottom: 460, left: 460 },
+              margin: { top: 440, right: 440, bottom: 440, left: 440 },
             },
           },
           children: [
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.CENTER,
-              spacing: { after: 30 },
-              children: [new docx.TextRun({ text: 'REQUISITION SYSTEM — BIDS AND AWARDS COMMITTEE', bold: true, size: 22, color: '064E3B' })],
+            buildDocxLeyecoHeaderTable(docx, {
+              logoInfo,
+              docTitle: 'ABSTRACT OF QUOTATIONS / BIDS',
+              centerAlign: false,
             }),
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.CENTER,
-              spacing: { after: 100 },
-              children: [new docx.TextRun({ text: 'ABSTRACT OF QUOTATIONS / BIDS', bold: true, size: 19, color: '0F172A' })],
-            }),
+            new docx.Paragraph({ spacing: { before: 60, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: [
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `Canvass Proposal #: ${abstractObj.canvassProposalNo || '-'}  |  RF NO.: ${abstractObj.reqNo || '-'} dated ${abstractObj.rfDate || '-'}`, { size: 14, widthPct: 52 }),
-                    docxCell(docx, `ABSTRACT No.: ${abstractObj.abstractNo || '-'}  |  Date Opening: ${abstractObj.dateOpening || '-'}`, { size: 14, widthPct: 48 }),
+                    docxCell(docx, `Canvass Proposal #: ${abstractObj.canvassProposalNo || '-'}  |  RF NO.: ${rfNo} dated ${abstractObj.rfDate || abstractObj.date || '-'}`, { size: 14, widthPct: 54 }),
+                    docxCell(docx, `ABSTRACT No.: ${abstractObj.abstractNo || '-'}  |  Date Opening: ${abstractObj.dateOpening || '-'}`, { size: 14, widthPct: 46 }),
                   ],
                 }),
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `Fund Source: ${abstractObj.fundSource || '-'}  |  Department: ${abstractObj.department || '-'}`, { size: 14, widthPct: 52 }),
-                    docxCell(docx, `Venue: ${abstractObj.venue || 'MAIN OFFICE'}`, { size: 14, widthPct: 48 }),
+                    docxCell(docx, `Fund Source: ${abstractObj.fundSource || 'General Fund'}  |  Department: ${abstractObj.department || '-'}`, { size: 14, widthPct: 54 }),
+                    docxCell(docx, `Venue: ${abstractObj.venue || 'LEYECO III Office, Tunga, Leyte'}`, { size: 14, widthPct: 46 }),
                   ],
                 }),
               ],
             }),
-            new docx.Paragraph({ spacing: { before: 80, after: 40 }, children: [] }),
+            new docx.Paragraph({ spacing: { before: 70, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: [
@@ -1225,7 +2059,7 @@
                 new docx.TableRow({ children: supSubCells }),
                 ...bodyRows,
                 new docx.TableRow({
-                  children: [docxCell(docx, `PURPOSE: ${abstractObj.purpose || ''}`, { bold: true, size: 13, columnSpan: totalCols, fill: 'F8FAFC' })],
+                  children: [docxCell(docx, `PURPOSE: ${abstractObj.purpose || ''}`, { bold: true, size: 13, columnSpan: totalCols, fill: 'FFEDD5' })],
                 }),
                 new docx.TableRow({ children: totalCells }),
                 new docx.TableRow({
@@ -1237,12 +2071,12 @@
                 }),
                 new docx.TableRow({
                   children: [
-                    docxCell(docx, `REMARKS: ${abstractObj.remarks || ''}`, { size: 13, columnSpan: totalCols }),
+                    docxCell(docx, `REMARKS: ${abstractObj.remarks || ''}`, { italic: true, size: 13, columnSpan: totalCols }),
                   ],
                 }),
               ],
             }),
-            new docx.Paragraph({ spacing: { before: 100, after: 40 }, children: [] }),
+            new docx.Paragraph({ spacing: { before: 90, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: sigRows,
@@ -1253,13 +2087,45 @@
     });
 
     const blob = await docx.Packer.toBlob(doc);
-    const filename = `BAC-Abstract_${sanitizeFilename(rfNo, 'AOC')}.docx`;
-    downloadBlob(blob, filename);
-    notifyExportStatus('Word Exported', `${filename} downloaded in landscape layout with ${suppliers.length} suppliers.`);
+    const title = `LEYECO III - BAC Abstract (${rfNo})`;
+    const filename = `LEYECO-III_AOC_${sanitizeFilename(rfNo, 'Abstract')}.docx`;
+    return { blob, filename, title };
+  }
+
+  async function exportBacAbstractExcel(abstractObj, options = {}) {
+    if (!abstractObj) return;
+    const rfNo = abstractObj.reqNo || abstractObj.rf_control_no || abstractObj.abstractNo || 'Abstract';
+    if (options.directDownload) {
+      const art = await buildBacAbstractExcelArtifact(abstractObj);
+      deliverExportFile(art.blob, art.filename, 'Excel', `${art.filename} downloaded with LEYECO III logo, live supplier SUM formulas, and BAC signatures.`);
+      return;
+    }
+    openWorkspaceExportModal({
+      kind: 'sheets',
+      docKey: `aoc:${rfNo}:sheets`,
+      docLabel: `BAC Abstract of Quotations (RF ${rfNo})`,
+      buildArtifact: () => buildBacAbstractExcelArtifact(abstractObj),
+    });
+  }
+
+  async function exportBacAbstractWord(abstractObj, options = {}) {
+    if (!abstractObj) return;
+    const rfNo = abstractObj.reqNo || abstractObj.rf_control_no || abstractObj.abstractNo || 'Abstract';
+    if (options.directDownload) {
+      const art = await buildBacAbstractWordArtifact(abstractObj);
+      deliverExportFile(art.blob, art.filename, 'Word', `${art.filename} downloaded in landscape layout with LEYECO III logo and BAC signatures.`);
+      return;
+    }
+    openWorkspaceExportModal({
+      kind: 'docs',
+      docKey: `aoc:${rfNo}:docs`,
+      docLabel: `BAC Abstract of Quotations (RF ${rfNo})`,
+      buildArtifact: () => buildBacAbstractWordArtifact(abstractObj),
+    });
   }
 
   /* --------------------------------------------------------------------------
-   * 3. BAC Canvassing / Purchase Order (PO-YYYY-XXXX)
+   * 3. PURCHASE ORDER (PO-YYYY-XXXX) — Builders & Export Entry Points
    * ----------------------------------------------------------------------- */
   const PO_SIG_SLOTS = [
     { key: 'prepared_by', caption: 'Prepared by:', defaultName: 'ENGR. THOMAS JOHN C. BURERES', defaultRole: 'BAC Secretary' },
@@ -1268,63 +2134,69 @@
     { key: 'approved_by', caption: 'Approved by:', defaultName: 'DR. ALLAN LAMPARAZ LANIBA, OFS', defaultRole: 'General Manager' },
   ];
 
-  async function exportPurchaseOrderExcel(poObj) {
-    if (!poObj) return;
-    const ExcelJS = await ensureExcelJS();
+  async function buildPurchaseOrderExcelArtifact(poObj) {
+    const [ExcelJS, logoInfo, isoInfo] = await Promise.all([
+      ensureExcelJS(),
+      loadAssetPng(LEYECO_LOGO_URL, 56, 74),
+      loadAssetPng(NQA_ISO_URL, 108, 54),
+    ]);
     const poNo = poObj.poNo || poObj.reqNo || 'PO';
     const items = Array.isArray(poObj.items) ? poObj.items : [];
     const sigs = poObj.poSignatories || {};
+    const poDeliverPlace = resolvePoDeliveryPlace(poObj.deliveryPlace);
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Requisition System';
+    wb.creator = 'LEYECO III Digital Office System';
+    wb.created = new Date();
     const ws = wb.addWorksheet('Purchase Order', {
-      pageSetup: { paperSize: 1, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+      pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
     });
 
     ws.columns = [
-      { width: 8 },  // A: Item No
-      { width: 9 },  // B: QTY
-      { width: 10 }, // C: UNIT
-      { width: 34 }, // D: DESCRIPTION
-      { width: 14 }, // E: Source of Fund
-      { width: 15 }, // F: UNIT PRICE
-      { width: 13 }, // G: BRAND
-      { width: 16 }, // H: TOTAL
+      { width: 8 },
+      { width: 9 },
+      { width: 10 },
+      { width: 34 },
+      { width: 14 },
+      { width: 15 },
+      { width: 13 },
+      { width: 16 },
     ];
 
-    ws.mergeCells('A1:H1');
-    const h1 = ws.getCell('A1');
-    h1.value = 'REQUISITION SYSTEM';
-    h1.font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
-    h1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-    h1.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(1).height = 24;
+    addExcelLeyecoHeader(wb, ws, {
+      totalCols: 8,
+      logoInfo,
+      rightLogoInfo: isoInfo,
+      bannerTitle: `PURCHASE ORDER NO.: ${poNo}`,
+      bannerFill: 'FFFDE68A',
+      alignText: 'center',
+      logoColSpan: 2,
+    });
 
-    ws.mergeCells('A2:H2');
-    const h2 = ws.getCell('A2');
-    h2.value = `PURCHASE ORDER NO.: ${poNo}`;
-    h2.font = { bold: true, size: 11, color: { argb: 'FF0F172A' } };
-    h2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDE68A' } };
-    h2.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(2).height = 20;
+    ws.mergeCells('A5:E5');
+    ws.getCell('A5').value = `TO: ${poObj.supplier || '-'}`;
+    ws.getCell('A5').font = { bold: true, size: 10 };
+    ws.mergeCells('F5:H5');
+    ws.getCell('F5').value = `Date: ${poObj.date || '-'}`;
+    ws.getCell('F5').font = { bold: true, size: 10 };
 
-    ws.mergeCells('A3:E3');
-    ws.getCell('A3').value = `TO (Supplier): ${poObj.supplier || '-'}`;
-    ws.getCell('A3').font = { bold: true, size: 10 };
-    ws.mergeCells('F3:H3');
-    ws.getCell('F3').value = `Date: ${poObj.date || '-'}`;
+    ws.mergeCells('A6:E6');
+    ws.getCell('A6').value = `Department: ${poObj.department || '-'}   |   RF No.: ${poObj.reqNo || '-'}`;
+    ws.getCell('A6').font = { size: 9.5 };
+    ws.mergeCells('F6:H6');
+    ws.getCell('F6').value = `Source of Fund: ${poObj.sourceOfFund || '-'}`;
+    ws.getCell('F6').font = { size: 9.5 };
 
-    ws.mergeCells('A4:E4');
-    ws.getCell('A4').value = `Department: ${poObj.department || '-'}   |   RF No.: ${poObj.reqNo || '-'}`;
-    ws.mergeCells('F4:H4');
-    ws.getCell('F4').value = `Source of Fund: ${poObj.sourceOfFund || '-'}`;
+    ws.mergeCells('A7:H7');
+    ws.getCell('A7').value = `     Immediately upon your receipt of this ORDER, please furnish the following materials/items/services at prices quoted/offered. Be informed further to DELIVER the same to ${poDeliverPlace}.`;
+    ws.getCell('A7').font = { size: 9.5, color: { argb: 'FF0F172A' } };
+    ws.getCell('A7').alignment = { wrapText: true, vertical: 'middle', horizontal: 'left' };
+    styleRangeBorder(ws, 5, 1, 7, 8);
+    ws.getRow(5).height = 20;
+    ws.getRow(6).height = 19;
+    ws.getRow(7).height = 34;
 
-    ws.mergeCells('A5:H5');
-    ws.getCell('A5').value = `Deliver To: ${poObj.deliveryPlace || 'Main Office'}`;
-    ws.getCell('A5').font = { size: 9.5, italic: true };
-    styleRangeBorder(ws, 3, 1, 5, 8);
-
-    const headerRowIdx = 7;
+    const headerRowIdx = 9;
     const headers = ['ITEM NO.', 'QTY.', 'UNIT', 'DESCRIPTION', 'Source of Fund', 'UNIT PRICE', 'BRAND', 'TOTAL'];
     const hr = ws.getRow(headerRowIdx);
     headers.forEach((lbl, idx) => {
@@ -1338,7 +2210,7 @@
     hr.height = 24;
 
     const firstDataRow = headerRowIdx + 1;
-    const rowCount = Math.max(8, items.length);
+    const rowCount = Math.max(10, items.length);
     let grandTotal = 0;
 
     for (let i = 0; i < rowCount; i++) {
@@ -1346,7 +2218,7 @@
       const it = items[i];
       const row = ws.getRow(rIdx);
       if (it) {
-        const qty = Number(it.qty || 0);
+        const qty = parseLeadingNumber(it.qty) ?? 0;
         const unitPrice = Number(it.unitPrice || 0);
         const lineTotal = Math.round(qty * unitPrice * 100) / 100;
         grandTotal += lineTotal;
@@ -1359,11 +2231,10 @@
         row.getCell(6).value = unitPrice;
         row.getCell(6).numFmt = PESO_FMT;
         row.getCell(7).value = it.brand || '';
-        // Live Excel line-item formula
         row.getCell(8).value = { formula: `B${rIdx}*F${rIdx}`, result: lineTotal };
         row.getCell(8).numFmt = PESO_FMT;
       } else {
-        row.getCell(8).value = { formula: `B${rIdx}*F${rIdx}`, result: 0 };
+        row.getCell(8).value = { formula: `IF(OR(B${rIdx}="",F${rIdx}=""),0,B${rIdx}*F${rIdx})`, result: 0 };
         row.getCell(8).numFmt = PESO_FMT;
       }
 
@@ -1403,9 +2274,10 @@
     styleRangeBorder(ws, awRow, 1, awRow, 8);
     ws.getRow(awRow).height = 22;
 
-    const sigInfos = await Promise.all(
-      PO_SIG_SLOTS.map((m) => signatureDataUrlToPng(sigs[m.key]?.signature_data_url || ''))
-    );
+    const [sigInfos, conformeSigInfo] = await Promise.all([
+      Promise.all(PO_SIG_SLOTS.map((m) => signatureDataUrlToPng(sigs[m.key]?.signature_data_url || ''))),
+      signatureDataUrlToPng(poObj.conforme_signature_data_url || poObj.conformeSignature || ''),
+    ]);
 
     let sigStartRow = awRow + 2;
     for (let i = 0; i < PO_SIG_SLOTS.length; i += 2) {
@@ -1437,39 +2309,46 @@
       sigStartRow += 4;
     }
 
-    const confRow = sigStartRow + 1;
-    ws.mergeCells(confRow, 1, confRow, 8);
-    ws.getCell(confRow, 1).value = `Conforme: ${String(poObj.conforme || '____________________________').toUpperCase()}  (Representative / Supplier & Date)`;
-    ws.getCell(confRow, 1).font = { size: 9.5, bold: Boolean(poObj.conforme) };
-    ws.getCell(confRow, 1).alignment = { horizontal: 'right', vertical: 'middle', indent: 1 };
-    styleRangeBorder(ws, confRow, 1, confRow, 8);
-    ws.getRow(confRow).height = 24;
+    const confStartRow = sigStartRow + 1;
+    addExcelSignatureBox(wb, ws, {
+      startRow: confStartRow,
+      startCol: 5,
+      endCol: 8,
+      caption: 'Conforme:',
+      name: poObj.conforme || '',
+      role: 'Representative / Supplier & Date',
+      signedAt: poObj.conforme_signed_at || '',
+      sigInfo: conformeSigInfo,
+      blankNamePlaceholder: '____________________________',
+    });
 
     const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
+    const blob = new Blob([buffer], { type: XLSX_MIME });
     const baseName = poObj.poNo ? sanitizeFilename(poObj.poNo, 'PO') : `PO_${sanitizeFilename(poObj.reqNo || 'Draft', 'Draft')}`;
-    const filename = `${baseName}.xlsx`;
-    downloadBlob(blob, filename);
-    notifyExportStatus('Excel Exported', `${filename} downloaded with live SUM formulas and embedded signatures.`);
+    const title = `LEYECO III - Purchase Order (${poNo})`;
+    const filename = `LEYECO-III_${baseName}.xlsx`;
+    return { blob, filename, title };
   }
 
-  async function exportPurchaseOrderWord(poObj) {
-    if (!poObj) return;
-    const docx = await ensureDocx();
+  async function buildPurchaseOrderWordArtifact(poObj) {
+    const [docx, logoInfo, isoInfo] = await Promise.all([
+      ensureDocx(),
+      loadAssetPng(LEYECO_LOGO_URL, 52, 70),
+      loadAssetPng(NQA_ISO_URL, 96, 48),
+    ]);
     const poNo = poObj.poNo || poObj.reqNo || 'PO';
     const items = Array.isArray(poObj.items) ? poObj.items : [];
     const sigs = poObj.poSignatories || {};
+    const poDeliverPlace = resolvePoDeliveryPlace(poObj.deliveryPlace);
 
     let grandTotal = 0;
     const rows = [];
-    const minRows = Math.max(8, items.length);
+    const minRows = Math.max(10, items.length);
 
     for (let i = 0; i < minRows; i++) {
       const it = items[i];
       if (it) {
-        const qty = Number(it.qty || 0);
+        const qty = parseLeadingNumber(it.qty) ?? 0;
         const unitPrice = Number(it.unitPrice || 0);
         const lineTotal = Math.round(qty * unitPrice * 100) / 100;
         grandTotal += lineTotal;
@@ -1496,9 +2375,10 @@
       }
     }
 
-    const sigInfos = await Promise.all(
-      PO_SIG_SLOTS.map((m) => signatureDataUrlToPng(sigs[m.key]?.signature_data_url || ''))
-    );
+    const [sigInfos, conformeSigInfo] = await Promise.all([
+      Promise.all(PO_SIG_SLOTS.map((m) => signatureDataUrlToPng(sigs[m.key]?.signature_data_url || ''))),
+      signatureDataUrlToPng(poObj.conforme_signature_data_url || poObj.conformeSignature || ''),
+    ]);
 
     const sigRows = [];
     for (let i = 0; i < PO_SIG_SLOTS.length; i += 2) {
@@ -1530,23 +2410,65 @@
       );
     }
 
+    const conformeParas = [
+      new docx.Paragraph({
+        alignment: docx.AlignmentType.RIGHT,
+        spacing: { before: 140, after: 40 },
+        children: [new docx.TextRun({ text: 'Conforme:', bold: true, size: 17 })],
+      }),
+    ];
+    if (conformeSigInfo && conformeSigInfo.bytes) {
+      conformeParas.push(
+        new docx.Paragraph({
+          alignment: docx.AlignmentType.RIGHT,
+          spacing: { before: 20, after: 20 },
+          children: [
+            new docx.ImageRun({
+              data: conformeSigInfo.bytes,
+              type: 'png',
+              transformation: {
+                width: Math.min(130, conformeSigInfo.width),
+                height: Math.min(44, conformeSigInfo.height),
+              },
+            }),
+          ],
+        })
+      );
+    }
+    conformeParas.push(
+      new docx.Paragraph({
+        alignment: docx.AlignmentType.RIGHT,
+        spacing: { before: 20, after: 20 },
+        children: [
+          new docx.TextRun({
+            text: String(poObj.conforme || '____________________________').toUpperCase(),
+            underline: {},
+            bold: Boolean(poObj.conforme),
+            size: 17,
+          }),
+        ],
+      }),
+      new docx.Paragraph({
+        alignment: docx.AlignmentType.RIGHT,
+        spacing: { before: 0, after: 0 },
+        children: [new docx.TextRun({ text: 'Representative / Supplier & Date', italics: true, size: 14, color: '64748B' })],
+      })
+    );
+
     const doc = new docx.Document({
       sections: [
         {
           properties: {
-            page: { margin: { top: 640, right: 640, bottom: 640, left: 640 } },
+            page: { margin: { top: 580, right: 580, bottom: 580, left: 580 } },
           },
           children: [
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.CENTER,
-              spacing: { after: 30 },
-              children: [new docx.TextRun({ text: 'REQUISITION SYSTEM', bold: true, size: 25, color: '0F172A' })],
+            buildDocxLeyecoHeaderTable(docx, {
+              logoInfo,
+              rightLogoInfo: isoInfo,
+              docTitle: `PURCHASE ORDER NO.: ${poNo}`,
+              centerAlign: true,
             }),
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.CENTER,
-              spacing: { after: 120 },
-              children: [new docx.TextRun({ text: `PURCHASE ORDER NO.: ${poNo}`, bold: true, size: 21, color: '1E3A8A' })],
-            }),
+            new docx.Paragraph({ spacing: { before: 80, after: 40 }, children: [] }),
             new docx.Table({
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: [
@@ -1565,13 +2487,14 @@
               ],
             }),
             new docx.Paragraph({
-              spacing: { before: 80, after: 80 },
+              alignment: docx.AlignmentType.JUSTIFIED,
+              indent: { firstLine: 480 },
+              spacing: { before: 90, after: 90 },
               children: [
                 new docx.TextRun({
-                  text: `Immediately upon your receipt of this ORDER, please furnish the following materials/items/services at prices quoted/offered and DELIVER to ${poObj.deliveryPlace || 'Main Office'}.`,
-                  italics: true,
-                  size: 16,
-                  color: '334155',
+                  text: `Immediately upon your receipt of this ORDER, please furnish the following materials/items/services at prices quoted/offered. Be informed further to DELIVER the same to ${poDeliverPlace}.`,
+                  size: 17,
+                  color: '0F172A',
                 }),
               ],
             }),
@@ -1610,24 +2533,7 @@
               width: { size: 100, type: docx.WidthType.PERCENTAGE },
               rows: sigRows,
             }),
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.RIGHT,
-              spacing: { before: 160, after: 0 },
-              children: [
-                new docx.TextRun({ text: 'Conforme: ', bold: true, size: 17 }),
-                new docx.TextRun({
-                  text: String(poObj.conforme || '____________________________').toUpperCase(),
-                  underline: {},
-                  bold: Boolean(poObj.conforme),
-                  size: 17,
-                }),
-              ],
-            }),
-            new docx.Paragraph({
-              alignment: docx.AlignmentType.RIGHT,
-              spacing: { before: 20, after: 0 },
-              children: [new docx.TextRun({ text: 'Representative / Supplier & Date', italics: true, size: 14, color: '64748B' })],
-            }),
+            ...conformeParas,
           ],
         },
       ],
@@ -1635,9 +2541,41 @@
 
     const blob = await docx.Packer.toBlob(doc);
     const baseName = poObj.poNo ? sanitizeFilename(poObj.poNo, 'PO') : `PO_${sanitizeFilename(poObj.reqNo || 'Draft', 'Draft')}`;
-    const filename = `${baseName}.docx`;
-    downloadBlob(blob, filename);
-    notifyExportStatus('Word Exported', `${filename} downloaded with editable layout and embedded signatures.`);
+    const title = `LEYECO III - Purchase Order (${poNo})`;
+    const filename = `LEYECO-III_${baseName}.docx`;
+    return { blob, filename, title };
+  }
+
+  async function exportPurchaseOrderExcel(poObj, options = {}) {
+    if (!poObj) return;
+    const poNo = poObj.poNo || poObj.reqNo || 'PO';
+    if (options.directDownload) {
+      const art = await buildPurchaseOrderExcelArtifact(poObj);
+      deliverExportFile(art.blob, art.filename, 'Excel', `${art.filename} downloaded with LEYECO III & ISO logos, live SUM formulas, and digital signatures.`);
+      return;
+    }
+    openWorkspaceExportModal({
+      kind: 'sheets',
+      docKey: `po:${poNo}:sheets`,
+      docLabel: `Purchase Order (${poNo})`,
+      buildArtifact: () => buildPurchaseOrderExcelArtifact(poObj),
+    });
+  }
+
+  async function exportPurchaseOrderWord(poObj, options = {}) {
+    if (!poObj) return;
+    const poNo = poObj.poNo || poObj.reqNo || 'PO';
+    if (options.directDownload) {
+      const art = await buildPurchaseOrderWordArtifact(poObj);
+      deliverExportFile(art.blob, art.filename, 'Word', `${art.filename} downloaded with LEYECO III & ISO logos, editable layout, and digital signatures.`);
+      return;
+    }
+    openWorkspaceExportModal({
+      kind: 'docs',
+      docKey: `po:${poNo}:docs`,
+      docLabel: `Purchase Order (${poNo})`,
+      buildArtifact: () => buildPurchaseOrderWordArtifact(poObj),
+    });
   }
 
   global.LeyecoDocExporter = {
@@ -1647,5 +2585,12 @@
     exportBacAbstractWord,
     exportPurchaseOrderExcel,
     exportPurchaseOrderWord,
+    buildFmPur05ExcelArtifact,
+    buildFmPur05WordArtifact,
+    buildBacAbstractExcelArtifact,
+    buildBacAbstractWordArtifact,
+    buildPurchaseOrderExcelArtifact,
+    buildPurchaseOrderWordArtifact,
+    uploadToGoogleWorkspace,
   };
 })(window);
